@@ -79,6 +79,24 @@ const range1 = await page.$eval(".fdt-range", (e) => e.textContent);
 await page.click('button[aria-label="Next page"]'); await sleep(100);
 const range2 = await page.$eval(".fdt-range", (e) => e.textContent);
 ok(`pagination ${range1} -> ${range2}`, range2.startsWith("9–16"));
+await page.click('button[aria-label="Page 3"]'); await sleep(100);
+const range3 = await page.$eval(".fdt-range", (e) => e.textContent);
+const current = await page.$eval('.fdt-page-btn[aria-current="page"]', (e) => e.textContent);
+ok(`numbered page 3 -> ${range3}, current=${current}`, range3.startsWith("17–24") && current === "3");
+await page.click('button[aria-label="Page 1"]'); await sleep(100);
+
+// inline row button + row numbers
+const viewBtns = await page.$$(".fdt-row-btn");
+ok(`inline View button on every row (${viewBtns.length})`, viewBtns.length === 8);
+await viewBtns[1].click(); await sleep(100);
+const logText = await page.$eval('[aria-live="polite"]', (e) => e.textContent);
+ok(`View button fires onSelect -> "${logText}"`, logText.includes("View: Halcyon Health"));
+await page.$$eval('aside button[role="switch"]', (bs) => bs.find((x) => x.getAttribute("aria-label") === "Row numbers").click());
+await page.click('button[aria-label="Next page"]'); await sleep(150);
+const nums = await page.$$eval(".fdt-td--num", (tds) => tds.map((t) => t.textContent));
+ok(`row numbers continue across pages: ${nums[0]}…${nums.at(-1)}`, nums[0] === "9" && nums.at(-1) === "16");
+await page.$$eval('aside button[role="switch"]', (bs) => bs.find((x) => x.getAttribute("aria-label") === "Row numbers").click());
+await page.click('button[aria-label="Page 1"]'); await sleep(100);
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 // pick() selects an option if it is not already selected; resetAxis() clears a multi-select axis.

@@ -62,6 +62,13 @@ export interface DataTableRowAction<T> {
   onSelect: (row: T) => void;
 }
 
+/** A visible button in the actions column, shown before the overflow menu. */
+export interface DataTableRowButton<T> {
+  label: string;
+  icon?: ReactNode;
+  onSelect: (row: T) => void;
+}
+
 export interface DataTableBulkAction {
   label: string;
   icon?: ReactNode;
@@ -83,7 +90,10 @@ export interface DataTableTokens {
   fontWeight: number;
   headerFontWeight: number;
   radius: number;
+  /** Outer frame border. */
   borderColor: string;
+  /** Row and column divider lines (usually lighter than the frame). */
+  dividerColor: string;
   headerBackground: string;
   headerColor: string;
   rowBackground: string;
@@ -98,6 +108,8 @@ export interface DataTableTokens {
   showColumnDividers: boolean;
   striped: boolean;
   uppercaseHeader: boolean;
+  /** Draw the header as an inset, rounded bar instead of a full-width band. */
+  roundedHeader: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -130,6 +142,10 @@ export interface DataTableProps<T> {
   isRowDisabled?: (row: T) => boolean;
   bulkActions?: DataTableBulkAction[];
   rowActions?: (row: T) => DataTableRowAction<T>[];
+  /** Inline button in the actions column (e.g. "View"). */
+  rowButton?: DataTableRowButton<T>;
+  /** Show a muted "#" column with the row's position. */
+  showRowNumbers?: boolean;
   renderExpanded?: (row: T) => ReactNode;
   columnVisibility?: boolean;
   defaultSort?: SortState;

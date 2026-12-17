@@ -23,6 +23,7 @@ import {
   AccountDetails,
   accountBulkActions,
   accountRowActions,
+  accountRowButton,
   formatCurrency,
   formatDate,
 } from "./sample-data";
@@ -53,6 +54,8 @@ export type TableConfig = {
   selectable: boolean;
   expandable: boolean;
   rowActions: boolean;
+  rowButton: boolean;
+  showRowNumbers: boolean;
   columnVisibility: boolean;
   pagination: boolean;
   pageSize: number;
@@ -73,6 +76,8 @@ export const TABLE_DEFAULTS: TableConfig = {
   selectable: true,
   expandable: true,
   rowActions: true,
+  rowButton: true,
+  showRowNumbers: false,
   columnVisibility: true,
   pagination: true,
   pageSize: 8,
@@ -88,11 +93,11 @@ const FONT_OPTIONS = [
   { label: "Monospace", value: "ui-monospace, SFMono-Regular, Menlo, monospace" },
 ];
 
-const NEUTRAL_SWATCHES = ["#ffffff", "#fafaf8", "#f7f7f5", "#f2f2ef", "#eaeae6", "transparent"];
-const TINT_SWATCHES = ["#f5f5f2", "#f0f0ed", "#eef1fd", "#e6ebfc", "#e9f5ed", "#fcf3e6"];
-const LINE_SWATCHES = ["#e5e5e1", "#ededea", "#d3d3ce", "#c9d2f6", "#111318"];
-const INK_SWATCHES = ["#111318", "#2a2d35", "#5b606b", "#8a8f99"];
-const ACCENT_SWATCHES = ["#2a4bd7", "#111318", "#157f3d", "#7c3aed", "#c4302b"];
+const NEUTRAL_SWATCHES = ["#ffffff", "#fafafa", "#f7f7f7", "#f5f5f5", "#efefef", "transparent"];
+const TINT_SWATCHES = ["#f7f7f7", "#f5f5f5", "#f3f6ff", "#e9eefc", "#effaf3", "#fff7eb"];
+const LINE_SWATCHES = ["#e8e8e8", "#f0f0f0", "#e5e5e5", "#d4d4d4", "#171717"];
+const INK_SWATCHES = ["#171717", "#404040", "#737373", "#a3a3a3"];
+const ACCENT_SWATCHES = ["#2a4bd7", "#171717", "#18794e", "#7c3aed", "#c42b2b"];
 
 const has = hasValue;
 
@@ -128,6 +133,7 @@ function TablePreview({ config: c }: { config: TableConfig }) {
   const [log, setLog] = useState<string | null>(null);
   const overrides = useMemo(() => tableTokenOverrides(c), [c]);
   const rowActions = useMemo(() => accountRowActions((a, r) => setLog(`${a}: ${r.name}`)), []);
+  const rowButton = useMemo(() => accountRowButton((a, r) => setLog(`${a}: ${r.name}`)), []);
   const bulkActions = useMemo(
     () => accountBulkActions((a, ids) => setLog(`${a}: ${ids.length} account${ids.length === 1 ? "" : "s"}`)),
     [],
@@ -156,6 +162,8 @@ function TablePreview({ config: c }: { config: TableConfig }) {
         isRowDisabled={has(c.state, "disabled") ? (r) => r.status === "Churned" || r.status === "Paused" : undefined}
         bulkActions={bulkActions}
         rowActions={c.rowActions ? rowActions : undefined}
+        rowButton={c.rowButton ? rowButton : undefined}
+        showRowNumbers={c.showRowNumbers}
         renderExpanded={c.expandable ? (r) => <AccountDetails row={r} /> : undefined}
         columnVisibility={c.columnVisibility}
         pagination={c.pagination}
@@ -211,6 +219,8 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     isRowDisabled: has(c.state, "disabled") ? raw(`(row) => row.status === "Churned" || row.status === "Paused"`) : undefined,
     bulkActions: c.selectable ? raw("bulkActions") : undefined,
     rowActions: c.rowActions ? raw("rowActions") : undefined,
+    rowButton: c.rowButton ? raw("rowButton") : undefined,
+    showRowNumbers: c.showRowNumbers ? true : undefined,
     renderExpanded: c.expandable ? raw("(row) => <AccountDetails row={row} />") : undefined,
     columnVisibility: c.columnVisibility ? undefined : false,
     pagination: c.pagination ? undefined : false,
@@ -238,7 +248,7 @@ import type {
   DataTableBulkAction,
   DataTableColumn,
   DataTableFilter,
-  DataTableRowAction,
+  DataTableRowAction,${c.rowButton ? "\n  DataTableRowButton," : ""}
 } from "${importPath}/types";
 
 type Status = "Active" | "Trial" | "Past due" | "Paused" | "Churned";
@@ -314,7 +324,9 @@ const rowActions = (row: Account): DataTableRowAction<Account>[] => [
   { label: "Delete account", icon: <Trash2 size={14} />, destructive: true, disabled: row.status === "Active", onSelect: (r) => console.log("delete", r.id) },
 ];
 
-const bulkActions: DataTableBulkAction[] = [
+${c.rowButton ? `const rowButton: DataTableRowButton<Account> = { label: "View", onSelect: (r) => console.log("open", r.id) };
+
+` : ""}const bulkActions: DataTableBulkAction[] = [
   { label: "Export", icon: <Download size={14} />, onSelect: (ids) => console.log("export", ids) },
   { label: "Archive", icon: <Archive size={14} />, onSelect: (ids) => console.log("archive", ids) },
   { label: "Delete", icon: <Trash2 size={14} />, destructive: true, onSelect: (ids) => console.log("delete", ids) },
@@ -323,9 +335,9 @@ const bulkActions: DataTableBulkAction[] = [
 function AccountDetails({ row }: { row: Account }) {
   return (
     <div style={{ display: "flex", gap: 32, fontSize: 13 }}>
-      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Account ID</div>{row.id}</div>
-      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Billing email</div>{row.email}</div>
-      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Annual value</div>{usd.format(row.mrr * 12)}</div>
+      <div><div style={{ color: "#a3a3a3", fontSize: 12 }}>Account ID</div>{row.id}</div>
+      <div><div style={{ color: "#a3a3a3", fontSize: 12 }}>Billing email</div>{row.email}</div>
+      <div><div style={{ color: "#a3a3a3", fontSize: 12 }}>Annual value</div>{usd.format(row.mrr * 12)}</div>
     </div>
   );
 }
@@ -354,6 +366,7 @@ function htmlFile(c: TableConfig): string {
     t.showColumnDividers && "fdt--cols",
     t.striped && "fdt--striped",
     t.uppercaseHeader && "fdt--upper",
+    t.roundedHeader && "fdt--pill-header",
     c.stickyHeader && "fdt--sticky",
   ]
     .filter(Boolean)
@@ -362,26 +375,27 @@ function htmlFile(c: TableConfig): string {
   const a = c.align;
   const th = (label: string, key: string, align: string = a) =>
     `          <th class="fdt-th" data-align="${align}" aria-sort="none"><button type="button" class="fdt-sort" data-key="${key}">${label}</button></th>`;
-  const rows = SAMPLE.map((r) => {
+  const colCount = 6 + (c.selectable ? 1 : 0) + (c.showRowNumbers ? 1 : 0) + (c.rowButton ? 1 : 0);
+  const rows = SAMPLE.map((r, i) => {
     const disabled = has(c.state, "disabled") && (r.status === "Churned" || r.status === "Paused");
     const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
     return `        <tr class="fdt-row"${selected ? " data-selected" : ""}${disabled ? " data-disabled" : ""} tabindex="-1">
-${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select ${escapeHtml(r.name)}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}></td>\n` : ""}          <td class="fdt-td" data-align="${a}" data-value="${escapeHtml(r.name)}"><strong style="font-weight:500">${escapeHtml(r.name)}</strong><br><span style="color:#8a8f99;font-size:.9em">${escapeHtml(r.email)}</span></td>
+${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select ${escapeHtml(r.name)}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}></td>\n` : ""}${c.showRowNumbers ? `          <td class="fdt-td fdt-td--num" data-value="${i + 1}">${i + 1}</td>\n` : ""}          <td class="fdt-td" data-align="${a}" data-value="${escapeHtml(r.name)}"><span style="font-weight:500">${escapeHtml(r.name)}</span><span class="fdt-secondary">${escapeHtml(r.email)}</span></td>
           <td class="fdt-td" data-align="${a}" data-value="${r.plan}">${r.plan}</td>
-          <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}"><span class="fdt-badge-dot"></span>${r.status}</span></td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}">${r.status}</span></td>
           <td class="fdt-td" data-align="right" data-value="${r.mrr}">${formatCurrency(r.mrr)}</td>
           <td class="fdt-td" data-align="right" data-value="${r.seats}">${r.seats}</td>
           <td class="fdt-td" data-align="${a}" data-value="${r.lastActive}">${formatDate(r.lastActive)}</td>
-        </tr>`;
+${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><button type="button" class="fdt-btn fdt-row-btn"${disabled ? " disabled" : ""}>View</button></td>\n` : ""}        </tr>`;
   }).join("\n");
 
   const body =
     has(c.state, "loading")
-      ? `        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:60%"></span></td></tr>\n        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:45%"></span></td></tr>`
+      ? `        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="${colCount}"><span class="fdt-skeleton" style="width:60%"></span></td></tr>\n        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="${colCount}"><span class="fdt-skeleton" style="width:45%"></span></td></tr>`
       : has(c.state, "empty")
-        ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner"><div class="fdt-message-title">No records yet</div><div class="fdt-message-text">When records are created they will appear here.</div></div></td></tr>`
+        ? `        <tr><td class="fdt-td fdt-message" colspan="${colCount}"><div class="fdt-message-inner"><div class="fdt-message-title">No records yet</div><div class="fdt-message-text">When records are created they will appear here.</div></div></td></tr>`
         : has(c.state, "error")
-          ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner" role="alert"><div class="fdt-message-title">Couldn’t load data</div><div class="fdt-message-text">Something went wrong while fetching records.</div><button type="button" class="fdt-btn">Try again</button></div></td></tr>`
+          ? `        <tr><td class="fdt-td fdt-message" colspan="${colCount}"><div class="fdt-message-inner" role="alert"><div class="fdt-message-title">Couldn’t load data</div><div class="fdt-message-text">Something went wrong while fetching records.</div><button type="button" class="fdt-btn">Try again</button></div></td></tr>`
           : rows;
 
   return `<!doctype html>
@@ -396,29 +410,29 @@ ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbo
 </head>
 <body>
   <div class="${classes}" id="customers">
+    <div class="fdt-frame">
     <div class="fdt-toolbar">
 ${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers</div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
 ${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}      </div>
     </div>
-    <div class="fdt-frame">
       <div class="fdt-scroll"${c.scrollHeight > 0 ? ` style="max-height:${c.scrollHeight}px"` : ""}>
       <table class="fdt-table">
         <thead>
           <tr>
-${c.selectable ? `          <th class="fdt-th fdt-th--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select all rows" data-select-all></th>\n` : ""}${th("Customer", "name")}
+${c.selectable ? `          <th class="fdt-th fdt-th--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select all rows" data-select-all></th>\n` : ""}${c.showRowNumbers ? `          <th class="fdt-th fdt-th--num" scope="col">#</th>\n` : ""}${th("Customer", "name")}
 ${th("Plan", "plan")}
 ${th("Status", "status")}
 ${th("MRR", "mrr", "right")}
 ${th("Seats", "seats", "right")}
 ${th("Last active", "lastActive")}
-          </tr>
+${c.rowButton ? `          <th class="fdt-th fdt-th--icon"><span class="fdt-sr">Actions</span></th>\n` : ""}          </tr>
         </thead>
         <tbody>
 ${body}
         </tbody>
       </table>
       </div>
-${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer-meta" data-count>0 of ${SAMPLE.length} selected</div>\n        <div class="fdt-pager"><span class="fdt-range">1–${SAMPLE.length} of ${SAMPLE.length}</span></div>\n      </div>\n` : ""}    </div>
+${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer-meta"><span class="fdt-range">1–${SAMPLE.length} of ${SAMPLE.length}</span><span data-count>0 selected</span></div>\n        <nav class="fdt-pager" aria-label="Pagination"><button type="button" class="fdt-page-btn fdt-page-btn--step" aria-label="Previous page" disabled>&lsaquo;</button><button type="button" class="fdt-page-btn" aria-current="page">1</button><button type="button" class="fdt-page-btn fdt-page-btn--step" aria-label="Next page" disabled>&rsaquo;</button></nav>\n      </div>\n` : ""}    </div>
   </div>
 
   <script>
@@ -460,7 +474,7 @@ ${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer
           if (cb) r.toggleAttribute("data-selected", cb.checked);
         });
         if (all) { all.checked = checked.length && checked.length === boxes.length; all.indeterminate = checked.length > 0 && checked.length < boxes.length; }
-        if (count) count.textContent = checked.length + " of " + rows().length + " selected";
+        if (count) count.textContent = checked.length + " selected";
       }
       tbody.addEventListener("change", sync);
       if (all) all.addEventListener("change", function () {
@@ -479,24 +493,33 @@ function tailwindFile(c: TableConfig): string {
   const t = tokensOf(c);
   const px = `px-[${t.cellPaddingX}px]`;
   const outer = t.showOuterBorder ? ` border border-[${t.borderColor}]` : "";
-  const rowDiv = t.showRowDividers ? ` [&:not(:last-child)>td]:border-b [&>td]:border-[${t.borderColor}]` : "";
-  const colDiv = t.showColumnDividers ? ` [&>*:not(:last-child)]:border-r [&>*]:border-[${t.borderColor}]` : "";
+  const rowDiv = t.showRowDividers ? ` [&:not(:last-child)>td]:border-b [&>td]:border-[${t.dividerColor}]` : "";
+  const colDiv = t.showColumnDividers ? ` [&>*:not(:last-child)]:border-r [&>*]:border-[${t.dividerColor}]` : "";
   const stripe = t.striped ? ` even:bg-[${t.stripeBackground}]` : "";
   const upper = t.uppercaseHeader ? " uppercase tracking-[0.04em]" : "";
   const align = c.align === "center" ? "text-center" : "text-left";
   const font = t.fontFamily !== "inherit" ? ` font-[${t.fontFamily.split(",")[0].replace(/'/g, "").trim().replace(/ /g, "_")}]` : "";
-  const thCls = `h-[${t.headerHeight}px] ${px} ${align} text-[${t.headerFontSize}px] font-[${t.headerFontWeight}] text-[${t.headerColor}] bg-[${t.headerBackground}] border-b border-[${t.borderColor}] whitespace-nowrap${upper}${c.stickyHeader ? " sticky top-0 z-[1]" : ""}`;
+  const thCls = `h-[${t.headerHeight}px] ${px} ${align} text-[${t.headerFontSize}px] font-[${t.headerFontWeight}] text-[${t.headerColor}] bg-[${t.headerBackground}]${t.roundedHeader ? " first:rounded-l-[8px] last:rounded-r-[8px]" : ` border-b border-[${t.borderColor}]`} whitespace-nowrap${upper}${c.stickyHeader ? " sticky top-0 z-[1]" : ""}`;
   const tdCls = `h-[${t.rowHeight}px] ${px} py-[${t.cellPaddingY}px] whitespace-nowrap`;
+  const badge: Record<string, string> = {
+    Active: "border-[#c7ebd5] bg-[#effaf3] text-[#18794e]",
+    Trial: "border-[#d3dbf8] bg-[#f2f5fe] text-[#2a4bd7]",
+    "Past due": "border-[#f6dcb0] bg-[#fff7eb] text-[#a05a00]",
+    Paused: "border-[#e5e5e5] bg-[#f5f5f5] text-[#525252]",
+    Churned: "border-[#f6cdcd] bg-[#fef2f2] text-[#c42b2b]",
+  };
+  const badgeCls = "inline-flex h-[22px] items-center rounded-[6px] border px-[7px] text-[12px] font-medium leading-none";
+  const numCls = `h-[${t.rowHeight}px] pl-[${t.cellPaddingX}px] text-left text-[#a3a3a3] tabular-nums`;
   const rows = SAMPLE.slice(0, 4)
-    .map((r) => {
+    .map((r, i) => {
       const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
       const bg = selected ? `bg-[${t.selectedBackground}]` : `bg-[${t.rowBackground}]${stripe}`;
       return `          <tr className="${bg} hover:bg-[${t.hoverBackground}] transition-colors${rowDiv}${colDiv}">
-            <td className="${tdCls} ${align}">${r.name}</td>
+${c.showRowNumbers ? `            <td className="${numCls}">${i + 1}</td>\n` : ""}            <td className="${tdCls} ${align} font-medium">${r.name}</td>
             <td className="${tdCls} ${align}">${r.plan}</td>
-            <td className="${tdCls} ${align}">${r.status}</td>
+            <td className="${tdCls} ${align}"><span className="${badgeCls} ${badge[r.status]}">${r.status}</span></td>
             <td className="${tdCls} text-right tabular-nums">${formatCurrency(r.mrr)}</td>
-          </tr>`;
+${c.rowButton ? `            <td className="${tdCls} text-right"><button type="button" className="h-[28px] rounded-[7px] border border-[#e5e5e5] bg-white px-[10px] text-[12.5px] font-medium hover:bg-[#fafafa]">View</button></td>\n` : ""}          </tr>`;
     })
     .join("\n");
   return `// Static Tailwind CSS markup for the current configuration.
@@ -508,11 +531,11 @@ export function CustomersTableStatic() {
         <table className="w-full border-separate border-spacing-0 text-[${t.fontSize}px] font-[${t.fontWeight}] text-[${t.textColor}]${font}">
           <thead>
             <tr${colDiv ? ` className="${colDiv.trim()}"` : ""}>
-              <th scope="col" className="${thCls}">Customer</th>
+${c.showRowNumbers ? `              <th scope="col" className="${thCls.replace(px, `pl-[${t.cellPaddingX}px]`)}">#</th>\n` : ""}              <th scope="col" className="${thCls}">Customer</th>
               <th scope="col" className="${thCls}">Plan</th>
               <th scope="col" className="${thCls}">Status</th>
               <th scope="col" className="${thCls.replace(align, "text-right")}">MRR</th>
-            </tr>
+${c.rowButton ? `              <th scope="col" className="${thCls}"><span className="sr-only">Actions</span></th>\n` : ""}            </tr>
           </thead>
           <tbody>
 ${rows}
@@ -542,6 +565,7 @@ export const tableConfig = {
   tokens,
   searchable: ${c.searchable},
   selectable: ${c.selectable},
+  showRowNumbers: ${c.showRowNumbers},
   columnVisibility: ${c.columnVisibility},
   pagination: ${c.pagination},
   pageSize: ${c.pageSize},
@@ -661,7 +685,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { value: "bordered", label: "Bordered", description: "Full grid with column dividers" },
         { value: "borderless", label: "Borderless", description: "No outer frame or row lines" },
         { value: "striped", label: "Striped", description: "Alternating row backgrounds" },
-        { value: "minimal", label: "Minimal", description: "Open layout, uppercase header" },
+        { value: "minimal", label: "Minimal", description: "Open layout, inset rounded header bar" },
       ],
     },
     sizes: {
@@ -671,9 +695,9 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
       hint: "One density at a time.",
       options: [
         { value: "dense", label: "Dense", description: "32px rows" },
-        { value: "compact", label: "Compact", description: "36px rows" },
-        { value: "default", label: "Default", description: "48px rows" },
-        { value: "comfortable", label: "Comfortable", description: "56px rows" },
+        { value: "compact", label: "Compact", description: "40px rows" },
+        { value: "default", label: "Default", description: "52px rows" },
+        { value: "comfortable", label: "Comfortable", description: "64px rows" },
       ],
     },
     states: {
@@ -733,8 +757,10 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { type: "toggle", key: "showRowDividers", label: "Row dividers" },
         { type: "toggle", key: "showColumnDividers", label: "Column dividers" },
         { type: "toggle", key: "striped", label: "Striped rows" },
+        { type: "toggle", key: "roundedHeader", label: "Rounded header bar", hint: "Inset header with no line under it" },
         { type: "slider", key: "radius", label: "Border radius", min: 0, max: 16, unit: "px" },
-        { type: "color", key: "borderColor", label: "Border colour", swatches: LINE_SWATCHES },
+        { type: "color", key: "borderColor", label: "Frame colour", swatches: LINE_SWATCHES, hint: "Outer frame, toolbar and header line" },
+        { type: "color", key: "dividerColor", label: "Divider colour", swatches: LINE_SWATCHES, hint: "Lines between rows and columns" },
       ],
     },
     {
@@ -770,7 +796,9 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { type: "toggle", key: "columnVisibility", label: "Column visibility" },
         { type: "toggle", key: "selectable", label: "Row selection & bulk actions" },
         { type: "toggle", key: "expandable", label: "Expandable rows" },
+        { type: "toggle", key: "rowButton", label: "Inline row button" },
         { type: "toggle", key: "rowActions", label: "Row action menu" },
+        { type: "toggle", key: "showRowNumbers", label: "Row numbers" },
         { type: "toggle", key: "pagination", label: "Pagination" },
         { type: "segmented", key: "pageSize", label: "Rows per page", options: [{ value: "5", label: "5" }, { value: "8", label: "8" }, { value: "10", label: "10" }, { value: "20", label: "20" }], when: (c) => c.pagination },
         { type: "toggle", key: "stickyHeader", label: "Sticky header" },
@@ -802,8 +830,10 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "selectable", type: "boolean", default: "true", description: "Checkbox selection with select-all for the current page." },
     { name: "selectedIds / onSelectedIdsChange", type: "string[] / (ids) => void", description: "Controlled selection. Use defaultSelectedIds for uncontrolled." },
     { name: "isRowDisabled", type: "(row: T) => boolean", description: "Disabled rows cannot be selected, expanded or opened." },
-    { name: "bulkActions", type: "DataTableBulkAction[]", description: "Actions shown in the toolbar while rows are selected." },
-    { name: "rowActions", type: "(row: T) => DataTableRowAction<T>[]", description: "Items for the per-row action menu." },
+    { name: "bulkActions", type: "DataTableBulkAction[]", description: "Actions in the floating selection bar shown while rows are selected." },
+    { name: "rowActions", type: "(row: T) => DataTableRowAction<T>[]", description: "Items for the per-row overflow menu." },
+    { name: "rowButton", type: "DataTableRowButton<T>", description: "One inline bordered button per row (e.g. View), shown before the overflow menu." },
+    { name: "showRowNumbers", type: "boolean", default: "false", description: "Adds a muted # column with the row's position across pages." },
     { name: "renderExpanded", type: "(row: T) => ReactNode", description: "Enables expandable rows with this detail content." },
     { name: "columnVisibility", type: "boolean", default: "true", description: "Shows the Columns menu for hiding columns." },
     { name: "pagination / pageSize / pageSizeOptions", type: "boolean / number / number[]", default: "true / 10 / [5,10,20,50]", description: "Client-side pagination." },

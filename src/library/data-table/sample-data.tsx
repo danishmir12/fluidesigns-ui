@@ -1,10 +1,11 @@
-import { Archive, Copy, Download, Eye, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArrowDownRight, ArrowUpRight, Copy, Download, Eye, Pencil, Trash2 } from "lucide-react";
 import { StatusBadge, type StatusTone } from "./data-table";
 import type {
   DataTableBulkAction,
   DataTableColumn,
   DataTableFilter,
   DataTableRowAction,
+  DataTableRowButton,
 } from "./types";
 
 export type AccountStatus = "Active" | "Trial" | "Past due" | "Paused" | "Churned";
@@ -64,6 +65,32 @@ const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 export const formatCurrency = (n: number) => currency.format(n);
 export const formatDate = (iso: string) => date.format(new Date(`${iso}T00:00:00Z`));
 
+/* Muted tile colours, picked deterministically from the name so a row always
+   keeps the same tile. Tinted backgrounds with a darker ink of the same hue. */
+const TILE_COLOURS: [string, string][] = [
+  ["#eef2ff", "#3949ab"],
+  ["#ecfdf3", "#1b7a4b"],
+  ["#fff4e5", "#a65b00"],
+  ["#fdf0f5", "#a8326a"],
+  ["#eaf6fb", "#1f6f8b"],
+  ["#f4f0ff", "#5b3fb5"],
+  ["#f5f5f4", "#57534e"],
+];
+
+function tileColour(name: string): [string, string] {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return TILE_COLOURS[h % TILE_COLOURS.length];
+}
+
+/** Month-over-month MRR change in percent, derived from the id so it is stable. */
+export function mrrChange(row: Account): number | null {
+  if (!row.mrr) return null;
+  const n = Number(row.id.slice(-2));
+  const v = ((n * 37) % 23) - 6;
+  return v === 0 ? 1.2 : v + ((n % 10) / 10);
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -89,13 +116,13 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
           style={{
             display: "grid",
             placeItems: "center",
-            width: 26,
-            height: 26,
+            width: 28,
+            height: 28,
             flex: "none",
-            borderRadius: 6,
-            background: "#f0f0ed",
-            color: "#5b606b",
-            fontSize: 10.5,
+            borderRadius: 7,
+            background: tileColour(r.name)[0],
+            color: tileColour(r.name)[1],
+            fontSize: 11,
             fontWeight: 600,
             letterSpacing: "0.02em",
           }}
@@ -125,7 +152,36 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     sortable: true,
     align: "right",
     width: 110,
-    cell: (r) => (r.mrr ? formatCurrency(r.mrr) : <span style={{ color: "#b4b7be" }}>—</span>),
+    cell: (r) => (r.mrr ? formatCurrency(r.mrr) : <span style={{ color: "#c4c4c4" }}>—</span>),
+  },
+  {
+    id: "change",
+    header: "Change",
+    accessor: (r) => mrrChange(r),
+    sortable: true,
+    align: "right",
+    width: 100,
+    searchable: false,
+    cell: (r) => {
+      const v = mrrChange(r);
+      if (v === null) return <span style={{ color: "#c4c4c4" }}>—</span>;
+      const up = v >= 0;
+      return (
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 2,
+            color: up ? "#18794e" : "#c42b2b",
+            fontSize: "0.95em",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {up ? <ArrowUpRight size={13} aria-hidden /> : <ArrowDownRight size={13} aria-hidden />}
+          {Math.abs(v).toFixed(1)}%
+        </span>
+      );
+    },
   },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
   { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },
@@ -171,6 +227,10 @@ export function accountRowActions(onAction: (label: string, row: Account) => voi
   ];
 }
 
+export function accountRowButton(onAction: (label: string, row: Account) => void): DataTableRowButton<Account> {
+  return { label: "View", onSelect: (r) => onAction("View", r) };
+}
+
 export function accountBulkActions(onAction: (label: string, ids: string[]) => void): DataTableBulkAction[] {
   return [
     { label: "Export", icon: <Download size={14} />, onSelect: (ids) => onAction("Export", ids) },
@@ -182,7 +242,7 @@ export function accountBulkActions(onAction: (label: string, ids: string[]) => v
 export function AccountDetails({ row }: { row: Account }) {
   const item = (label: string, value: string) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ color: "#8a8f99", fontSize: 12 }}>{label}</span>
+      <span style={{ color: "#a3a3a3", fontSize: 12 }}>{label}</span>
       <span style={{ fontSize: 13 }}>{value}</span>
     </div>
   );

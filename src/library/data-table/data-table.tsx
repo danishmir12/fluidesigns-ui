@@ -42,23 +42,24 @@ import "./data-table.css";
 /* -------------------------------------------------------------------------- */
 
 export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
-  rowHeight: 48,
+  rowHeight: 52,
   headerHeight: 40,
   cellPaddingX: 16,
-  cellPaddingY: 6,
+  cellPaddingY: 8,
   fontSize: 13.5,
-  headerFontSize: 12,
+  headerFontSize: 12.5,
   fontWeight: 400,
-  headerFontWeight: 500,
-  radius: 8,
-  borderColor: "#e5e5e1",
-  headerBackground: "#f7f7f5",
-  headerColor: "#5b606b",
+  headerFontWeight: 450,
+  radius: 12,
+  borderColor: "#e8e8e8",
+  dividerColor: "#f0f0f0",
+  headerBackground: "#fafafa",
+  headerColor: "#737373",
   rowBackground: "#ffffff",
-  stripeBackground: "#fafaf8",
-  hoverBackground: "#f5f5f2",
-  selectedBackground: "#eef1fd",
-  textColor: "#111318",
+  stripeBackground: "#fafafa",
+  hoverBackground: "#f7f7f7",
+  selectedBackground: "#f3f6ff",
+  textColor: "#171717",
   accentColor: "#2a4bd7",
   fontFamily: "inherit",
   showOuterBorder: true,
@@ -66,13 +67,14 @@ export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
   showColumnDividers: false,
   striped: false,
   uppercaseHeader: false,
+  roundedHeader: false,
 };
 
 export const DATA_TABLE_SIZES: Record<DataTableSize, Partial<DataTableTokens>> = {
-  dense: { rowHeight: 32, headerHeight: 32, cellPaddingX: 10, cellPaddingY: 2, fontSize: 12.5, headerFontSize: 11.5 },
-  compact: { rowHeight: 36, headerHeight: 36, cellPaddingX: 12, cellPaddingY: 4, fontSize: 13, headerFontSize: 12 },
-  default: { rowHeight: 48, headerHeight: 40, cellPaddingX: 16, cellPaddingY: 6, fontSize: 13.5, headerFontSize: 12 },
-  comfortable: { rowHeight: 56, headerHeight: 44, cellPaddingX: 20, cellPaddingY: 10, fontSize: 14, headerFontSize: 12.5 },
+  dense: { rowHeight: 32, headerHeight: 32, cellPaddingX: 10, cellPaddingY: 2, fontSize: 12.5, headerFontSize: 12 },
+  compact: { rowHeight: 40, headerHeight: 36, cellPaddingX: 12, cellPaddingY: 4, fontSize: 13, headerFontSize: 12 },
+  default: { rowHeight: 52, headerHeight: 40, cellPaddingX: 16, cellPaddingY: 8, fontSize: 13.5, headerFontSize: 12.5 },
+  comfortable: { rowHeight: 64, headerHeight: 44, cellPaddingX: 20, cellPaddingY: 12, fontSize: 14, headerFontSize: 12.5 },
 };
 
 /**
@@ -81,10 +83,10 @@ export const DATA_TABLE_SIZES: Record<DataTableSize, Partial<DataTableTokens>> =
  */
 export const DATA_TABLE_VARIANTS: Record<DataTableVariant, Partial<DataTableTokens>> = {
   default: {},
-  bordered: { showOuterBorder: true, showColumnDividers: true, radius: 6 },
+  bordered: { showOuterBorder: true, showColumnDividers: true, radius: 8 },
   borderless: { showOuterBorder: false, showRowDividers: false },
   striped: { striped: true, showRowDividers: false, headerBackground: "#ffffff" },
-  minimal: { showOuterBorder: false, headerBackground: "transparent", radius: 0, uppercaseHeader: true },
+  minimal: { showOuterBorder: false, headerBackground: "#f7f7f7", roundedHeader: true, radius: 0 },
 };
 
 /** Variants that cannot be combined (the later choice replaces the earlier one). */
@@ -129,6 +131,7 @@ export function dataTableTokensToStyle(t: DataTableTokens): CSSProperties {
     "--fdt-header-font-weight": t.headerFontWeight,
     "--fdt-radius": `${t.radius}px`,
     "--fdt-border": t.borderColor,
+    "--fdt-divider": t.dividerColor,
     "--fdt-header-bg": t.headerBackground,
     "--fdt-header-fg": t.headerColor,
     "--fdt-row-bg": t.rowBackground,
@@ -147,13 +150,40 @@ export function dataTableTokensToStyle(t: DataTableTokens): CSSProperties {
 
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export function StatusBadge({ tone = "neutral", children }: { tone?: StatusTone; children: ReactNode }) {
+export function StatusBadge({
+  tone = "neutral",
+  dot = false,
+  icon,
+  children,
+}: {
+  tone?: StatusTone;
+  /** Show a leading status dot. */
+  dot?: boolean;
+  /** Optional leading icon (takes precedence over the dot). */
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <span className="fdt-badge" data-tone={tone}>
-      <span className="fdt-badge-dot" aria-hidden />
+      {icon ?? (dot ? <span className="fdt-badge-dot" aria-hidden /> : null)}
       {children}
     </span>
   );
+}
+
+/** Page numbers with ellipses, e.g. [1, 2, 3, "…", 12]. */
+function pageItems(current: number, count: number): (number | "…")[] {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i);
+  const set = new Set([0, count - 1, current - 1, current, current + 1]);
+  if (current <= 2) [1, 2, 3].forEach((n) => set.add(n));
+  if (current >= count - 3) [count - 4, count - 3, count - 2].forEach((n) => set.add(n));
+  const pages = [...set].filter((n) => n >= 0 && n < count).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  pages.forEach((n, i) => {
+    if (i > 0 && n - pages[i - 1] > 1) out.push("…");
+    out.push(n);
+  });
+  return out;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -216,6 +246,8 @@ export function DataTable<T>({
   isRowDisabled,
   bulkActions = [],
   rowActions,
+  rowButton,
+  showRowNumbers = false,
   renderExpanded,
   columnVisibility = true,
   defaultSort,
@@ -378,8 +410,13 @@ export function DataTable<T>({
     }
   };
 
+  const hasActions = Boolean(rowActions || rowButton);
   const colCount =
-    visibleColumns.length + (selectable ? 1 : 0) + (renderExpanded ? 1 : 0) + (rowActions ? 1 : 0);
+    visibleColumns.length +
+    (selectable ? 1 : 0) +
+    (renderExpanded ? 1 : 0) +
+    (showRowNumbers ? 1 : 0) +
+    (hasActions ? 1 : 0);
   const showToolbar = Boolean(title || description || searchable || filters.length || columnVisibility);
   const hasSelection = selectable && selected.length > 0;
 
@@ -390,6 +427,7 @@ export function DataTable<T>({
     tokens.showColumnDividers && "fdt--cols",
     tokens.striped && "fdt--striped",
     tokens.uppercaseHeader && "fdt--upper",
+    tokens.roundedHeader && "fdt--pill-header",
     stickyHeader && "fdt--sticky",
     className,
   ]
@@ -398,36 +436,14 @@ export function DataTable<T>({
 
   return (
     <div className={rootClass} style={dataTableTokensToStyle(tokens)} data-size={size} data-variant={variantKey || "default"}>
+      <div className="fdt-frame">
       {showToolbar && (
         <div className="fdt-toolbar">
-          {hasSelection ? (
-            <div className="fdt-bulk" role="region" aria-label="Bulk actions">
-              <span className="fdt-bulk-count">
-                <strong>{selected.length}</strong> selected
-              </span>
-              <button type="button" className="fdt-btn fdt-btn--ghost" onClick={() => setSelected([])}>
-                Clear
-              </button>
-              <span className="fdt-bulk-sep" aria-hidden />
-              {bulkActions.map((a) => (
-                <button
-                  key={a.label}
-                  type="button"
-                  className={a.destructive ? "fdt-btn fdt-btn--danger" : "fdt-btn"}
-                  onClick={() => a.onSelect(selected)}
-                >
-                  {a.icon}
-                  {a.label}
-                </button>
-              ))}
+          {(title || description) && (
+            <div className="fdt-heading">
+              {title && <div className="fdt-title">{title}</div>}
+              {description && <div className="fdt-description">{description}</div>}
             </div>
-          ) : (
-            (title || description) && (
-              <div className="fdt-heading">
-                {title && <div className="fdt-title">{title}</div>}
-                {description && <div className="fdt-description">{description}</div>}
-              </div>
-            )
           )}
           <div className="fdt-tools">
             {searchable && (
@@ -532,7 +548,6 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="fdt-frame">
       <div
         className="fdt-scroll"
         style={maxHeight !== undefined ? { maxHeight: typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight } : undefined}
@@ -542,6 +557,7 @@ export function DataTable<T>({
           <colgroup>
             {renderExpanded && <col style={{ width: 36 }} />}
             {selectable && <col style={{ width: 40 }} />}
+            {showRowNumbers && <col style={{ width: 44 }} />}
             {visibleColumns.map((c) => (
               <col
                 key={c.id}
@@ -551,7 +567,7 @@ export function DataTable<T>({
                 }}
               />
             ))}
-            {rowActions && <col style={{ width: 52 }} />}
+            {hasActions && <col style={{ width: rowButton ? (rowActions ? 116 : 84) : 52 }} />}
           </colgroup>
           <thead>
             <tr>
@@ -569,6 +585,11 @@ export function DataTable<T>({
                     disabled={status !== "ready" || selectableRows.length === 0}
                     onChange={togglePage}
                   />
+                </th>
+              )}
+              {showRowNumbers && (
+                <th className="fdt-th fdt-th--num" scope="col">
+                  #
                 </th>
               )}
               {visibleColumns.map((c) => {
@@ -597,7 +618,7 @@ export function DataTable<T>({
                   </th>
                 );
               })}
-              {rowActions && (
+              {hasActions && (
                 <th className="fdt-th fdt-th--icon">
                   <span className="fdt-sr">Actions</span>
                 </th>
@@ -715,13 +736,33 @@ export function DataTable<T>({
                           />
                         </td>
                       )}
+                      {showRowNumbers && (
+                        <td className="fdt-td fdt-td--num">{safePage * (pagination ? pageSize : 0) + index + 1}</td>
+                      )}
                       {visibleColumns.map((c) => (
                         <td key={c.id} className="fdt-td" data-align={c.align ?? align}>
                           {c.cell ? c.cell(row) : (c.accessor(row) ?? "—")}
                         </td>
                       ))}
-                      {rowActions && (
-                        <td className="fdt-td fdt-td--icon">
+                      {hasActions && (
+                        <td className="fdt-td fdt-td--actions">
+                          <div className="fdt-actions">
+                          {rowButton && (
+                            <button
+                              type="button"
+                              className="fdt-btn fdt-row-btn"
+                              disabled={disabled}
+                              tabIndex={-1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                rowButton.onSelect(row);
+                              }}
+                            >
+                              {rowButton.icon}
+                              {rowButton.label}
+                            </button>
+                          )}
+                          {rowActions && (
                           <DropdownMenu.Root>
                             <DropdownMenu.Trigger asChild>
                               <button type="button" className="fdt-icon-btn" aria-label="Row actions" disabled={disabled}>
@@ -747,6 +788,8 @@ export function DataTable<T>({
                               </DropdownMenu.Content>
                             </DropdownMenu.Portal>
                           </DropdownMenu.Root>
+                          )}
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -767,57 +810,94 @@ export function DataTable<T>({
       {pagination && (
         <div className="fdt-footer">
           <div className="fdt-footer-meta">
-            {selectable && status === "ready" ? (
-              <span>
-                {selected.length} of {sorted.length} selected
-              </span>
-            ) : (
-              <span>{status === "ready" ? `${sorted.length} results` : "\u00a0"}</span>
-            )}
-          </div>
-          <div className="fdt-pager">
-            <label className="fdt-page-size">
-              Rows per page
-              <select value={pageSize} onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(0);
-                }}>
-                {Array.from(new Set([...pageSizeOptions, pageSize]))
-                  .sort((x, y) => x - y)
-                  .map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
             <span className="fdt-range">
               {sorted.length === 0 || status !== "ready"
                 ? "0 of 0"
                 : `${safePage * pageSize + 1}–${Math.min(sorted.length, safePage * pageSize + pageSize)} of ${sorted.length}`}
             </span>
-            <div className="fdt-pager-buttons">
-              <button
-                type="button"
-                className="fdt-icon-btn fdt-icon-btn--bordered"
-                aria-label="Previous page"
-                disabled={safePage === 0 || status !== "ready"}
-                onClick={() => setPage(safePage - 1)}
+            <label className="fdt-page-size">
+              Show
+              <select
+                value={pageSize}
+                aria-label="Rows per page"
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(0);
+                }}
               >
-                <ChevronLeft size={15} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="fdt-icon-btn fdt-icon-btn--bordered"
-                aria-label="Next page"
-                disabled={safePage >= pageCount - 1 || status !== "ready"}
-                onClick={() => setPage(safePage + 1)}
-              >
-                <ChevronRight size={15} aria-hidden />
-              </button>
-            </div>
+                {Array.from(new Set([...pageSizeOptions, pageSize]))
+                  .sort((x, y) => x - y)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+              </select>
+            </label>
           </div>
+          <nav className="fdt-pager" aria-label="Pagination">
+            <button
+              type="button"
+              className="fdt-page-btn fdt-page-btn--step"
+              aria-label="Previous page"
+              disabled={safePage === 0 || status !== "ready"}
+              onClick={() => setPage(safePage - 1)}
+            >
+              <ChevronLeft size={15} aria-hidden />
+            </button>
+            {pageItems(safePage, status === "ready" ? pageCount : 1).map((item, i) =>
+              item === "…" ? (
+                <span key={`gap-${i}`} className="fdt-page-gap" aria-hidden>
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  className="fdt-page-btn"
+                  aria-label={`Page ${item + 1}`}
+                  aria-current={item === safePage ? "page" : undefined}
+                  disabled={status !== "ready"}
+                  onClick={() => setPage(item)}
+                >
+                  {item + 1}
+                </button>
+              ),
+            )}
+            <button
+              type="button"
+              className="fdt-page-btn fdt-page-btn--step"
+              aria-label="Next page"
+              disabled={safePage >= pageCount - 1 || status !== "ready"}
+              onClick={() => setPage(safePage + 1)}
+            >
+              <ChevronRight size={15} aria-hidden />
+            </button>
+          </nav>
         </div>
+      )}
+
+      {hasSelection && (
+      <div className="fdt-bulk" role="region" aria-label="Bulk actions">
+        <span className="fdt-bulk-count">
+          <strong>{selected.length}</strong> selected
+        </span>
+        <button type="button" className="fdt-btn fdt-btn--ghost" onClick={() => setSelected([])}>
+          Clear
+        </button>
+        <span className="fdt-bulk-sep" aria-hidden />
+        {bulkActions.map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            className={a.destructive ? "fdt-btn fdt-btn--danger" : "fdt-btn"}
+            onClick={() => a.onSelect(selected)}
+          >
+            {a.icon}
+            {a.label}
+          </button>
+        ))}
+      </div>
       )}
       </div>
     </div>

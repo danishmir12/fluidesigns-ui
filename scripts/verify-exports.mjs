@@ -73,7 +73,7 @@ for (const s of tableStates) {
   let cfg = { ...T.defaults, size: sizes[i % sizes.length], state: s, variant: v };
   cfg = { ...cfg, ...(T.onChange?.("size", cfg.size, cfg) ?? {}) };
   cfg = { ...cfg, ...(T.onChange?.("variant", v, cfg) ?? {}) };
-  if (i % 2) Object.assign(cfg, { searchable: false, filters: false, expandable: false, rowActions: false, pagination: false, hoverBackground: "#eef1fd", scrollHeight: 320, align: "center", showHeader: false });
+  if (i % 2) Object.assign(cfg, { searchable: false, filters: false, expandable: false, rowActions: false, rowButton: false, showRowNumbers: true, roundedHeader: true, dividerColor: "#e5e5e5", pagination: false, hoverBackground: "#eef1fd", scrollHeight: 320, align: "center", showHeader: false });
   emit(T, `table-${i++}`, cfg);
 }
 // Modal: every variant x single and combined states.
