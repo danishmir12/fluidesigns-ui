@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fluidesigns UI
 
-## Getting Started
+The Fluidesigns component library: an internal platform to explore, customise and export production-ready UI components.
 
-First, run the development server:
+Each component has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export to **React, Next.js, HTML, CSS, Tailwind and TypeScript** that reflects the selected configuration. Configurations are encoded in the URL, so you can share an exact setup with the team.
+
+**Status:** Data Table and Modal / Dialog are complete. Foundations (colours, typography, spacing, radius, shadows, icons) are documented. The other components are listed as planned.
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 (platform UI) · Radix UI primitives · Lucide icons · Shiki (code highlighting)
+
+Library components do **not** depend on Tailwind: each one ships a plain CSS file driven by CSS custom properties, so exported code works in any React project.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` | Production build (also regenerates `src/generated/sources.ts`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm run verify:exports` | Generates exported code for ~57 variant/size/state combinations and type-checks all of it with `tsc --strict` |
+| `npm run test:e2e` | Drives the running app in Chrome: sorting, filtering, selection, keyboard, pagination, modal open/close, focus trap, Escape, code tabs, copy, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/                         Routes: /, /components/[slug], /foundations/[slug]
+  library/                     The component library itself
+    data-table/
+      data-table.tsx           Component (exported verbatim)
+      data-table.css           Styles, all values are CSS variables (exported verbatim)
+      types.ts                 Public types (exported verbatim)
+      sample-data.tsx          Realistic data for the playground
+      definition.tsx           Playground config: axes, controls, docs, code generators
+    modal/                     Same shape as data-table
+  registry/
+    navigation.ts              Sidebar entries (ready / planned)
+    components.ts              Map of slug → component definition
+    types.ts                   ComponentDefinition, controls, code tabs
+  components/
+    playground/                Generic playground, control panel, code viewer
+    foundations/               Foundation pages
+    shell/                     Sidebar and layout
+  lib/
+    tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
+    codegen.ts                 Helpers for code generation
+scripts/
+  gen-sources.mjs              Copies library sources into src/generated for the code viewer
+  verify-exports.mjs           Type-checks generated code
+  e2e.mjs                      Browser tests
+```
 
-## Learn More
+### The variant / size / state system
 
-To learn more about Next.js, take a look at the following resources:
+Every component definition declares three independent axes (`variants`, `sizes`, `states`) plus fine-grained tokens. Size and variant are presets that set token values; tokens can then be overridden individually. The generated code emits the preset names plus only the tokens that differ from the preset, so it stays minimal.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Adding a component
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.
+2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines).
+3. Register it in `src/registry/components.ts` and set its status to `ready` in `src/registry/navigation.ts`.
+4. Run `npm run verify:exports` and `npm run test:e2e`.
 
-## Deploy on Vercel
+## Deployment (Vercel)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The app is a standard Next.js project; Vercel detects it with no configuration.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. In Vercel, **Add New → Project → Import Git Repository** and pick this repository (Vercel's GitHub app needs access to it).
+2. Keep the defaults (Framework: Next.js, Build: `npm run build`, Output: automatic) and deploy.
+3. Every push to `main` deploys to production; every other branch / PR gets a preview URL.
+4. Optional: add a custom domain, and turn on **Deployment Protection** if the library should only be visible to the team.

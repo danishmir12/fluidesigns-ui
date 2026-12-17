@@ -1,0 +1,824 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { ComponentDefinition, CodeTab } from "@/registry/types";
+import { SOURCES } from "@/generated/sources";
+import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
+import {
+  DATA_TABLE_BASE_TOKENS,
+  DATA_TABLE_SIZES,
+  DATA_TABLE_VARIANTS,
+  DataTable,
+  resolveDataTableTokens,
+  dataTableTokensToStyle,
+} from "./data-table";
+import type { DataTableSize, DataTableTokens, DataTableVariant } from "./types";
+import {
+  ACCOUNTS,
+  ACCOUNT_COLUMNS,
+  ACCOUNT_FILTERS,
+  AccountDetails,
+  accountBulkActions,
+  accountRowActions,
+  formatCurrency,
+  formatDate,
+} from "./sample-data";
+
+/* -------------------------------------------------------------------------- */
+/*                                   Config                                   */
+/* -------------------------------------------------------------------------- */
+
+export type TableState =
+  | "default"
+  | "hover"
+  | "selected"
+  | "focus"
+  | "disabled"
+  | "loading"
+  | "empty"
+  | "error";
+
+export type TableConfig = {
+  variant: DataTableVariant;
+  size: DataTableSize;
+  state: TableState;
+  align: "left" | "center";
+  showHeader: boolean;
+  searchable: boolean;
+  filters: boolean;
+  selectable: boolean;
+  expandable: boolean;
+  rowActions: boolean;
+  columnVisibility: boolean;
+  pagination: boolean;
+  pageSize: number;
+  stickyHeader: boolean;
+  scrollHeight: number;
+} & { [K in keyof DataTableTokens]: DataTableTokens[K] };
+
+const TOKEN_KEYS = Object.keys(DATA_TABLE_BASE_TOKENS) as (keyof DataTableTokens)[];
+
+export const TABLE_DEFAULTS: TableConfig = {
+  variant: "default",
+  size: "default",
+  state: "default",
+  align: "left",
+  showHeader: true,
+  searchable: true,
+  filters: true,
+  selectable: true,
+  expandable: true,
+  rowActions: true,
+  columnVisibility: true,
+  pagination: true,
+  pageSize: 8,
+  stickyHeader: true,
+  scrollHeight: 0,
+  ...resolveDataTableTokens("default", "default"),
+};
+
+const FONT_OPTIONS = [
+  { label: "Inherit (Geist)", value: "inherit" },
+  { label: "System UI", value: "ui-sans-serif, system-ui, sans-serif" },
+  { label: "Serif", value: "Georgia, 'Times New Roman', serif" },
+  { label: "Monospace", value: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+];
+
+const NEUTRAL_SWATCHES = ["#ffffff", "#fafaf8", "#f7f7f5", "#f2f2ef", "#eaeae6", "transparent"];
+const TINT_SWATCHES = ["#f5f5f2", "#f0f0ed", "#eef1fd", "#e6ebfc", "#e9f5ed", "#fcf3e6"];
+const LINE_SWATCHES = ["#e5e5e1", "#ededea", "#d3d3ce", "#c9d2f6", "#111318"];
+const INK_SWATCHES = ["#111318", "#2a2d35", "#5b606b", "#8a8f99"];
+const ACCENT_SWATCHES = ["#2a4bd7", "#111318", "#157f3d", "#7c3aed", "#c4302b"];
+
+function tokensOf(c: TableConfig): DataTableTokens {
+  const t = {} as Record<string, unknown>;
+  for (const k of TOKEN_KEYS) t[k] = c[k];
+  return t as unknown as DataTableTokens;
+}
+
+export function tableTokenOverrides(c: TableConfig): Partial<DataTableTokens> {
+  return diff(tokensOf(c), resolveDataTableTokens(c.size, c.variant), TOKEN_KEYS);
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                   Preview                                  */
+/* -------------------------------------------------------------------------- */
+
+function TablePreview({ config: c }: { config: TableConfig }) {
+  const [log, setLog] = useState<string | null>(null);
+  const overrides = useMemo(() => tableTokenOverrides(c), [c]);
+  const rowActions = useMemo(() => accountRowActions((a, r) => setLog(`${a}: ${r.name}`)), []);
+  const bulkActions = useMemo(
+    () => accountBulkActions((a, ids) => setLog(`${a}: ${ids.length} account${ids.length === 1 ? "" : "s"}`)),
+    [],
+  );
+  const status = c.state === "loading" || c.state === "error" || c.state === "empty" ? c.state : "ready";
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <DataTable
+        key={`${c.state}-${c.pageSize}`}
+        data={c.state === "empty" ? [] : ACCOUNTS}
+        columns={ACCOUNT_COLUMNS}
+        getRowId={(r) => r.id}
+        size={c.size}
+        variant={c.variant}
+        tokens={overrides}
+        status={status}
+        align={c.align}
+        title={c.showHeader ? "Customers" : undefined}
+        description={c.showHeader ? "Accounts billed this cycle across all regions." : undefined}
+        searchable={c.searchable}
+        searchPlaceholder="Search customers…"
+        filters={c.filters ? ACCOUNT_FILTERS : []}
+        selectable={c.selectable}
+        defaultSelectedIds={c.state === "selected" ? ["ACC-1043", "ACC-1046"] : []}
+        isRowDisabled={c.state === "disabled" ? (r) => r.status === "Churned" || r.status === "Paused" : undefined}
+        bulkActions={bulkActions}
+        rowActions={c.rowActions ? rowActions : undefined}
+        renderExpanded={c.expandable ? (r) => <AccountDetails row={r} /> : undefined}
+        columnVisibility={c.columnVisibility}
+        pagination={c.pagination}
+        pageSize={c.pageSize}
+        stickyHeader={c.stickyHeader}
+        maxHeight={c.scrollHeight > 0 ? c.scrollHeight : undefined}
+        previewHoverRowId={c.state === "hover" ? "ACC-1043" : undefined}
+        previewFocusRowId={c.state === "focus" ? "ACC-1044" : undefined}
+        onRetry={() => setLog("Retry requested")}
+      />
+      <div className="h-5 text-xs text-subtle" aria-live="polite">
+        {log ? (
+          <span>
+            Last action → <span className="font-medium text-ink">{log}</span>
+          </span>
+        ) : (
+          "Try sorting, searching, selecting rows, expanding a row or the row menu. Arrow keys move between rows; Space selects; Enter expands."
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                  Code gen                                  */
+/* -------------------------------------------------------------------------- */
+
+const SAMPLE = ACCOUNTS.slice(0, 6);
+
+function usageProps(c: TableConfig): Record<string, PropValue> {
+  const overrides = tableTokenOverrides(c);
+  const tokenLiteral = objectLiteral(overrides as Record<string, unknown>);
+  const status = c.state === "loading" || c.state === "error" || c.state === "empty" ? c.state : undefined;
+  return {
+    data: raw(c.state === "empty" ? "[]" : "accounts"),
+    columns: raw("columns"),
+    getRowId: raw("(row) => row.id"),
+    size: c.size !== "default" ? c.size : undefined,
+    variant: c.variant !== "default" ? c.variant : undefined,
+    tokens: tokenLiteral ? raw(tokenLiteral) : undefined,
+    status,
+    align: c.align !== "left" ? c.align : undefined,
+    title: c.showHeader ? "Customers" : undefined,
+    description: c.showHeader ? "Accounts billed this cycle across all regions." : undefined,
+    searchable: c.searchable ? undefined : false,
+    searchPlaceholder: c.searchable ? "Search customers…" : undefined,
+    filters: c.filters ? raw("filters") : undefined,
+    selectable: c.selectable ? undefined : false,
+    defaultSelectedIds: c.state === "selected" ? raw(`["ACC-1043", "ACC-1046"]`) : undefined,
+    isRowDisabled: c.state === "disabled" ? raw(`(row) => row.status === "Churned" || row.status === "Paused"`) : undefined,
+    bulkActions: c.selectable ? raw("bulkActions") : undefined,
+    rowActions: c.rowActions ? raw("rowActions") : undefined,
+    renderExpanded: c.expandable ? raw("(row) => <AccountDetails row={row} />") : undefined,
+    columnVisibility: c.columnVisibility ? undefined : false,
+    pagination: c.pagination ? undefined : false,
+    pageSize: c.pagination && c.pageSize !== 10 ? c.pageSize : undefined,
+    stickyHeader: c.stickyHeader ? undefined : false,
+    maxHeight: c.scrollHeight > 0 ? c.scrollHeight : undefined,
+    onRetry: c.state === "error" ? raw("() => window.location.reload()") : undefined,
+  };
+}
+
+function usageFile(c: TableConfig, importPath: string): string {
+  const rowsLiteral = SAMPLE.map(
+    (a) =>
+      `  { id: ${JSON.stringify(a.id)}, name: ${JSON.stringify(a.name)}, email: ${JSON.stringify(a.email)}, plan: ${JSON.stringify(a.plan)}, status: ${JSON.stringify(a.status)}, mrr: ${a.mrr}, seats: ${a.seats}, region: ${JSON.stringify(a.region)}, lastActive: ${JSON.stringify(a.lastActive)} },`,
+  ).join("\n");
+  const stateNote =
+    c.state === "hover" || c.state === "focus"
+      ? `\n// ${c.state === "hover" ? "Row hover" : "Focus"} is an interaction state handled by CSS (:hover / :focus-visible); no prop is needed.\n`
+      : "";
+  return `"use client";
+
+import { Archive, Download, Eye, Pencil, Trash2 } from "lucide-react";
+import { DataTable, StatusBadge, type StatusTone } from "${importPath}/data-table";
+import type {
+  DataTableBulkAction,
+  DataTableColumn,
+  DataTableFilter,
+  DataTableRowAction,
+} from "${importPath}/types";
+
+type Status = "Active" | "Trial" | "Past due" | "Paused" | "Churned";
+
+interface Account {
+  id: string;
+  name: string;
+  email: string;
+  plan: string;
+  status: Status;
+  mrr: number;
+  seats: number;
+  region: string;
+  lastActive: string;
+}
+
+const accounts: Account[] = [
+${rowsLiteral}
+];
+
+const tone: Record<Status, StatusTone> = {
+  Active: "success",
+  Trial: "info",
+  "Past due": "warning",
+  Paused: "neutral",
+  Churned: "danger",
+};
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+const columns: DataTableColumn<Account>[] = [
+  {
+    id: "name",
+    header: "Customer",
+    accessor: (r) => r.name,
+    sortable: true,
+    hideable: false,
+    minWidth: 220,
+    cell: (r) => (
+      <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
+        <span style={{ fontWeight: 500 }}>{r.name}</span>
+        <span className="fdt-secondary">{r.email}</span>
+      </div>
+    ),
+  },
+  { id: "plan", header: "Plan", accessor: (r) => r.plan, sortable: true, width: 120 },
+  {
+    id: "status",
+    header: "Status",
+    accessor: (r) => r.status,
+    sortable: true,
+    width: 130,
+    cell: (r) => <StatusBadge tone={tone[r.status]}>{r.status}</StatusBadge>,
+  },
+  { id: "mrr", header: "MRR", accessor: (r) => r.mrr, sortable: true, align: "right", width: 110, cell: (r) => usd.format(r.mrr) },
+  { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
+  { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },
+  { id: "lastActive", header: "Last active", accessor: (r) => r.lastActive, sortable: true, width: 130 },
+];
+
+const filters: DataTableFilter<Account>[] = [
+  {
+    id: "status",
+    label: "Status",
+    options: (["Active", "Trial", "Past due", "Paused", "Churned"] as const).map((s) => ({ label: s, value: s })),
+    predicate: (row, value) => row.status === value,
+  },
+];
+
+const rowActions = (row: Account): DataTableRowAction<Account>[] => [
+  { label: "View account", icon: <Eye size={14} />, onSelect: (r) => console.log("view", r.id) },
+  { label: "Edit details", icon: <Pencil size={14} />, onSelect: (r) => console.log("edit", r.id) },
+  { label: "Delete account", icon: <Trash2 size={14} />, destructive: true, disabled: row.status === "Active", onSelect: (r) => console.log("delete", r.id) },
+];
+
+const bulkActions: DataTableBulkAction[] = [
+  { label: "Export", icon: <Download size={14} />, onSelect: (ids) => console.log("export", ids) },
+  { label: "Archive", icon: <Archive size={14} />, onSelect: (ids) => console.log("archive", ids) },
+  { label: "Delete", icon: <Trash2 size={14} />, destructive: true, onSelect: (ids) => console.log("delete", ids) },
+];
+
+function AccountDetails({ row }: { row: Account }) {
+  return (
+    <div style={{ display: "flex", gap: 32, fontSize: 13 }}>
+      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Account ID</div>{row.id}</div>
+      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Billing email</div>{row.email}</div>
+      <div><div style={{ color: "#8a8f99", fontSize: 12 }}>Annual value</div>{usd.format(row.mrr * 12)}</div>
+    </div>
+  );
+}
+${stateNote}
+export function CustomersTable() {
+  return (
+    <DataTable
+${jsxProps(usageProps(c))}
+    />
+  );
+}
+`;
+}
+
+function themeVars(c: TableConfig): Record<string, string | number> {
+  const style = dataTableTokensToStyle(tokensOf(c)) as Record<string, string | number>;
+  return style;
+}
+
+function htmlFile(c: TableConfig): string {
+  const t = tokensOf(c);
+  const classes = [
+    "fdt",
+    t.showOuterBorder && "fdt--outer",
+    t.showRowDividers && "fdt--rows",
+    t.showColumnDividers && "fdt--cols",
+    t.striped && "fdt--striped",
+    t.uppercaseHeader && "fdt--upper",
+    c.stickyHeader && "fdt--sticky",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const toneOf: Record<string, string> = { Active: "success", Trial: "info", "Past due": "warning", Paused: "neutral", Churned: "danger" };
+  const a = c.align;
+  const th = (label: string, key: string, align: string = a) =>
+    `          <th class="fdt-th" data-align="${align}" aria-sort="none"><button type="button" class="fdt-sort" data-key="${key}">${label}</button></th>`;
+  const rows = SAMPLE.map((r) => {
+    const disabled = c.state === "disabled" && (r.status === "Churned" || r.status === "Paused");
+    const selected = c.state === "selected" && (r.id === "ACC-1043" || r.id === "ACC-1046");
+    return `        <tr class="fdt-row"${selected ? " data-selected" : ""}${disabled ? " data-disabled" : ""} tabindex="-1">
+${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select ${escapeHtml(r.name)}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}></td>\n` : ""}          <td class="fdt-td" data-align="${a}" data-value="${escapeHtml(r.name)}"><strong style="font-weight:500">${escapeHtml(r.name)}</strong><br><span style="color:#8a8f99;font-size:.9em">${escapeHtml(r.email)}</span></td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.plan}">${r.plan}</td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}"><span class="fdt-badge-dot"></span>${r.status}</span></td>
+          <td class="fdt-td" data-align="right" data-value="${r.mrr}">${formatCurrency(r.mrr)}</td>
+          <td class="fdt-td" data-align="right" data-value="${r.seats}">${r.seats}</td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.lastActive}">${formatDate(r.lastActive)}</td>
+        </tr>`;
+  }).join("\n");
+
+  const body =
+    c.state === "loading"
+      ? `        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:60%"></span></td></tr>\n        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:45%"></span></td></tr>`
+      : c.state === "empty"
+        ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner"><div class="fdt-message-title">No records yet</div><div class="fdt-message-text">When records are created they will appear here.</div></div></td></tr>`
+        : c.state === "error"
+          ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner" role="alert"><div class="fdt-message-title">Couldn’t load data</div><div class="fdt-message-text">Something went wrong while fetching records.</div><button type="button" class="fdt-btn">Try again</button></div></td></tr>`
+          : rows;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Customers</title>
+  <link rel="stylesheet" href="data-table.css" />
+  <link rel="stylesheet" href="fluidesigns-theme.css" />
+  <style>body { margin: 40px; font-family: system-ui, sans-serif; }</style>
+</head>
+<body>
+  <div class="${classes}" id="customers">
+    <div class="fdt-toolbar">
+${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers</div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
+${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}      </div>
+    </div>
+    <div class="fdt-frame">
+      <div class="fdt-scroll"${c.scrollHeight > 0 ? ` style="max-height:${c.scrollHeight}px"` : ""}>
+      <table class="fdt-table">
+        <thead>
+          <tr>
+${c.selectable ? `          <th class="fdt-th fdt-th--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select all rows" data-select-all></th>\n` : ""}${th("Customer", "name")}
+${th("Plan", "plan")}
+${th("Status", "status")}
+${th("MRR", "mrr", "right")}
+${th("Seats", "seats", "right")}
+${th("Last active", "lastActive")}
+          </tr>
+        </thead>
+        <tbody>
+${body}
+        </tbody>
+      </table>
+      </div>
+${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer-meta" data-count>0 of ${SAMPLE.length} selected</div>\n        <div class="fdt-pager"><span class="fdt-range">1–${SAMPLE.length} of ${SAMPLE.length}</span></div>\n      </div>\n` : ""}    </div>
+  </div>
+
+  <script>
+    // Progressive enhancement: sorting, search and row selection.
+    (function () {
+      var root = document.getElementById("customers");
+      var tbody = root.querySelector("tbody");
+      var rows = function () { return Array.prototype.slice.call(tbody.querySelectorAll("tr.fdt-row")); };
+      var colIndex = function (th) { return Array.prototype.indexOf.call(th.parentNode.children, th); };
+
+      root.querySelectorAll(".fdt-sort").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var th = btn.closest("th");
+          var dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+          root.querySelectorAll("th[aria-sort]").forEach(function (h) { h.setAttribute("aria-sort", "none"); });
+          th.setAttribute("aria-sort", dir);
+          var i = colIndex(th);
+          rows().sort(function (a, b) {
+            var av = a.children[i].dataset.value, bv = b.children[i].dataset.value;
+            var cmp = isNaN(av) || isNaN(bv) ? av.localeCompare(bv) : av - bv;
+            return dir === "ascending" ? cmp : -cmp;
+          }).forEach(function (r) { tbody.appendChild(r); });
+        });
+      });
+
+      var search = root.querySelector(".fdt-search input");
+      if (search) search.addEventListener("input", function () {
+        var q = search.value.trim().toLowerCase();
+        rows().forEach(function (r) { r.hidden = q && r.textContent.toLowerCase().indexOf(q) === -1; });
+      });
+
+      var all = root.querySelector("[data-select-all]");
+      var count = root.querySelector("[data-count]");
+      function sync() {
+        var boxes = tbody.querySelectorAll(".fdt-checkbox:not(:disabled)");
+        var checked = tbody.querySelectorAll(".fdt-checkbox:checked");
+        rows().forEach(function (r) {
+          var cb = r.querySelector(".fdt-checkbox");
+          if (cb) r.toggleAttribute("data-selected", cb.checked);
+        });
+        if (all) { all.checked = checked.length && checked.length === boxes.length; all.indeterminate = checked.length > 0 && checked.length < boxes.length; }
+        if (count) count.textContent = checked.length + " of " + rows().length + " selected";
+      }
+      tbody.addEventListener("change", sync);
+      if (all) all.addEventListener("change", function () {
+        tbody.querySelectorAll(".fdt-checkbox:not(:disabled)").forEach(function (cb) { cb.checked = all.checked; });
+        sync();
+      });
+      sync();
+    })();
+  </script>
+</body>
+</html>
+`;
+}
+
+function tailwindFile(c: TableConfig): string {
+  const t = tokensOf(c);
+  const px = `px-[${t.cellPaddingX}px]`;
+  const outer = t.showOuterBorder ? ` border border-[${t.borderColor}]` : "";
+  const rowDiv = t.showRowDividers ? ` [&:not(:last-child)>td]:border-b [&>td]:border-[${t.borderColor}]` : "";
+  const colDiv = t.showColumnDividers ? ` [&>*:not(:last-child)]:border-r [&>*]:border-[${t.borderColor}]` : "";
+  const stripe = t.striped ? ` even:bg-[${t.stripeBackground}]` : "";
+  const upper = t.uppercaseHeader ? " uppercase tracking-[0.04em]" : "";
+  const align = c.align === "center" ? "text-center" : "text-left";
+  const font = t.fontFamily !== "inherit" ? ` font-[${t.fontFamily.split(",")[0].replace(/'/g, "").trim().replace(/ /g, "_")}]` : "";
+  const thCls = `h-[${t.headerHeight}px] ${px} ${align} text-[${t.headerFontSize}px] font-[${t.headerFontWeight}] text-[${t.headerColor}] bg-[${t.headerBackground}] border-b border-[${t.borderColor}] whitespace-nowrap${upper}${c.stickyHeader ? " sticky top-0 z-[1]" : ""}`;
+  const tdCls = `h-[${t.rowHeight}px] ${px} py-[${t.cellPaddingY}px] whitespace-nowrap`;
+  const rows = SAMPLE.slice(0, 4)
+    .map((r) => {
+      const selected = c.state === "selected" && (r.id === "ACC-1043" || r.id === "ACC-1046");
+      const bg = selected ? `bg-[${t.selectedBackground}]` : `bg-[${t.rowBackground}]${stripe}`;
+      return `          <tr className="${bg} hover:bg-[${t.hoverBackground}] transition-colors${rowDiv}${colDiv}">
+            <td className="${tdCls} ${align}">${r.name}</td>
+            <td className="${tdCls} ${align}">${r.plan}</td>
+            <td className="${tdCls} ${align}">${r.status}</td>
+            <td className="${tdCls} text-right tabular-nums">${formatCurrency(r.mrr)}</td>
+          </tr>`;
+    })
+    .join("\n");
+  return `// Static Tailwind CSS markup for the current configuration.
+// For sorting, selection, pagination and menus use the React component (React tab).
+export function CustomersTableStatic() {
+  return (
+    <div className="overflow-hidden rounded-[${t.radius}px]${outer} bg-[${t.rowBackground}]">
+      <div className="overflow-x-auto${c.scrollHeight > 0 ? ` max-h-[${c.scrollHeight}px] overflow-y-auto` : ""}">
+        <table className="w-full border-separate border-spacing-0 text-[${t.fontSize}px] font-[${t.fontWeight}] text-[${t.textColor}]${font}">
+          <thead>
+            <tr${colDiv ? ` className="${colDiv.trim()}"` : ""}>
+              <th scope="col" className="${thCls}">Customer</th>
+              <th scope="col" className="${thCls}">Plan</th>
+              <th scope="col" className="${thCls}">Status</th>
+              <th scope="col" className="${thCls.replace(align, "text-right")}">MRR</th>
+            </tr>
+          </thead>
+          <tbody>
+${rows}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+`;
+}
+
+function typedConfigFile(c: TableConfig): string {
+  const overrides = objectLiteral(tableTokenOverrides(c) as Record<string, unknown>, "    ");
+  return `import type { DataTableProps, DataTableTokens } from "@/components/fluidesigns/data-table/types";
+
+/**
+ * Shared table configuration generated from the Fluidesigns playground.
+ * Spread it into any <DataTable /> to reuse this exact look.
+ */
+export const tokens: Partial<DataTableTokens> = ${overrides ?? "{}"};
+
+export const tableConfig = {
+  size: ${JSON.stringify(c.size)},
+  variant: ${JSON.stringify(c.variant)},
+  align: ${JSON.stringify(c.align)},
+  tokens,
+  searchable: ${c.searchable},
+  selectable: ${c.selectable},
+  columnVisibility: ${c.columnVisibility},
+  pagination: ${c.pagination},
+  pageSize: ${c.pageSize},
+  stickyHeader: ${c.stickyHeader},${c.scrollHeight > 0 ? `\n  maxHeight: ${c.scrollHeight},` : ""}
+} satisfies Partial<DataTableProps<unknown>>;
+
+// Usage:
+// <DataTable {...tableConfig} data={rows} columns={columns} getRowId={(r) => r.id} />
+`;
+}
+
+function getCode(c: TableConfig): CodeTab[] {
+  const src = (f: string) => SOURCES[`data-table/${f}`] ?? "";
+  const theme = `/* Fluidesigns Data Table theme generated from the playground.\n   Load after data-table.css. Scope it to a class to theme a single table. */\n${cssBlock(".fdt", themeVars(c))}\n`;
+  return [
+    {
+      id: "react",
+      label: "React",
+      note: "Works in React 18/19 projects whose bundler supports CSS imports (Vite, Next.js, Remix). Copy the three library files into components/fluidesigns/data-table/.",
+      files: [
+        { filename: "customers-table.tsx", language: "tsx", code: usageFile(c, "./data-table") },
+        { filename: "data-table/data-table.tsx", language: "tsx", code: src("data-table.tsx") },
+        { filename: "data-table/types.ts", language: "ts", code: src("types.ts") },
+        { filename: "data-table/data-table.css", language: "css", code: src("data-table.css") },
+      ],
+    },
+    {
+      id: "next",
+      label: "Next.js",
+      note: "Tested in this Next.js 16 App Router project. The table is a Client Component; the page stays a Server Component.",
+      files: [
+        {
+          filename: "app/customers/page.tsx",
+          language: "tsx",
+          code: `import { CustomersTable } from "@/components/customers-table";
+
+export const metadata = { title: "Customers" };
+
+export default function CustomersPage() {
+  return (
+    <main style={{ padding: 32 }}>
+      <CustomersTable />
+    </main>
+  );
+}
+`,
+        },
+        { filename: "components/customers-table.tsx", language: "tsx", code: usageFile(c, "@/components/fluidesigns/data-table") },
+        {
+          filename: "terminal",
+          language: "bash",
+          code: `npm install radix-ui lucide-react
+
+# then copy the library files into your project:
+# components/fluidesigns/data-table/data-table.tsx
+# components/fluidesigns/data-table/types.ts
+# components/fluidesigns/data-table/data-table.css
+`,
+        },
+      ],
+    },
+    {
+      id: "html",
+      label: "HTML",
+      note: "Semantic markup with the same stylesheet, plus a small script for sorting, search and selection. Menus, filters and expandable rows need the React component.",
+      files: [
+        { filename: "customers.html", language: "html", code: htmlFile(c) },
+        { filename: "fluidesigns-theme.css", language: "css", code: theme },
+      ],
+    },
+    {
+      id: "css",
+      label: "CSS",
+      note: "The theme file holds every value you set in the playground. data-table.css is the shared component stylesheet.",
+      files: [
+        { filename: "fluidesigns-theme.css", language: "css", code: theme },
+        { filename: "data-table.css", language: "css", code: src("data-table.css") },
+      ],
+    },
+    {
+      id: "tailwind",
+      label: "Tailwind",
+      note: "Static markup expressed with Tailwind v4 utility classes for this configuration. It is a visual starting point, not the interactive component.",
+      files: [{ filename: "customers-table-static.tsx", language: "tsx", code: tailwindFile(c) }],
+    },
+    {
+      id: "typescript",
+      label: "TypeScript",
+      note: "Prop and token types, plus a typed config object you can share across tables.",
+      files: [
+        { filename: "table-config.ts", language: "ts", code: typedConfigFile(c) },
+        { filename: "data-table/types.ts", language: "ts", code: src("types.ts") },
+      ],
+    },
+  ];
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                 Definition                                 */
+/* -------------------------------------------------------------------------- */
+
+export const dataTableDefinition: ComponentDefinition<TableConfig> = {
+  slug: "data-tables",
+  name: "Data Table",
+  description:
+    "A dense, keyboard-friendly table for operational data. Sorting, search, filters, selection with bulk actions, expandable rows, row menus and pagination are built in; every visual value is a token.",
+  defaults: TABLE_DEFAULTS,
+  axes: {
+    variants: {
+      key: "variant",
+      label: "Variants",
+      options: [
+        { value: "default", label: "Default", description: "Outer border and row dividers" },
+        { value: "bordered", label: "Bordered", description: "Full grid" },
+        { value: "borderless", label: "Borderless", description: "No lines; relies on spacing" },
+        { value: "striped", label: "Striped", description: "Alternating rows" },
+        { value: "minimal", label: "Minimal", description: "Open layout, uppercase header" },
+      ],
+    },
+    sizes: {
+      key: "size",
+      label: "Sizes",
+      options: [
+        { value: "dense", label: "Dense", description: "32px rows" },
+        { value: "compact", label: "Compact", description: "36px rows" },
+        { value: "default", label: "Default", description: "48px rows" },
+        { value: "comfortable", label: "Comfortable", description: "56px rows" },
+      ],
+    },
+    states: {
+      key: "state",
+      label: "States",
+      options: [
+        { value: "default", label: "Default" },
+        { value: "hover", label: "Row hover" },
+        { value: "selected", label: "Selected rows" },
+        { value: "focus", label: "Focus" },
+        { value: "disabled", label: "Disabled rows" },
+        { value: "loading", label: "Loading" },
+        { value: "empty", label: "Empty" },
+        { value: "error", label: "Error" },
+      ],
+    },
+  },
+  onChange: (key, value) => {
+    if (key === "size") return DATA_TABLE_SIZES[value as DataTableSize] as Partial<TableConfig>;
+    if (key === "variant") return DATA_TABLE_VARIANTS[value as DataTableVariant] as Partial<TableConfig>;
+    return {};
+  },
+  controls: [
+    {
+      title: "Configuration",
+      controls: [
+        {
+          type: "select",
+          key: "variant",
+          label: "Variant",
+          options: ["default", "bordered", "borderless", "striped", "minimal"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })),
+        },
+        {
+          type: "segmented",
+          key: "size",
+          label: "Size",
+          options: [
+            { value: "dense", label: "Dense" },
+            { value: "compact", label: "Compact" },
+            { value: "default", label: "Default" },
+            { value: "comfortable", label: "Comfy" },
+          ],
+        },
+        {
+          type: "select",
+          key: "state",
+          label: "State",
+          options: [
+            { value: "default", label: "Default" },
+            { value: "hover", label: "Row hover" },
+            { value: "selected", label: "Selected rows" },
+            { value: "focus", label: "Focus" },
+            { value: "disabled", label: "Disabled rows" },
+            { value: "loading", label: "Loading" },
+            { value: "empty", label: "Empty" },
+            { value: "error", label: "Error" },
+          ],
+        },
+      ],
+    },
+    {
+      title: "Density",
+      controls: [
+        { type: "slider", key: "rowHeight", label: "Row height", min: 28, max: 72, unit: "px" },
+        { type: "slider", key: "headerHeight", label: "Header height", min: 28, max: 60, unit: "px" },
+        { type: "slider", key: "cellPaddingX", label: "Column spacing", min: 6, max: 32, unit: "px", hint: "Horizontal cell padding" },
+        { type: "slider", key: "cellPaddingY", label: "Cell padding", min: 0, max: 20, unit: "px", hint: "Vertical cell padding" },
+      ],
+    },
+    {
+      title: "Borders & shape",
+      controls: [
+        { type: "toggle", key: "showOuterBorder", label: "Outer border" },
+        { type: "toggle", key: "showRowDividers", label: "Row dividers" },
+        { type: "toggle", key: "showColumnDividers", label: "Column dividers" },
+        { type: "toggle", key: "striped", label: "Striped rows" },
+        { type: "slider", key: "radius", label: "Border radius", min: 0, max: 16, unit: "px" },
+        { type: "color", key: "borderColor", label: "Border colour", swatches: LINE_SWATCHES },
+      ],
+    },
+    {
+      title: "Colour",
+      controls: [
+        { type: "color", key: "headerBackground", label: "Header background", swatches: NEUTRAL_SWATCHES },
+        { type: "color", key: "headerColor", label: "Header text", swatches: INK_SWATCHES },
+        { type: "color", key: "rowBackground", label: "Row background", swatches: NEUTRAL_SWATCHES },
+        { type: "color", key: "stripeBackground", label: "Stripe background", swatches: NEUTRAL_SWATCHES, when: (c) => c.striped },
+        { type: "color", key: "hoverBackground", label: "Hover background", swatches: TINT_SWATCHES },
+        { type: "color", key: "selectedBackground", label: "Selected background", swatches: TINT_SWATCHES },
+        { type: "color", key: "accentColor", label: "Accent (focus, checkbox)", swatches: ACCENT_SWATCHES },
+      ],
+    },
+    {
+      title: "Typography",
+      controls: [
+        { type: "select", key: "fontFamily", label: "Font family", options: FONT_OPTIONS },
+        { type: "slider", key: "fontSize", label: "Body size", min: 11, max: 16, step: 0.5, unit: "px" },
+        { type: "segmented", key: "fontWeight", label: "Body weight", options: [{ value: "400", label: "400" }, { value: "450", label: "450" }, { value: "500", label: "500" }] },
+        { type: "slider", key: "headerFontSize", label: "Header size", min: 10, max: 15, step: 0.5, unit: "px" },
+        { type: "segmented", key: "headerFontWeight", label: "Header weight", options: [{ value: "400", label: "400" }, { value: "500", label: "500" }, { value: "600", label: "600" }] },
+        { type: "toggle", key: "uppercaseHeader", label: "Uppercase header" },
+        { type: "segmented", key: "align", label: "Text alignment", options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }], hint: "Numeric columns stay right-aligned" },
+      ],
+    },
+    {
+      title: "Features",
+      controls: [
+        { type: "toggle", key: "showHeader", label: "Title & description" },
+        { type: "toggle", key: "searchable", label: "Search" },
+        { type: "toggle", key: "filters", label: "Filters" },
+        { type: "toggle", key: "columnVisibility", label: "Column visibility" },
+        { type: "toggle", key: "selectable", label: "Row selection & bulk actions" },
+        { type: "toggle", key: "expandable", label: "Expandable rows" },
+        { type: "toggle", key: "rowActions", label: "Row action menu" },
+        { type: "toggle", key: "pagination", label: "Pagination" },
+        { type: "segmented", key: "pageSize", label: "Rows per page", options: [{ value: "5", label: "5" }, { value: "8", label: "8" }, { value: "10", label: "10" }, { value: "20", label: "20" }], when: (c) => c.pagination },
+        { type: "toggle", key: "stickyHeader", label: "Sticky header" },
+        { type: "slider", key: "scrollHeight", label: "Scroll height", min: 0, max: 640, step: 20, unit: "px", hint: "0 = grow with content" },
+      ],
+    },
+  ],
+  Preview: TablePreview,
+  getCode,
+  install: {
+    dependencies: ["radix-ui", "lucide-react"],
+    files: ["data-table/data-table.tsx", "data-table/types.ts", "data-table/data-table.css"],
+    notes: [
+      "React 18 or 19. No Tailwind required: styles live in data-table.css and are driven by CSS custom properties.",
+      "Sorting, search, filtering and pagination run client-side over the data you pass. For server-side data, pass the current page and handle queries in your data layer.",
+    ],
+  },
+  props: [
+    { name: "data", type: "T[]", description: "Rows to render." },
+    { name: "columns", type: "DataTableColumn<T>[]", description: "Column definitions: id, header, accessor, optional cell renderer, width, align, sortable, hideable." },
+    { name: "getRowId", type: "(row: T) => string", description: "Stable id per row. Used for selection and expansion." },
+    { name: "size", type: `"dense" | "compact" | "default" | "comfortable"`, default: `"default"`, description: "Density preset. Sets row height, header height, padding and type size." },
+    { name: "variant", type: `"default" | "bordered" | "borderless" | "striped" | "minimal"`, default: `"default"`, description: "Visual treatment. Combines freely with size and status." },
+    { name: "status", type: `"ready" | "loading" | "empty" | "error"`, default: `"ready"`, description: "System state. Loading shows skeleton rows; error shows a retry message." },
+    { name: "tokens", type: "Partial<DataTableTokens>", description: "Override any visual token (heights, padding, colours, borders, radius, type) on top of size + variant." },
+    { name: "align", type: `"left" | "center" | "right"`, default: `"left"`, description: "Default text alignment for columns that do not set their own." },
+    { name: "searchable", type: "boolean", default: "true", description: "Shows the search field. Searches every column with searchable !== false." },
+    { name: "filters", type: "DataTableFilter<T>[]", default: "[]", description: "Single-choice filter menus in the toolbar." },
+    { name: "selectable", type: "boolean", default: "true", description: "Checkbox selection with select-all for the current page." },
+    { name: "selectedIds / onSelectedIdsChange", type: "string[] / (ids) => void", description: "Controlled selection. Use defaultSelectedIds for uncontrolled." },
+    { name: "isRowDisabled", type: "(row: T) => boolean", description: "Disabled rows cannot be selected, expanded or opened." },
+    { name: "bulkActions", type: "DataTableBulkAction[]", description: "Actions shown in the toolbar while rows are selected." },
+    { name: "rowActions", type: "(row: T) => DataTableRowAction<T>[]", description: "Items for the per-row action menu." },
+    { name: "renderExpanded", type: "(row: T) => ReactNode", description: "Enables expandable rows with this detail content." },
+    { name: "columnVisibility", type: "boolean", default: "true", description: "Shows the Columns menu for hiding columns." },
+    { name: "pagination / pageSize / pageSizeOptions", type: "boolean / number / number[]", default: "true / 10 / [5,10,20,50]", description: "Client-side pagination." },
+    { name: "stickyHeader / maxHeight", type: "boolean / number | string", default: "true / –", description: "Keep the header visible while the body scrolls inside maxHeight." },
+    { name: "emptyTitle, emptyDescription, errorTitle, errorDescription, onRetry", type: "string / () => void", description: "Copy and retry handler for the empty and error states." },
+  ],
+  guidelines: {
+    use: [
+      "Use for records people scan, compare and act on: accounts, invoices, users, jobs.",
+      "Pick density from the task: Dense or Compact for monitoring and power users, Default for most admin screens, Comfortable when rows hold two lines of content.",
+      "Right-align numbers and keep units in the header (MRR, Seats) so values line up.",
+      "Keep row actions to four or fewer and put destructive ones last, separated.",
+      "Show a real empty state with the next step, and an error state with a retry.",
+    ],
+    avoid: [
+      "Don’t combine column dividers with stripes; pick one way to separate content.",
+      "Don’t centre-align long text or numbers; centre only short status-like values.",
+      "Don’t hide the primary identifier column; it is marked hideable: false in the sample.",
+      "Don’t use the table for fewer than ~3 rows of key/value data; use a description list.",
+    ],
+    accessibility: [
+      "Sortable headers are buttons and expose aria-sort on the header cell.",
+      "Rows use a roving tab stop: Tab enters the table once, ↑/↓/Home/End move between rows, Space toggles selection, Enter expands.",
+      "Checkboxes are native inputs with labels; select-all reports the indeterminate state.",
+      "Menus use Radix DropdownMenu for focus management and typeahead.",
+      "Loading sets aria-busy on the table; the error message uses role=alert.",
+    ],
+  },
+};

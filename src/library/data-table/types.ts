@@ -1,0 +1,151 @@
+import type { ReactNode } from "react";
+
+/** Row density. Controls row height, header height, padding and type size. */
+export type DataTableSize = "dense" | "compact" | "default" | "comfortable";
+
+/** Visual treatment. Independent of size and state. */
+export type DataTableVariant =
+  | "default"
+  | "bordered"
+  | "borderless"
+  | "striped"
+  | "minimal";
+
+/** System state of the whole table. */
+export type DataTableStatus = "ready" | "loading" | "empty" | "error";
+
+export type DataTableAlign = "left" | "center" | "right";
+
+export type SortDirection = "asc" | "desc";
+
+export interface SortState {
+  columnId: string;
+  direction: SortDirection;
+}
+
+export interface DataTableColumn<T> {
+  /** Unique id, also used as the sort key. */
+  id: string;
+  header: string;
+  /** Value used for sorting, searching and the default cell. */
+  accessor: (row: T) => string | number | null | undefined;
+  /** Custom cell renderer. Falls back to the accessor value. */
+  cell?: (row: T) => ReactNode;
+  /** Fixed width in px (or any CSS length). */
+  width?: number | string;
+  minWidth?: number;
+  align?: DataTableAlign;
+  sortable?: boolean;
+  /** Whether the column can be hidden from the column menu. Default true. */
+  hideable?: boolean;
+  /** Include this column in the global search. Default true. */
+  searchable?: boolean;
+}
+
+export interface DataTableFilter<T> {
+  id: string;
+  label: string;
+  options: { label: string; value: string }[];
+  /** Return true when the row matches the chosen value. */
+  predicate: (row: T, value: string) => boolean;
+}
+
+export interface DataTableRowAction<T> {
+  label: string;
+  icon?: ReactNode;
+  destructive?: boolean;
+  disabled?: boolean;
+  onSelect: (row: T) => void;
+}
+
+export interface DataTableBulkAction {
+  label: string;
+  icon?: ReactNode;
+  destructive?: boolean;
+  onSelect: (selectedIds: string[]) => void;
+}
+
+/**
+ * Fine-grained visual tokens. Every value maps to a CSS custom property on the
+ * table root, so any of them can be overridden without touching the component.
+ */
+export interface DataTableTokens {
+  rowHeight: number;
+  headerHeight: number;
+  cellPaddingX: number;
+  cellPaddingY: number;
+  fontSize: number;
+  headerFontSize: number;
+  fontWeight: number;
+  headerFontWeight: number;
+  radius: number;
+  borderColor: string;
+  headerBackground: string;
+  headerColor: string;
+  rowBackground: string;
+  stripeBackground: string;
+  hoverBackground: string;
+  selectedBackground: string;
+  textColor: string;
+  accentColor: string;
+  fontFamily: string;
+  showOuterBorder: boolean;
+  showRowDividers: boolean;
+  showColumnDividers: boolean;
+  striped: boolean;
+  uppercaseHeader: boolean;
+}
+
+export interface DataTableProps<T> {
+  data: T[];
+  columns: DataTableColumn<T>[];
+  getRowId: (row: T) => string;
+
+  size?: DataTableSize;
+  variant?: DataTableVariant;
+  status?: DataTableStatus;
+  /** Partial token overrides applied on top of size + variant. */
+  tokens?: Partial<DataTableTokens>;
+
+  /** Default alignment for columns that do not set one. */
+  align?: DataTableAlign;
+
+  title?: string;
+  description?: string;
+
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  filters?: DataTableFilter<T>[];
+  selectable?: boolean;
+  /** Initially selected row ids (uncontrolled). */
+  defaultSelectedIds?: string[];
+  /** Controlled selection. */
+  selectedIds?: string[];
+  onSelectedIdsChange?: (ids: string[]) => void;
+  isRowDisabled?: (row: T) => boolean;
+  bulkActions?: DataTableBulkAction[];
+  rowActions?: (row: T) => DataTableRowAction<T>[];
+  renderExpanded?: (row: T) => ReactNode;
+  columnVisibility?: boolean;
+  defaultSort?: SortState;
+
+  pagination?: boolean;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+
+  stickyHeader?: boolean;
+  /** Max height of the scroll body (enables sticky header scrolling). */
+  maxHeight?: number | string;
+
+  emptyTitle?: string;
+  emptyDescription?: string;
+  errorTitle?: string;
+  errorDescription?: string;
+  onRetry?: () => void;
+
+  /** Playground helpers: force an interaction state on a row for previewing. */
+  previewHoverRowId?: string;
+  previewFocusRowId?: string;
+
+  className?: string;
+}

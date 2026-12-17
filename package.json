@@ -6,20 +6,34 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "predev": "node scripts/gen-sources.mjs",
+    "prebuild": "node scripts/gen-sources.mjs",
+    "typecheck": "node scripts/gen-sources.mjs && tsc --noEmit",
+    "verify:exports": "node scripts/verify-exports.mjs",
+    "test:e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
+    "@shikijs/langs": "^4.6.1",
+    "@shikijs/themes": "^4.6.1",
+    "clsx": "^2.1.1",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "radix-ui": "^1.9.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "shiki": "^4.6.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "puppeteer-core": "^26.2.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

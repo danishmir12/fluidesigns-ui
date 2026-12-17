@@ -1,0 +1,212 @@
+// End-to-end check of the playground in a real Chrome.
+// Usage: npm run build && npm start (in another terminal), then
+//   CHROME_PATH=/path/to/chrome npm run test:e2e
+import puppeteer from "puppeteer-core";
+import { mkdirSync } from "node:fs";
+const SHOTS = process.env.SHOTS_DIR ?? "node_modules/.cache/e2e-shots";
+mkdirSync(SHOTS, { recursive: true });
+let failures = 0;
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: true });
+const ctx = browser.defaultBrowserContext();
+await ctx.overridePermissions(BASE, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
+const page = await browser.newPage();
+const errors = [];
+page.on("console", (m) => { if (["error", "warn"].includes(m.type())) errors.push(`[${m.type()}] ${m.text()}`); });
+page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+await page.setViewport({ width: 1440, height: 1000 });
+await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.screenshot({ path: SHOTS + "/table-1440.png" });
+
+const rowCount = () => page.$$eval(".fdt tbody tr.fdt-row", (r) => r.length);
+ok("table renders 8 rows (page size 8)", (await rowCount()) === 8);
+
+// sorting
+const mrrBtn = await page.$$(".fdt-th .fdt-sort");
+const mrr = [];
+for (const b of mrrBtn) if ((await b.evaluate((e) => e.textContent)).includes("MRR")) mrr.push(b);
+await mrr[0].click(); await sleep(100);
+await mrr[0].click(); await sleep(100);
+const sortAttr = await page.$$eval(".fdt-th", (ths) => ths.map((t) => t.getAttribute("aria-sort")).filter((a) => a && a !== "none"));
+const firstName = await page.$eval(".fdt tbody tr.fdt-row td:nth-child(3)", (e) => e.textContent);
+ok(`sort MRR desc -> aria-sort=${sortAttr} first=${firstName}`, sortAttr[0] === "descending" && firstName.includes("Vector Biolabs"));
+
+// select all
+await page.click(".fdt-th input.fdt-checkbox"); await sleep(100);
+const bulk = await page.$eval(".fdt-bulk-count", (e) => e.textContent).catch(() => null);
+ok(`select all -> bulk bar "${bulk}"`, bulk === "8 selected");
+await page.click(".fdt-bulk .fdt-btn--ghost"); await sleep(100);
+ok("clear selection hides bulk bar", !(await page.$(".fdt-bulk")));
+
+// search
+await page.type(".fdt-search input", "quanta"); await sleep(150);
+ok("search filters to 1 row", (await rowCount()) === 1);
+await page.click(".fdt-search button"); await sleep(100);
+
+// expand
+await page.click(".fdt tbody tr.fdt-row .fdt-expand"); await sleep(150);
+ok("expand row shows details", !!(await page.$(".fdt-expanded")));
+
+// row menu
+const menuBtns = await page.$$('button[aria-label="Row actions"]');
+await menuBtns[1].click(); await sleep(250);
+const items = await page.$$eval('[role="menuitem"]', (m) => m.map((x) => x.textContent));
+ok(`row menu opens: ${items.join(", ")}`, items.length === 4);
+await page.keyboard.press("Escape"); await sleep(150);
+
+// filter menu
+const filterBtn = (await page.$$(".fdt-tools .fdt-btn"))[0];
+await filterBtn.click(); await sleep(250);
+const radios = await page.$$('[role="menuitemradio"]');
+await radios[3].click(); await sleep(200); // "Past due"
+const statuses = await page.$$eval(".fdt tbody tr.fdt-row .fdt-badge", (b) => [...new Set(b.map((x) => x.textContent))]);
+ok(`filter Status=Past due -> ${statuses}`, statuses.length === 1 && statuses[0] === "Past due");
+
+// keyboard roving
+await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.focus(".fdt tbody tr.fdt-row[tabindex='0']");
+await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
+const idx = await page.evaluate(() => document.activeElement?.getAttribute("data-row-index"));
+await page.keyboard.press(" "); await sleep(100);
+const sel = await page.evaluate(() => document.activeElement?.hasAttribute("data-selected"));
+ok(`keyboard: ArrowDown x2 -> row ${idx}, Space selects=${sel}`, idx === "2" && sel);
+
+// pagination
+const range1 = await page.$eval(".fdt-range", (e) => e.textContent);
+await page.click('button[aria-label="Next page"]'); await sleep(100);
+const range2 = await page.$eval(".fdt-range", (e) => e.textContent);
+ok(`pagination ${range1} -> ${range2}`, range2.startsWith("9–16"));
+
+// size chip changes row height
+const h = () => page.$eval(".fdt tbody tr.fdt-row td", (e) => e.getBoundingClientRect().height);
+const h0 = await h();
+const chip = async (label, last = false) => { const bs = await page.$$('button[aria-pressed]'); const m = []; for (const b of bs) if ((await b.evaluate((e) => e.textContent)) === label) m.push(b); await (last ? m[m.length-1] : m[0]).click(); };
+await chip("Dense"); await sleep(150);
+const h1 = await h();
+await chip("Comfortable"); await sleep(150);
+const h2 = await h();
+ok(`size: default ${h0} dense ${h1} comfortable ${h2}`, h1 < h0 && h2 > h0);
+await chip("Bordered"); await sleep(150);
+ok("variant bordered adds column dividers", await page.$eval(".fdt", (e) => e.classList.contains("fdt--cols")));
+const code = await page.$eval(".fd-code", (e) => e.textContent);
+ok("code reflects size+variant", code.includes('size="comfortable"') && code.includes('variant="bordered"'));
+for (const s of ["Loading", "Empty", "Error"]) {
+  await chip(s); await sleep(150);
+}
+ok("error state shows alert", !!(await page.$('.fdt [role="alert"]')));
+await chip("Loading"); await sleep(100);
+ok("loading state shows skeleton", !!(await page.$(".fdt-skeleton")));
+await chip("Empty"); await sleep(100);
+ok("empty state message", (await page.$eval(".fdt-message-title", (e) => e.textContent)) === "No records yet");
+await chip("Default", true); await sleep(100);
+
+// slider control: set row height via number input
+const rowInput = await page.$$('aside input[type="number"]');
+await rowInput[0].focus(); await page.keyboard.down("Control"); await page.keyboard.press("a"); await page.keyboard.up("Control"); await rowInput[0].type("60"); await page.keyboard.press("Enter"); await sleep(150);
+ok(`row height control -> ${await h()}`, Math.round(await h()) === 60);
+// toggle pagination off
+await page.$$eval('aside button[role="switch"]', (bs) => { const b = bs.find((x) => x.getAttribute("aria-label") === "Pagination"); b.click(); });
+await sleep(150);
+ok("pagination toggle hides footer", !(await page.$(".fdt-footer")));
+
+// code tabs + copy
+const tabBtns = await page.$$('[aria-label="Code format"] [role="tab"]');
+const labels = [];
+for (const t of tabBtns) labels.push(await t.evaluate((e) => e.textContent));
+ok(`code tabs: ${labels.join(", ")}`, labels.length === 6);
+await tabBtns[2].click(); await sleep(400);
+const htmlCode = await page.$eval(".fd-code", (e) => e.textContent);
+ok("HTML tab shows html doc", htmlCode.startsWith("<!doctype html>"));
+const copyBtn = await page.$$('button');
+for (const b of copyBtn) if ((await b.evaluate((e) => e.textContent)) === "Copy code") { await b.click(); break; }
+await sleep(200);
+const clip = await page.evaluate(() => navigator.clipboard.readText());
+ok("copy puts code on clipboard", clip.startsWith("<!doctype html>"));
+const url = page.url();
+ok("config persisted in URL", url.includes("config="));
+await page.screenshot({ path: SHOTS + "/table-configured.png", fullPage: false });
+
+// Modal page
+await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
+await sleep(300);
+await page.screenshot({ path: SHOTS + "/modal-1440.png" });
+ok("modal stage renders dialog", !!(await page.$('[role="dialog"] .fdm-title')));
+await page.click(".fdm-close"); await sleep(200);
+ok("close button closes", !(await page.$(".fdm")));
+const reopen = (await page.$$("button")); for (const b of reopen) if ((await b.evaluate((e) => e.textContent)).includes("Reopen")) { await b.click(); break; }
+await sleep(200);
+ok("reopen", !!(await page.$(".fdm")));
+// backdrop click
+await page.mouse.click(1000 - 600, 0); // noop
+await page.$eval(".fdm-layer .fdm-backdrop", (e) => e.click()); await sleep(200);
+ok("backdrop click closes", !(await page.$(".fdm")));
+for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textContent)).includes("Reopen")) { await b.click(); break; }
+await sleep(150);
+
+// variants & sizes
+const modalChip = async (label, last = false) => { const m = []; for (const b of await page.$$('button[aria-pressed]')) if ((await b.evaluate((e) => e.textContent)) === label) m.push(b); await (last ? m[m.length-1] : m[0]).click(); };
+for (const v of ["Default", "Confirmation", "Alert", "Form", "Destructive", "Information", "Success"]) {
+  await modalChip(v); await sleep(120);
+  const t = await page.$eval(".fdm-title", (e) => e.textContent).catch(() => null);
+  ok(`variant ${v} -> "${t}"`, !!t);
+}
+await modalChip("Destructive"); await sleep(120);
+const delDisabled = await page.$eval('.fdm-btn[data-variant="destructive"]', (b) => b.disabled);
+await page.type("#confirm-delete", "DELETE"); await sleep(100);
+const delEnabled = await page.$eval('.fdm-btn[data-variant="destructive"]', (b) => !b.disabled);
+ok("destructive requires typed confirmation", delDisabled && delEnabled);
+await page.screenshot({ path: SHOTS + "/modal-destructive.png" });
+const widths = {};
+for (const label of ["Small", "Medium", "Large", "Extra large"]) {
+  await modalChip(label); await sleep(150);
+  widths[label] = Math.round(await page.$eval(".fdm", (e) => e.getBoundingClientRect().width));
+}
+ok(`sizes widths ${JSON.stringify(widths)}`, widths.Small === 400 && widths.Medium === 520 && widths.Large === 680);
+await modalChip("Full screen"); await sleep(150);
+await page.screenshot({ path: SHOTS + "/modal-full.png" });
+await modalChip("Medium"); await sleep(100); await modalChip("Loading", true); await sleep(150);
+ok("loading state spinner + busy", !!(await page.$('.fdm-btn[aria-busy="true"] .fdm-spin')));
+await modalChip("Error", true); await sleep(120);
+ok("error banner", !!(await page.$('.fdm-banner[data-tone="danger"]')));
+await modalChip("Success", true); await sleep(120);
+ok("success banner", !!(await page.$('.fdm-banner[data-tone="success"]')));
+await modalChip("Default", true); await sleep(120);
+
+// live modal: focus trap & escape
+for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textContent)).includes("Open live modal")) { await b.click(); break; }
+await sleep(400);
+const dialogs = await page.$$('[role="dialog"]');
+const focusInside = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-modal="true"]'));
+ok(`live modal open (dialogs=${dialogs.length}) focus inside=${focusInside}`, focusInside);
+for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
+const stillInside = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-modal="true"]'));
+ok("focus trapped after 8 tabs", stillInside);
+await page.screenshot({ path: SHOTS + "/modal-live.png" });
+await page.keyboard.press("Escape"); await sleep(300);
+ok("Escape closes live modal", !(await page.$('[role="dialog"][aria-modal="true"]')));
+
+// tablet
+await page.setViewport({ width: 900, height: 1100 });
+await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.screenshot({ path: SHOTS + "/table-900.png" });
+for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textContent)).trim() === "Customise") { await b.click(); break; }
+await sleep(200);
+await page.screenshot({ path: SHOTS + "/table-900-panel.png" });
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+ok("no horizontal page overflow at 900px", !overflow);
+await page.setViewport({ width: 768, height: 1024 });
+await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
+await page.screenshot({ path: SHOTS + "/modal-768.png" });
+ok("no horizontal page overflow at 768px", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+
+for (const p of ["/", "/foundations/colours", "/foundations/typography", "/foundations/icons", "/components/buttons"]) {
+  await page.setViewport({ width: 1440, height: 1000 });
+  await page.goto(`${BASE}${p}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: `${SHOTS}/page${p.replace(/\//g, "_")}.png` });
+}
+console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
+await browser.close();
+if (failures || errors.length) process.exit(1);

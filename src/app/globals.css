@@ -1,26 +1,167 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Fluidesigns design tokens.
+ * Single source of truth for the platform UI. Component libraries read the
+ * same values through CSS variables (see src/lib/tokens.ts for the documented copy).
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Neutrals */
+  --color-ink: #111318;
+  --color-ink-2: #2a2d35;
+  --color-muted: #5b606b;
+  --color-subtle: #8a8f99;
+  --color-faint: #b4b7be;
+  --color-canvas: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f2ef;
+  --color-surface-3: #eaeae6;
+  --color-line: #e5e5e1;
+  --color-line-strong: #d3d3ce;
+
+  /* Accent */
+  --color-accent: #2a4bd7;
+  --color-accent-hover: #2340bb;
+  --color-accent-soft: #eef1fd;
+  --color-accent-line: #c9d2f6;
+
+  /* Status */
+  --color-success: #157f3d;
+  --color-success-soft: #e9f5ed;
+  --color-warning: #a65a06;
+  --color-warning-soft: #fcf3e6;
+  --color-danger: #c4302b;
+  --color-danger-hover: #a92823;
+  --color-danger-soft: #fcecea;
+  --color-info: #2a4bd7;
+  --color-info-soft: #eef1fd;
+
+  /* Type scale */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+
+  /* Radius */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgb(17 19 24 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(17 19 24 / 0.06), 0 1px 3px rgb(17 19 24 / 0.06);
+  --shadow-md: 0 2px 4px rgb(17 19 24 / 0.04), 0 6px 16px rgb(17 19 24 / 0.08);
+  --shadow-lg: 0 4px 8px rgb(17 19 24 / 0.04), 0 16px 40px rgb(17 19 24 / 0.12);
+  --shadow-overlay: 0 0 0 1px rgb(17 19 24 / 0.06), 0 24px 64px rgb(17 19 24 / 0.18);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-base;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Shiki output */
+.fd-code pre {
+  background: transparent !important;
+  margin: 0;
+  padding: 16px 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  counter-reset: line;
+}
+.fd-code code {
+  display: block;
+  min-width: max-content;
+}
+.fd-code .line {
+  display: inline-block;
+  width: 100%;
+  padding: 0 20px 0 0;
+}
+.fd-code .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 44px;
+  padding-right: 16px;
+  text-align: right;
+  color: #c2c4c9;
+  user-select: none;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Range input */
+.fd-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 1px 3px rgb(17 19 24 / 0.18);
+  transition: transform 120ms;
+}
+.fd-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--color-line-strong);
+  box-shadow: 0 1px 3px rgb(17 19 24 / 0.18);
+}
+.fd-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+/* Playground-only forced interaction states for previews */
+.fd-force-hover .fdm-btn[data-variant="primary"]:not(:disabled) {
+  background: color-mix(in srgb, var(--fdm-primary) 86%, #fff);
+}
+.fd-force-hover .fdm-btn[data-variant="destructive"]:not(:disabled) {
+  background: #a92823;
+}
+.fd-force-hover .fdm-btn[data-variant="secondary"]:not(:disabled) {
+  background: #f7f7f5;
+}
+.fd-force-focus .fdm-footer .fdm-btn:last-child {
+  outline: 2px solid var(--fdm-accent);
+  outline-offset: 2px;
 }
