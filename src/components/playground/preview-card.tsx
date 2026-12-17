@@ -15,6 +15,8 @@ export function PreviewCard({
   stageRef,
   overlay,
   onPointerDownCapture,
+  showInfo = true,
+  compact = false,
 }: {
   def: ComponentDefinition<Config>;
   config: Config;
@@ -23,6 +25,10 @@ export function PreviewCard({
   /** Extra layer drawn over the component (e.g. the demo cursor). */
   overlay?: ReactNode;
   onPointerDownCapture?: (e: React.PointerEvent) => void;
+  /** Show the preview's hints and action log under the card. */
+  showInfo?: boolean;
+  /** Tighter padding, for small cards such as the Previews page clips. */
+  compact?: boolean;
 }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const Preview = def.Preview;
@@ -35,13 +41,13 @@ export function PreviewCard({
         onPointerDownCapture={onPointerDownCapture}
         className={cn(
           "relative rounded-xl border border-line",
-          flush ? "overflow-hidden bg-surface" : "bg-[#f7f7f8] p-4 md:p-6",
+          flush ? "overflow-hidden bg-surface" : cn("bg-[#f7f7f8]", compact ? "p-3 md:p-4" : "p-4 md:p-6"),
         )}
       >
         <Preview config={config} setConfig={setConfig} infoSlot={slot} />
         {overlay}
       </div>
-      <div ref={setSlot} data-preview-info className="empty:hidden" />
+      <div ref={setSlot} data-preview-info className={showInfo ? "empty:hidden" : "hidden"} />
     </div>
   );
 }

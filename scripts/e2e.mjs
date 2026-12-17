@@ -321,7 +321,7 @@ const wip = await page.evaluate(() => ({
 ok(`Modal carries a WIP tag (nav "${wip.nav}", previews "${wip.header}")`, wip.nav?.includes("WIP") && wip.header?.includes("WIP"));
 const infoOutside = await page.evaluate(() =>
   [...document.querySelectorAll("[data-preview-card]")].every((c) => !c.querySelector('[aria-live="polite"]')) &&
-  document.querySelectorAll('[data-preview-info] [aria-live="polite"]').length === 2,
+  document.querySelectorAll('[data-preview-info]:not(.hidden) [aria-live="polite"]').length === 2,
 );
 ok("preview cards hold only the component; hints sit below the card", infoOutside);
 
@@ -370,6 +370,38 @@ await page.screenshot({ path: SHOTS + "/previews.png" });
 await page.$eval('[data-demo="modals"]', (e) => e.scrollIntoView()); await sleep(2500);
 ok("scrolling to the modal hands playback over to it", (await demoState("modals")).playing && !(await demoState("data-tables")).playing);
 await page.click('[data-demo="modals"] button[aria-label="Pause"]');
+
+// Interaction clips: auto clips loop while in view, hover clips play on hover and reset on leave.
+const clipState = (id) => page.$eval(`[data-clip="${id}"]`, (e) => ({ playing: e.hasAttribute("data-playing"), label: e.querySelector("[data-clip-label]").textContent }));
+const clipIds = await page.$$eval("[data-clip]", (els) => els.map((e) => `${e.dataset.clip}(${e.dataset.trigger})`));
+ok(`previews page shows interaction clips: ${clipIds.join(", ")}`, clipIds.length >= 8 && clipIds.some((c) => c.endsWith("(auto)")) && clipIds.some((c) => c.endsWith("(hover)")));
+await page.mouse.move(2, 2);
+await page.$eval('[data-clip="table-sort"]', (e) => e.scrollIntoView({ block: "center" }));
+await sleep(5000);
+const sortC = await clipState("table-sort");
+const sorted = await page.$eval('[data-clip="table-sort"] .fdt-th:is([aria-sort="ascending"],[aria-sort="descending"])', (e) => e.getAttribute("aria-sort")).catch(() => null);
+ok(`auto clip plays in view (${sortC.label}, aria-sort ${sorted})`, sortC.playing && !!sorted);
+const idle = await clipState("table-expand");
+ok(`hover clip waits for the pointer (${idle.label})`, !idle.playing && idle.label === "Hover to play");
+await page.$eval('[data-clip="table-expand"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(300);
+const eb = await page.$eval('[data-clip="table-expand"] [data-preview-card]', (e) => { const r = e.getBoundingClientRect(); return { x: r.right - 30, y: r.bottom - 14 }; });
+await page.mouse.move(eb.x, eb.y); await sleep(3200);
+const hov = await clipState("table-expand");
+const expanded = await page.$$eval('[data-clip="table-expand"] .fdt-expand[aria-expanded="true"]', (els) => els.length);
+ok(`hover plays the clip (${hov.label}, ${expanded} row expanded)`, hov.playing && expanded === 1);
+await page.mouse.move(2, 2); await sleep(500);
+const left = await clipState("table-expand");
+const reset = await page.$$eval('[data-clip="table-expand"] .fdt-expand[aria-expanded="true"]', (els) => els.length);
+ok(`leaving resets the clip (${left.label}, ${reset} expanded)`, !left.playing && reset === 0);
+await page.$eval('[data-clip="table-row-actions"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(300);
+const rb = await page.$eval('[data-clip="table-row-actions"] [data-preview-card]', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + 30, y: r.bottom - 14 }; });
+await page.mouse.move(rb.x, rb.y); await sleep(9000);
+const ra = await clipState("table-row-actions");
+ok(`opening a row menu doesn't restart a hover clip (${ra.label})`, ra.playing && ra.label === "Edit details");
+await page.mouse.move(2, 2);
+await page.$eval('[data-clip="modal-confirm"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(6500);
+const mc = await page.$eval('[data-clip="modal-confirm"] [data-preview-card]', (e) => e.textContent);
+ok("modal auto clip reaches its success state", mc.includes("Published"));
 
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();

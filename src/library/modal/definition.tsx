@@ -6,6 +6,7 @@ import { Maximize2, RotateCcw } from "lucide-react";
 import type { CodeTab, ComponentDefinition } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
 import { hasValue } from "@/lib/axis";
+import { byText } from "@/lib/demo";
 import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
 import { MODAL_BASE_TOKENS, MODAL_SIZE_WIDTHS, Modal, ModalField, modalTokensToStyle } from "./modal";
 import type {
@@ -1052,4 +1053,61 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
       { action: "click", target: ".fdm-close", label: "Close the dialog", hold: 1600 },
     ],
   },
+  clips: [
+    {
+      id: "modal-confirm",
+      title: "Confirm and publish",
+      description: "The primary action shows progress, then success.",
+      trigger: "auto",
+      config: { variant: "confirmation", size: "sm" },
+      steps: [
+        { action: "wait", label: "Ready to publish", hold: 900 },
+        { action: "click", target: ".fdm-actions .fdm-btn:last-child", label: "Publish", hold: 200 },
+        { action: "config", patch: { state: "loading" }, label: "Publishing…", hold: 1400 },
+        { action: "config", patch: { state: "success" }, label: "Published", hold: 1800 },
+      ],
+    },
+    {
+      id: "modal-type-to-delete",
+      title: "Type to confirm a delete",
+      description: "The destructive button unlocks only after typing DELETE.",
+      trigger: "hover",
+      config: { variant: "destructive", size: "sm" },
+      steps: [
+        { action: "move", target: ".fdm-actions .fdm-btn:last-child", label: "Delete is locked", hold: 900 },
+        { action: "type", target: "#confirm-delete", text: "DELETE", label: "Type DELETE", hold: 700 },
+        { action: "click", target: ".fdm-actions .fdm-btn:last-child", label: "Now it unlocks", hold: 200 },
+        { action: "config", patch: { state: "loading" }, label: "Deleting…", hold: 1300 },
+        { action: "config", patch: { state: "success" }, label: "Project deleted", hold: 1800 },
+      ],
+    },
+    {
+      id: "modal-fix-error",
+      title: "Recover from an error",
+      description: "Errors show inline; fixing the input and retrying succeeds.",
+      trigger: "hover",
+      config: { variant: "form", size: "sm" },
+      steps: [
+        { action: "click", target: ".fdm-actions .fdm-btn:last-child", label: "Send the invite", hold: 200 },
+        { action: "config", patch: { state: "error" }, label: "Already a member", hold: 1600 },
+        { action: "type", target: "#invite-email", text: "sam@northwind.io", label: "Try another email", hold: 500 },
+        { action: "config", patch: { state: "" }, label: "Error clears", hold: 400 },
+        { action: "click", target: ".fdm-actions .fdm-btn:last-child", label: "Send again", hold: 200 },
+        { action: "config", patch: { state: "loading" }, label: "Sending…", hold: 1200 },
+        { action: "config", patch: { state: "success" }, label: "Invite sent", hold: 1800 },
+      ],
+    },
+    {
+      id: "modal-dismiss",
+      title: "Cancel and reopen",
+      description: "Cancel closes the dialog without doing anything.",
+      trigger: "auto",
+      config: { variant: "confirmation", size: "sm" },
+      steps: [
+        { action: "wait", label: "Dialog open", hold: 900 },
+        { action: "click", target: ".fdm-actions .fdm-btn:first-child", label: "Cancel", hold: 1400 },
+        { action: "click", target: byText("button", "Reopen"), label: "Reopen it", hold: 1400 },
+      ],
+    },
+  ],
 };

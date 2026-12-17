@@ -106,6 +106,18 @@ export interface DemoScript<C extends Config = Config> {
   steps: DemoStep<C>[];
 }
 
+/**
+ * A short, single-story interaction shown under the main demo on the Previews
+ * page. "auto" clips loop while on screen; "hover" clips play while the pointer
+ * is over them and reset when it leaves.
+ */
+export interface DemoClip<C extends Config = Config> extends DemoScript<C> {
+  id: string;
+  title: string;
+  description?: string;
+  trigger: "auto" | "hover";
+}
+
 export interface ComponentDefinition<C extends Config = Config> {
   slug: string;
   name: string;
@@ -131,4 +143,6 @@ export interface ComponentDefinition<C extends Config = Config> {
   previewLayout?: "padded" | "flush";
   /** Scripted interactions played on the Previews page. */
   demo?: DemoScript<C>;
+  /** Short interaction clips shown under the main demo on the Previews page. */
+  clips?: DemoClip<C>[];
 }

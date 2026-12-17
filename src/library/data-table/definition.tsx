@@ -68,6 +68,15 @@ export type TableConfig = {
 
 const TOKEN_KEYS = Object.keys(DATA_TABLE_BASE_TOKENS) as (keyof DataTableTokens)[];
 
+/** Smaller table for the short clips on the Previews page. */
+const CLIP_TABLE: Partial<TableConfig> = {
+  size: "compact",
+  showHeader: false,
+  searchable: false,
+  filters: false,
+  columnVisibility: false,
+};
+
 export const TABLE_DEFAULTS: TableConfig = {
   variant: "",
   size: "default",
@@ -920,4 +929,55 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
       { action: "config", patch: { state: "", variant: "", size: "default" }, label: "Back to the default table", hold: 1200 },
     ],
   },
+  clips: [
+    {
+      id: "table-sort",
+      title: "Sort by revenue",
+      description: "Click a header once for ascending, again for descending.",
+      trigger: "auto",
+      config: { ...CLIP_TABLE, pageSize: 4 },
+      steps: [
+        { action: "wait", label: "Unsorted", hold: 900 },
+        { action: "click", target: byText(".fdt-sort", "MRR"), label: "MRR, low to high", hold: 1300 },
+        { action: "click", target: byText(".fdt-sort", "MRR"), label: "MRR, high to low", hold: 1600 },
+      ],
+    },
+    {
+      id: "table-bulk",
+      title: "Select rows, act in bulk",
+      description: "Selecting rows raises a floating bar with bulk actions.",
+      trigger: "auto",
+      config: { ...CLIP_TABLE, pageSize: 4 },
+      steps: [
+        { action: "click", target: nth(".fdt-row .fdt-checkbox", 0), label: "Select a row", hold: 500 },
+        { action: "click", target: nth(".fdt-row .fdt-checkbox", 1), label: "And another", hold: 900 },
+        { action: "click", target: byText(".fdt-bulk .fdt-btn", "Export"), label: "Export both", hold: 1200 },
+        { action: "click", target: ".fdt-bulk .fdt-btn--ghost", label: "Clear the selection", hold: 1000 },
+      ],
+    },
+    {
+      id: "table-expand",
+      title: "Expand for details",
+      description: "Rows open in place to show more without leaving the table.",
+      trigger: "hover",
+      config: { ...CLIP_TABLE, pageSize: 3 },
+      steps: [
+        { action: "click", target: nth(".fdt-expand", 0), label: "Expand the first row", hold: 1800 },
+        { action: "click", target: nth(".fdt-expand", 0), label: "Collapse it", hold: 500 },
+        { action: "click", target: nth(".fdt-expand", 1), label: "Expand the next one", hold: 1800 },
+      ],
+    },
+    {
+      id: "table-row-actions",
+      title: "Open a customer",
+      description: "The pinned Actions column stays in reach while the table scrolls.",
+      trigger: "hover",
+      config: { ...CLIP_TABLE, pageSize: 4 },
+      steps: [
+        { action: "click", target: nth(".fdt-row-btn", 1), label: "View a customer", hold: 1100 },
+        { action: "press", target: nth('.fdt-actions button[aria-label="Row actions"]', 2), label: "More actions", hold: 1100 },
+        { action: "click", target: byText('[role="menuitem"]', "Edit details", "document"), label: "Edit details", hold: 1200 },
+      ],
+    },
+  ],
 };

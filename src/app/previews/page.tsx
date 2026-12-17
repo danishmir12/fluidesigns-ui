@@ -16,7 +16,8 @@ export default function PreviewsPage() {
         <p className="mt-3 text-[15px] leading-7 text-muted">
           Each preview plays a short script of real interactions on the live component: sorting, selecting, filtering,
           opening and closing, and switching variants, sizes and states. Pause at any point, change the speed, jump to a
-          step, or restart from the beginning. Clicking inside a preview pauses it so you can take over.
+          step, or restart from the beginning. Clicking inside a preview pauses it so you can take over. Below each one,
+          shorter clips focus on a single interaction: some loop while they are on screen, others play when you hover them.
         </p>
       </header>
       {ready.map((c) => (
