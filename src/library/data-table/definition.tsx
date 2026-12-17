@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ComponentDefinition, CodeTab } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
 import { hasValue } from "@/lib/axis";
@@ -132,7 +133,7 @@ export function tableTokenOverrides(c: TableConfig): Partial<DataTableTokens> {
 /*                                   Preview                                  */
 /* -------------------------------------------------------------------------- */
 
-function TablePreview({ config: c }: { config: TableConfig }) {
+function TablePreview({ config: c, infoSlot }: { config: TableConfig; infoSlot?: HTMLElement | null }) {
   const [log, setLog] = useState<string | null>(null);
   const overrides = useMemo(() => tableTokenOverrides(c), [c]);
   const rowActions = useMemo(() => accountRowActions((a, r) => setLog(`${a}: ${r.name}`)), []);
@@ -143,8 +144,7 @@ function TablePreview({ config: c }: { config: TableConfig }) {
   );
   const status = systemState(c) ?? "ready";
 
-  return (
-    <div className="flex w-full flex-col gap-3">
+  const table = (
       <DataTable
         key={`${c.state}-${c.pageSize}`}
         data={has(c.state, "empty") ? [] : ACCOUNTS}
@@ -178,6 +178,8 @@ function TablePreview({ config: c }: { config: TableConfig }) {
         previewFocusRowId={has(c.state, "focus") ? "ACC-1044" : undefined}
         onRetry={() => setLog("Retry requested")}
       />
+  );
+  const info = (
       <div className="h-5 text-xs text-subtle" aria-live="polite">
         {log ? (
           <span>
@@ -187,6 +189,12 @@ function TablePreview({ config: c }: { config: TableConfig }) {
           "Try sorting, searching, selecting rows, expanding a row or the row menu. Arrow keys move between rows; Space selects; Enter expands."
         )}
       </div>
+  );
+  if (infoSlot !== undefined) return <>{table}{infoSlot && createPortal(info, infoSlot)}</>;
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {table}
+      {info}
     </div>
   );
 }
@@ -826,6 +834,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     },
   ],
   Preview: TablePreview,
+  previewLayout: "padded",
   getCode,
   install: {
     dependencies: ["radix-ui", "lucide-react"],

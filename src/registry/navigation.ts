@@ -11,6 +11,8 @@ export interface NavItem {
   title: string;
   status: NavStatus;
   summary: string;
+  /** Short label shown next to the name, e.g. "WIP" while a component is still being finished. */
+  tag?: string;
 }
 
 export interface NavSection {
@@ -37,7 +39,7 @@ export const NAVIGATION: NavSection[] = [
     base: "/components",
     items: [
       { slug: "data-tables", title: "Data Tables", status: "ready", summary: "Sortable, filterable, selectable tables." },
-      { slug: "modals", title: "Modals / Dialogs", status: "ready", summary: "Blocking dialogs for decisions and input." },
+      { slug: "modals", title: "Modals / Dialogs", status: "ready", summary: "Blocking dialogs for decisions and input.", tag: "WIP" },
       { slug: "buttons", title: "Buttons", status: "planned", summary: "Primary, secondary, ghost and destructive actions." },
       { slug: "inputs", title: "Input Fields", status: "planned", summary: "Text inputs with labels, hints and validation." },
       { slug: "dropdowns", title: "Dropdowns", status: "planned", summary: "Menus and select lists." },

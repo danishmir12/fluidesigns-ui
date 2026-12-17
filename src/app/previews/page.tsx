@@ -9,7 +9,7 @@ export default function PreviewsPage() {
   const ready = components.items.filter((i) => i.status === "ready");
 
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 py-10 md:px-8 lg:px-10">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-14 px-5 py-10 md:px-8 lg:px-10">
       <header className="max-w-2xl">
         <div className="text-[12.5px] font-medium text-subtle">Previews</div>
         <h1 className="mt-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">Every component, in motion</h1>

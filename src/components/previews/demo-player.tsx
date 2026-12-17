@@ -6,6 +6,8 @@ import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { COMPONENTS } from "@/registry/components";
 import type { Config, ConfigValue, DemoStep, DemoTarget } from "@/registry/types";
 import { cn } from "@/lib/cn";
+import { PreviewCard } from "@/components/playground/preview-card";
+import { WipTag, componentTag } from "@/components/shell/wip-tag";
 
 /* -------------------------------------------------------------------------- */
 /*  A pausable clock. Every wait and cursor animation in a demo runs on it, so */
@@ -86,16 +88,17 @@ export function DemoPlayer({ slug }: { slug: string }) {
 function StaticPreview({ slug }: { slug: string }) {
   const def = COMPONENTS[slug];
   const [config, setConfig] = useState<Config>(def.defaults);
-  const Preview = def.Preview;
+  const tag = componentTag(slug);
   return (
-    <section data-demo={slug} aria-label={`${def.name} preview`} className="overflow-hidden rounded-xl border border-line bg-surface">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <h2 className="text-[14.5px] font-semibold">{def.name}</h2>
+    <section data-demo={slug} aria-label={`${def.name} preview`} className="flex flex-col gap-3">
+      <header className="flex items-center gap-3">
+        <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]">
+          {def.name}
+          {tag && <WipTag>{tag}</WipTag>}
+        </h2>
         <span className="text-[12.5px] text-subtle">No scripted demo yet</span>
       </header>
-      <div className="p-4 md:p-6">
-        <Preview config={config} setConfig={(p) => setConfig((c) => ({ ...c, ...p }) as Config)} />
-      </div>
+      <PreviewCard def={def} config={config} setConfig={(p) => setConfig((c) => ({ ...c, ...p }) as Config)} />
     </section>
   );
 }
@@ -321,8 +324,8 @@ function ScriptedPreview({ slug }: { slug: string }) {
     if (e.isTrusted && clock.current.playing) pauseByHand();
   };
 
-  const Preview = def.Preview;
   const current = steps[step];
+  const tag = componentTag(slug);
 
   return (
     <section
@@ -330,11 +333,14 @@ function ScriptedPreview({ slug }: { slug: string }) {
       data-demo={slug}
       data-playing={playing || undefined}
       aria-label={`${def.name} preview`}
-      className="overflow-hidden rounded-xl border border-line bg-surface"
+      className="flex flex-col gap-3"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h2 className="text-[14.5px] font-semibold">{def.name}</h2>
+          <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]">
+            {def.name}
+            {tag && <WipTag>{tag}</WipTag>}
+          </h2>
           <Link
             href={`/components/${slug}`}
             className="inline-flex items-center gap-0.5 text-[12.5px] text-muted hover:text-ink"
@@ -380,7 +386,7 @@ function ScriptedPreview({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <div className="flex items-center gap-3 border-b border-line bg-canvas/60 px-4 py-2">
+      <div className="flex items-center gap-3">
         <span className="w-12 flex-none text-[12px] text-subtle tabular-nums">
           {Math.max(step + 1, 0)}/{steps.length}
         </span>
@@ -408,10 +414,15 @@ function ScriptedPreview({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <div ref={stageRef} className="relative p-4 md:p-6" onPointerDownCapture={onStagePointerDown}>
-        <Preview key={mount} config={config} setConfig={applyPatch} />
-        <DemoCursor cursor={cursor} />
-      </div>
+      <PreviewCard
+        key={mount}
+        def={def}
+        config={config}
+        setConfig={applyPatch}
+        stageRef={stageRef}
+        onPointerDownCapture={onStagePointerDown}
+        overlay={<DemoCursor cursor={cursor} />}
+      />
     </section>
   );
 }

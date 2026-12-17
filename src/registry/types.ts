@@ -115,13 +115,20 @@ export interface ComponentDefinition<C extends Config = Config> {
   /** Called when a control changes; return extra patches (e.g. size presets). */
   onChange?: (key: keyof C & string, value: ConfigValue, next: C) => Partial<C>;
   controls: ControlGroup<C>[];
-  Preview: ComponentType<{ config: C; setConfig: (patch: Partial<C>) => void }>;
+  /**
+   * Live preview. When `infoSlot` is given, the preview renders only the
+   * component in place and portals hints, logs and helper buttons into the slot
+   * (which the host places outside the preview card).
+   */
+  Preview: ComponentType<{ config: C; setConfig: (patch: Partial<C>) => void; infoSlot?: HTMLElement | null }>;
   getCode: (config: C) => CodeTab[];
   install: { dependencies: string[]; files: string[]; notes?: string[] };
   props: PropDoc[];
   guidelines: { use: string[]; avoid: string[]; accessibility: string[] };
   features?: { title: string; items: string[] }[];
   footnote?: ReactNode;
+  /** "padded": the component sits inset in its preview card. "flush": it fills the card (e.g. a modal with its own backdrop). */
+  previewLayout?: "padded" | "flush";
   /** Scripted interactions played on the Previews page. */
   demo?: DemoScript<C>;
 }

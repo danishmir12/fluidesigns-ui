@@ -10,6 +10,8 @@ import { cn } from "@/lib/cn";
 import { Control } from "./controls";
 import { CodePanel, copyText } from "./code-panel";
 import { CodeBlock } from "./code-block";
+import { PreviewCard } from "./preview-card";
+import { WipTag, componentTag } from "@/components/shell/wip-tag";
 
 /* ------------------------------ URL persistence ----------------------------- */
 
@@ -123,7 +125,6 @@ export function Playground({ slug }: { slug: string }) {
   const reset = () => setConfigState(def.defaults);
 
   const tabs = useMemo(() => def.getCode(config), [def, config]);
-  const Preview = def.Preview;
   const changedAxes = [def.axes.variants, def.axes.sizes, def.axes.states].filter(
     (a) => config[a.key] !== def.defaults[a.key],
   ).length;
@@ -201,7 +202,10 @@ export function Playground({ slug }: { slug: string }) {
             </div>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-2xl">
-                <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{def.name}</h1>
+                <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-[-0.02em]">
+                  {def.name}
+                  {componentTag(def.slug) && <WipTag>{componentTag(def.slug)}</WipTag>}
+                </h1>
                 <p className="mt-2 text-[14px] leading-6 text-muted">{def.description}</p>
               </div>
               <div className="flex items-center gap-2">
@@ -226,8 +230,8 @@ export function Playground({ slug }: { slug: string }) {
 
           {/* Preview */}
           <Section id="preview" title="Playground" description="Variants, sizes and states combine independently.">
-            <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-canvas/60 px-4 py-3">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {[def.axes.variants, def.axes.sizes, def.axes.states].map((axis) => (
                   <AxisDropdown key={axis.key} axis={axis} value={config[axis.key]} onChange={(v) => setValue(axis.key, v)} />
                 ))}
@@ -250,9 +254,7 @@ export function Playground({ slug }: { slug: string }) {
                   </button>
                 )}
               </div>
-              <div className="p-4 md:p-6">
-                <Preview config={config} setConfig={setConfig} />
-              </div>
+              <PreviewCard def={def} config={config} setConfig={setConfig} />
             </div>
           </Section>
 

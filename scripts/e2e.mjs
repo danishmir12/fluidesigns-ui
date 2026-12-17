@@ -314,6 +314,17 @@ ok(`/ redirects to /previews (${new URL(page.url()).pathname})`, new URL(page.ur
 const navText = await page.$eval("aside nav", (n) => n.textContent);
 ok("sidebar has no Overview or Foundations entries", !/Overview|Foundations|Colours|Typography/.test(navText) && navText.includes("Previews") && navText.includes("Data Tables"));
 
+const wip = await page.evaluate(() => ({
+  nav: [...document.querySelectorAll("aside nav a")].find((a) => a.textContent.includes("Modals"))?.textContent,
+  header: document.querySelector('[data-demo="modals"] h2')?.textContent,
+}));
+ok(`Modal carries a WIP tag (nav "${wip.nav}", previews "${wip.header}")`, wip.nav?.includes("WIP") && wip.header?.includes("WIP"));
+const infoOutside = await page.evaluate(() =>
+  [...document.querySelectorAll("[data-preview-card]")].every((c) => !c.querySelector('[aria-live="polite"]')) &&
+  document.querySelectorAll('[data-preview-info] [aria-live="polite"]').length === 2,
+);
+ok("preview cards hold only the component; hints sit below the card", infoOutside);
+
 // Collapsible sidebar: collapses to a rail, survives a reload, expands again.
 await page.setViewport({ width: 1440, height: 1000 });
 await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });

@@ -1,0 +1,47 @@
+"use client";
+
+import { useState, type ReactNode, type Ref } from "react";
+import type { ComponentDefinition, Config } from "@/registry/types";
+import { cn } from "@/lib/cn";
+
+/**
+ * The card around a live component. Only the component sits inside it; the
+ * preview's hints, action log and helper buttons render below the card.
+ */
+export function PreviewCard({
+  def,
+  config,
+  setConfig,
+  stageRef,
+  overlay,
+  onPointerDownCapture,
+}: {
+  def: ComponentDefinition<Config>;
+  config: Config;
+  setConfig: (patch: Partial<Config>) => void;
+  stageRef?: Ref<HTMLDivElement>;
+  /** Extra layer drawn over the component (e.g. the demo cursor). */
+  overlay?: ReactNode;
+  onPointerDownCapture?: (e: React.PointerEvent) => void;
+}) {
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const Preview = def.Preview;
+  const flush = def.previewLayout === "flush";
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        ref={stageRef}
+        data-preview-card
+        onPointerDownCapture={onPointerDownCapture}
+        className={cn(
+          "relative rounded-xl border border-line",
+          flush ? "overflow-hidden bg-surface" : "bg-[#f7f7f8] p-4 md:p-6",
+        )}
+      >
+        <Preview config={config} setConfig={setConfig} infoSlot={slot} />
+        {overlay}
+      </div>
+      <div ref={setSlot} data-preview-info className="empty:hidden" />
+    </div>
+  );
+}

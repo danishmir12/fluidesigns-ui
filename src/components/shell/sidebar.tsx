@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, X } from "lucide-react";
 import { NAVIGATION } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
+import { WipTag } from "@/components/shell/wip-tag";
 
 /* Collapsed state lives in localStorage so it survives reloads and syncs across tabs. */
 const STORAGE_KEY = "fd-sidebar-collapsed";
@@ -116,6 +117,8 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                         <span className="truncate">{item.title}</span>
                         {item.status === "planned" ? (
                           <span className="rounded px-1.5 text-[10.5px] font-medium text-faint">Soon</span>
+                        ) : item.tag ? (
+                          <WipTag>{item.tag}</WipTag>
                         ) : section.base === "/components" ? (
                           <span className="h-1.5 w-1.5 rounded-full bg-success/80" aria-label="Ready" />
                         ) : null}

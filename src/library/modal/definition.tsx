@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Maximize2, RotateCcw } from "lucide-react";
 import type { CodeTab, ComponentDefinition } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
@@ -322,7 +323,8 @@ function primaryVariantFor(c: ModalConfig): ModalButtonVariant | undefined {
   return c.primaryVariant === "auto" ? undefined : c.primaryVariant;
 }
 
-function ModalPreview({ config: c }: { config: ModalConfig }) {
+function ModalPreview({ config: c, infoSlot }: { config: ModalConfig; infoSlot?: HTMLElement | null }) {
+  const hosted = infoSlot !== undefined;
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [stageOpen, setStageOpen] = useState(true);
   const [liveOpen, setLiveOpen] = useState(false);
@@ -388,49 +390,65 @@ function ModalPreview({ config: c }: { config: ModalConfig }) {
     .filter(Boolean)
     .join(" ");
 
+  const stageEl = (
+    <div
+      ref={setStage}
+      className={`relative isolate overflow-hidden bg-[radial-gradient(circle_at_1px_1px,#e3e3df_1px,transparent_0)] [background-size:16px_16px] ${hosted ? "" : "rounded-lg border border-line"} ${stateClass ?? ""}`}
+      style={{ height: c.size === "full" ? 640 : c.longContent ? 600 : 540 }}
+    >
+      <FakeApp />
+      {!stageOpen && (
+        <div className="absolute inset-0 z-10 grid place-items-center">
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface px-6 py-5 text-center shadow-sm">
+            <div className="text-sm font-medium">Modal closed</div>
+            <div className="max-w-60 text-xs text-muted">Closed with the close button, Escape, backdrop or a footer action.</div>
+            <button
+              type="button"
+              onClick={() => setStageOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-sm font-medium text-white hover:bg-ink-2"
+            >
+              <RotateCcw size={13} /> Reopen
+            </button>
+          </div>
+        </div>
+      )}
+      {stage && render(stageOpen, setStageOpen, stage)}
+    </div>
+  );
+  const info = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="text-xs text-subtle" aria-live="polite">
+        {log ? (
+          <span>
+            Last action → <span className="font-medium text-ink">{log}</span>
+          </span>
+        ) : (
+          "The inline preview doesn’t trap focus. Open the live modal to test focus trapping, Escape and backdrop behaviour full-screen."
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => setLiveOpen(true)}
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium shadow-xs hover:bg-surface-2"
+      >
+        <Maximize2 size={13} /> Open live modal
+      </button>
+    </div>
+  );
+
+  if (hosted) {
+    return (
+      <>
+        {stageEl}
+        {infoSlot && createPortal(info, infoSlot)}
+        {render(liveOpen, setLiveOpen)}
+      </>
+    );
+  }
   return (
     <div className="flex w-full flex-col gap-3">
-      <div
-        ref={setStage}
-        className={`relative isolate overflow-hidden rounded-lg border border-line bg-[radial-gradient(circle_at_1px_1px,#e3e3df_1px,transparent_0)] [background-size:16px_16px] ${stateClass ?? ""}`}
-        style={{ height: c.size === "full" ? 640 : c.longContent ? 600 : 540 }}
-      >
-        <FakeApp />
-        {!stageOpen && (
-          <div className="absolute inset-0 z-10 grid place-items-center">
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface px-6 py-5 text-center shadow-sm">
-              <div className="text-sm font-medium">Modal closed</div>
-              <div className="max-w-60 text-xs text-muted">Closed with the close button, Escape, backdrop or a footer action.</div>
-              <button
-                type="button"
-                onClick={() => setStageOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-sm font-medium text-white hover:bg-ink-2"
-              >
-                <RotateCcw size={13} /> Reopen
-              </button>
-            </div>
-          </div>
-        )}
-        {stage && render(stageOpen, setStageOpen, stage)}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-subtle" aria-live="polite">
-          {log ? (
-            <span>
-              Last action → <span className="font-medium text-ink">{log}</span>
-            </span>
-          ) : (
-            "The inline preview doesn’t trap focus. Open the live modal to test focus trapping, Escape and backdrop behaviour full-screen."
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setLiveOpen(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium shadow-xs hover:bg-surface-2"
-        >
-          <Maximize2 size={13} /> Open live modal
-        </button>
-      </div>
+      {stageEl}
+      {info}
       {render(liveOpen, setLiveOpen)}
     </div>
   );
@@ -973,6 +991,7 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
     },
   ],
   Preview: ModalPreview,
+  previewLayout: "flush",
   getCode,
   install: {
     dependencies: ["radix-ui", "lucide-react"],
