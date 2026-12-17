@@ -32,7 +32,7 @@ npm run dev        # http://localhost:3000
 
 ```
 src/
-  app/                         Routes: /, /components/[slug], /foundations/[slug]
+  app/                         Routes: /, /previews, /components/[slug], /foundations/[slug]
   library/                     The component library itself
     data-table/
       data-table.tsx           Component (exported verbatim)
@@ -47,11 +47,13 @@ src/
     types.ts                   ComponentDefinition, controls, code tabs
   components/
     playground/                Generic playground, control panel, code viewer
+    previews/                  Demo player for the /previews page (scripted interactions)
     foundations/               Foundation pages
-    shell/                     Sidebar and layout
+    shell/                     Sidebar (collapsible, Ctrl/⌘ + \\) and layout
   lib/
     tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
     codegen.ts                 Helpers for code generation
+    demo.ts                    Target helpers for preview demo scripts
 scripts/
   gen-sources.mjs              Copies library sources into src/generated for the code viewer
   verify-exports.mjs           Type-checks generated code
@@ -65,7 +67,7 @@ Every component definition declares three independent axes (`variants`, `sizes`,
 ### Adding a component
 
 1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.
-2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines).
+2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines). Optionally add a `demo` script (steps that click, type, open menus or change the config); the component then plays it on the Previews page. Without one it still appears there as a static preview.
 3. Register it in `src/registry/components.ts` and set its status to `ready` in `src/registry/navigation.ts`.
 4. Run `npm run verify:exports` and `npm run test:e2e`.
 

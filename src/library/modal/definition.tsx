@@ -5,6 +5,7 @@ import { Maximize2, RotateCcw } from "lucide-react";
 import type { CodeTab, ComponentDefinition } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
 import { hasValue } from "@/lib/axis";
+import { byText } from "@/lib/demo";
 import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
 import { MODAL_BASE_TOKENS, MODAL_SIZE_WIDTHS, Modal, ModalField, modalTokensToStyle } from "./modal";
 import type {
@@ -1019,6 +1020,25 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
       "Escape closes unless closeOnEscape is false.",
       "Loading sets aria-busy on the primary button; error messages use role=alert.",
       "Icons are decorative (aria-hidden); meaning is carried by the text.",
+    ],
+  },
+  demo: {
+    steps: [
+      { action: "wait", label: "Confirmation dialog", hold: 1000 },
+      { action: "click", target: ".fdm-actions .fdm-btn:last-child", label: "Click the primary action" },
+      { action: "click", target: ".fdm-close", label: "Close with the × button" },
+      { action: "click", target: byText("button", "Reopen"), label: "Reopen it" },
+      { action: "config", patch: { variant: "form" }, label: "Form variant", hold: 900 },
+      { action: "type", target: "#invite-email", text: "sam@northwind.io", label: "Fill in a field" },
+      { action: "config", patch: { variant: "destructive" }, label: "Destructive variant: the button is locked", hold: 1400 },
+      { action: "type", target: ".fdm-body input", text: "DELETE", label: "Type DELETE to unlock it" },
+      { action: "move", target: ".fdm-actions .fdm-btn:last-child", label: "The delete button is now enabled", hold: 1000 },
+      { action: "config", patch: { state: "loading" }, label: "Loading state", hold: 1400 },
+      { action: "config", patch: { state: "error" }, label: "Error state", hold: 1400 },
+      { action: "config", patch: { state: "", variant: "information", size: "sm" }, label: "Information variant, small", hold: 1400 },
+      { action: "config", patch: { size: "lg" }, label: "Large size", hold: 1400 },
+      { action: "config", patch: { variant: "success", size: "md" }, label: "Success variant", hold: 1400 },
+      { action: "config", patch: { variant: "confirmation" }, label: "Back to the confirmation dialog", hold: 1200 },
     ],
   },
 };

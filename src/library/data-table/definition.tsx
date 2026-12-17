@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { ComponentDefinition, CodeTab } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
 import { hasValue } from "@/lib/axis";
+import { byText, nth } from "@/lib/demo";
 import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
 import {
   DATA_TABLE_BASE_TOKENS,
@@ -860,6 +861,35 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
       "Checkboxes are native inputs with labels; select-all reports the indeterminate state.",
       "Menus use Radix DropdownMenu for focus management and typeahead.",
       "Loading sets aria-busy on the table; the error message uses role=alert.",
+    ],
+  },
+  demo: {
+    config: { pageSize: 5 },
+    steps: [
+      { action: "wait", label: "Customers table, default variant", hold: 1000 },
+      { action: "click", target: byText(".fdt-sort", "MRR"), label: "Sort by MRR, low to high" },
+      { action: "click", target: byText(".fdt-sort", "MRR"), label: "Sort by MRR, high to low" },
+      { action: "click", target: nth(".fdt-row .fdt-checkbox", 0), label: "Select a row" },
+      { action: "click", target: nth(".fdt-row .fdt-checkbox", 2), label: "Select another; the selection bar appears" },
+      { action: "move", target: ".fdt-bulk", label: "Bulk actions float above the footer", hold: 1200 },
+      { action: "click", target: ".fdt-bulk .fdt-btn--ghost", label: "Clear the selection" },
+      { action: "click", target: nth(".fdt-expand", 0), label: "Expand a row for details", hold: 1400 },
+      { action: "click", target: nth(".fdt-expand", 0), label: "Collapse it" },
+      { action: "press", target: byText(".fdt-tools .fdt-btn", "Status"), label: "Open the Status filter" },
+      { action: "click", target: byText('[role="menuitemradio"]', "Past due", "document"), label: "Filter to Past due", hold: 1400 },
+      { action: "press", target: byText(".fdt-tools .fdt-btn", "Status"), label: "Open the filter again" },
+      { action: "click", target: byText('[role="menuitemradio"]', "All", "document"), label: "Show every status" },
+      { action: "type", target: ".fdt-search input", text: "north", label: "Search customers", hold: 1200 },
+      { action: "click", target: '.fdt-search button[aria-label="Clear search"]', label: "Clear the search" },
+      { action: "click", target: 'button[aria-label="Page 2"]', label: "Go to page 2" },
+      { action: "click", target: nth(".fdt-row-btn", 0), label: "Open a customer with the View button" },
+      { action: "click", target: 'button[aria-label="Page 1"]', label: "Back to page 1" },
+      { action: "config", patch: { variant: "minimal" }, label: "Minimal variant", hold: 1400 },
+      { action: "config", patch: { variant: "bordered,striped" }, label: "Bordered + striped, stacked", hold: 1400 },
+      { action: "config", patch: { size: "compact" }, label: "Compact size", hold: 1400 },
+      { action: "config", patch: { state: "loading" }, label: "Loading state", hold: 1400 },
+      { action: "config", patch: { state: "empty" }, label: "Empty state", hold: 1400 },
+      { action: "config", patch: { state: "", variant: "", size: "default" }, label: "Back to the default table", hold: 1200 },
     ],
   },
 };

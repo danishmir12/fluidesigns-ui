@@ -274,6 +274,52 @@ for (const p of ["/", "/foundations/colours", "/foundations/typography", "/found
   await page.goto(`${BASE}${p}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: `${SHOTS}/page${p.replace(/\//g, "_")}.png` });
 }
+// Collapsible sidebar: collapses to a rail, survives a reload, expands again.
+await page.setViewport({ width: 1440, height: 1000 });
+await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+const asideWidth = () => page.$eval("aside", (a) => Math.round(a.getBoundingClientRect().width));
+const wOpen = await asideWidth();
+await page.click('button[aria-label="Collapse sidebar"]'); await sleep(350);
+const wCollapsed = await asideWidth();
+await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
+const wReload = await asideWidth();
+ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload (${wReload}px)`, wOpen === 248 && wCollapsed === 56 && wReload === 56);
+await page.click('aside a[aria-label="Previews"]'); await page.waitForSelector("[data-demo]");
+ok("rail link opens the Previews page", page.url().endsWith("/previews"));
+await page.click('button[aria-label="Expand sidebar"]'); await sleep(350);
+await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
+const wKey = await asideWidth();
+await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
+ok(`Ctrl+\\ toggles the sidebar (${wKey}px -> ${await asideWidth()}px)`, wKey === 56 && (await asideWidth()) === 248);
+
+// Previews page: autoplay, pause, resume, restart, jump.
+await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
+const demoState = (slug) => page.$eval(`[data-demo="${slug}"]`, (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, count: e.querySelector("[data-demo-step]").previousElementSibling.textContent }));
+const cards = await page.$$eval("[data-demo]", (els) => els.map((e) => e.dataset.demo));
+ok(`previews page lists every ready component: ${cards.join(", ")}`, cards.includes("data-tables") && cards.includes("modals"));
+await sleep(3500);
+const s1 = await demoState("data-tables");
+ok(`table preview autoplays (${s1.count} ${s1.step})`, s1.playing && s1.count !== "0/24");
+ok("only one preview plays at a time", !(await demoState("modals")).playing);
+await page.click('[data-demo="data-tables"] button[aria-label="Pause"]');
+const p1 = await demoState("data-tables"); await sleep(1500);
+const p2 = await demoState("data-tables");
+ok(`pause freezes the demo at ${p1.count}`, !p2.playing && p1.count === p2.count);
+await page.click('[data-demo="data-tables"] button[aria-label="Play"]'); await sleep(2500);
+const p3 = await demoState("data-tables");
+ok(`play resumes from there (${p1.count} -> ${p3.count})`, p3.playing && parseInt(p3.count) >= parseInt(p1.count));
+await page.click('[data-demo="data-tables"] button[aria-label="Restart from the beginning"]'); await sleep(900);
+const p4 = await demoState("data-tables");
+ok(`restart goes back to the start (${p4.count} ${p4.step})`, parseInt(p4.count) <= 1);
+await page.click('[data-demo="data-tables"] button[aria-label^="Jump to step 11"]'); await sleep(1200);
+const p5 = await demoState("data-tables");
+const rangeJ = await page.$eval('[data-demo="data-tables"] .fdt-range', (e) => e.textContent);
+ok(`jump to step 11 fast-forwards (${p5.count} ${p5.step}, ${rangeJ})`, parseInt(p5.count) >= 11 && rangeJ === "1–3 of 3");
+await page.screenshot({ path: SHOTS + "/previews.png" });
+await page.$eval('[data-demo="modals"]', (e) => e.scrollIntoView()); await sleep(2500);
+ok("scrolling to the modal hands playback over to it", (await demoState("modals")).playing && !(await demoState("data-tables")).playing);
+await page.click('[data-demo="modals"] button[aria-label="Pause"]');
+
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
 if (failures || errors.length) process.exit(1);

@@ -82,6 +82,30 @@ export interface PropDoc {
   description: string;
 }
 
+/** Finds the element a demo step acts on. Searched inside the preview stage first, then the whole document (menus render in portals). */
+export type DemoTarget = string | ((root: HTMLElement) => Element | null | undefined);
+
+/**
+ * One step of a scripted preview demo (see the Previews page).
+ * The cursor moves to `target`, then the action runs on the real component.
+ */
+export type DemoStep<C extends Config = Config> = { label: string; hold?: number } & (
+  | { action: "click"; target: DemoTarget }
+  /** Pointer-down only: opens Radix menu triggers, which ignore plain clicks. */
+  | { action: "press"; target: DemoTarget }
+  | { action: "type"; target: DemoTarget; text: string }
+  | { action: "move"; target: DemoTarget }
+  /** Changes the preview's configuration (variant, size, state, tokens…). */
+  | { action: "config"; patch: Partial<C> }
+  | { action: "wait" }
+);
+
+export interface DemoScript<C extends Config = Config> {
+  /** Starting configuration, on top of the component defaults. */
+  config?: Partial<C>;
+  steps: DemoStep<C>[];
+}
+
 export interface ComponentDefinition<C extends Config = Config> {
   slug: string;
   name: string;
@@ -98,4 +122,6 @@ export interface ComponentDefinition<C extends Config = Config> {
   guidelines: { use: string[]; avoid: string[]; accessibility: string[] };
   features?: { title: string; items: string[] }[];
   footnote?: ReactNode;
+  /** Scripted interactions played on the Previews page. */
+  demo?: DemoScript<C>;
 }

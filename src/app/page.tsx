@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { NAVIGATION } from "@/registry/navigation";
 
 export default function Home() {
@@ -18,6 +18,12 @@ export default function Home() {
           Every component has a live playground with variants, sizes and states, controls for its design tokens, and
           export to React, Next.js, HTML, CSS, Tailwind and TypeScript that reflects the configuration you chose.
         </p>
+        <Link
+          href="/previews"
+          className="mt-5 inline-flex h-9 items-center gap-2 rounded-md bg-ink px-3.5 text-[13px] font-medium text-white hover:bg-ink-2"
+        >
+          <Play size={13} fill="currentColor" /> Watch the previews
+        </Link>
       </header>
 
       <section>
