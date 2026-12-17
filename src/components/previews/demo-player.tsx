@@ -20,7 +20,14 @@ type Clock = {
   run: number;
 };
 
+/**
+ * Base pacing for every demo: all waits, cursor moves and typing take this
+ * many times their scripted duration at 1× speed. Raise it to slow every demo.
+ */
+const PACE = 1.6;
+
 function tick(clock: Clock, run: number, ms: number, onFrame?: (t: number) => void): Promise<void> {
+  ms *= PACE;
   return new Promise((resolve, reject) => {
     let elapsed = 0;
     let last = performance.now();

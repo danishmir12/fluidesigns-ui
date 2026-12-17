@@ -345,7 +345,7 @@ ok(`play resumes from there (${p1.count} -> ${p3.count})`, p3.playing && parseIn
 await page.click('[data-demo="data-tables"] button[aria-label="Restart from the beginning"]'); await sleep(900);
 const p4 = await demoState("data-tables");
 ok(`restart goes back to the start (${p4.count} ${p4.step})`, parseInt(p4.count) <= 1);
-await page.click('[data-demo="data-tables"] button[aria-label^="Jump to step 11"]'); await sleep(1200);
+await page.click('[data-demo="data-tables"] button[aria-label^="Jump to step 11"]'); await sleep(2200);
 const p5 = await demoState("data-tables");
 const rangeJ = await page.$eval('[data-demo="data-tables"] .fdt-range', (e) => e.textContent);
 ok(`jump to step 11 fast-forwards (${p5.count} ${p5.step}, ${rangeJ})`, parseInt(p5.count) >= 11 && rangeJ === "1–3 of 3");
