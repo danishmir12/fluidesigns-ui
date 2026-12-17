@@ -20,6 +20,8 @@ type Clock = {
   playing: boolean;
   speed: number;
   run: number;
+  /** The run the script loop is executing; differs from `run` once it is stopped. */
+  activeRun?: number;
 };
 
 /**
@@ -281,6 +283,7 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
     async (jumpTo = 0) => {
       const run = ++clock.current.run;
       const c = clock.current;
+      c.activeRun = run;
       setConfigState(initial);
       setMount((m) => m + 1);
       setStep(-1);
@@ -401,7 +404,8 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
     () => ({
       setPlaying: (on: boolean) => void (clock.current.playing = on),
       isPlaying: () => clock.current.playing,
-      hasStarted: () => clock.current.run > 0,
+      /** Whether the script loop is running (it stops on unmount, e.g. when the page is hidden). */
+      hasStarted: () => clock.current.activeRun === clock.current.run,
       setSpeed: (v: number) => void (clock.current.speed = v),
       /** Stops the script where it is, leaving the preview interactive. */
       stop: () => void clock.current.run++,

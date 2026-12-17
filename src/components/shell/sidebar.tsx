@@ -85,10 +85,10 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
         <Link
           href="/previews"
           onClick={onNavigate}
-          aria-current={pathname === "/previews" ? "page" : undefined}
+          aria-current={pathname.startsWith("/previews") ? "page" : undefined}
           className={cn(
             "mt-2 flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
-            pathname === "/previews" ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
+            pathname.startsWith("/previews") ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
           )}
         >
           Previews
@@ -139,7 +139,7 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
-    { href: "/previews", label: "Previews", icon: Play, active: pathname === "/previews" },
+    { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
     { href: "/components/data-tables", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") },
   ];
   return (

@@ -303,7 +303,7 @@ await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/modal-768.png" });
 ok("no horizontal page overflow at 768px", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
 
-for (const p of ["/previews", "/components/buttons"]) {
+for (const p of ["/previews", "/previews/modals", "/components/buttons"]) {
   await page.setViewport({ width: 1440, height: 1000 });
   await page.goto(`${BASE}${p}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: `${SHOTS}/page${p.replace(/\//g, "_")}.png` });
@@ -316,12 +316,12 @@ ok("sidebar has no Overview or Foundations entries", !/Overview|Foundations|Colo
 
 const wip = await page.evaluate(() => ({
   nav: [...document.querySelectorAll("aside nav a")].find((a) => a.textContent.includes("Modals"))?.textContent,
-  header: document.querySelector('[data-demo="modals"] h2')?.textContent,
+  header: document.querySelector('[data-preview-tab="modals"]')?.textContent,
 }));
-ok(`Modal carries a WIP tag (nav "${wip.nav}", previews "${wip.header}")`, wip.nav?.includes("WIP") && wip.header?.includes("WIP"));
+ok(`Modal carries a WIP tag (nav "${wip.nav}", previews tab "${wip.header}")`, wip.nav?.includes("WIP") && wip.header?.includes("WIP"));
 const infoOutside = await page.evaluate(() =>
   [...document.querySelectorAll("[data-preview-card]")].every((c) => !c.querySelector('[aria-live="polite"]')) &&
-  document.querySelectorAll('[data-preview-info]:not(.hidden) [aria-live="polite"]').length === 2,
+  document.querySelectorAll('[data-preview-info]:not(.hidden) [aria-live="polite"]').length === 1,
 );
 ok("preview cards hold only the component; hints sit below the card", infoOutside);
 
@@ -346,12 +346,13 @@ ok(`Ctrl+\\ toggles the sidebar (${wKey}px -> ${await asideWidth()}px)`, wKey ==
 // Previews page: autoplay, pause, resume, restart, jump.
 await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
 const demoState = (slug) => page.$eval(`[data-demo="${slug}"]`, (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, count: e.querySelector("[data-demo-step]").previousElementSibling.textContent }));
+const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab + (e.getAttribute("aria-current") ? "*" : "")));
 const cards = await page.$$eval("[data-demo]", (els) => els.map((e) => e.dataset.demo));
-ok(`previews page lists every ready component: ${cards.join(", ")}`, cards.includes("data-tables") && cards.includes("modals"));
+ok(`previews has a tab per ready component (${tabs.join(", ")}) and shows one at a time (${cards.join(", ")})`, tabs.join() === "data-tables*,modals" && cards.join() === "data-tables");
 await sleep(3500);
 const s1 = await demoState("data-tables");
 ok(`table preview autoplays (${s1.count} ${s1.step})`, s1.playing && s1.count !== "0/24");
-ok("only one preview plays at a time", !(await demoState("modals")).playing);
+ok("only the selected component's demo is on the page", (await page.$$("[data-demo]")).length === 1);
 await page.click('[data-demo="data-tables"] button[aria-label="Pause"]');
 const p1 = await demoState("data-tables"); await sleep(1500);
 const p2 = await demoState("data-tables");
@@ -367,14 +368,12 @@ const p5 = await demoState("data-tables");
 const rangeJ = await page.$eval('[data-demo="data-tables"] .fdt-range', (e) => e.textContent);
 ok(`jump to step 11 fast-forwards (${p5.count} ${p5.step}, ${rangeJ})`, parseInt(p5.count) >= 11 && rangeJ === "1–3 of 3");
 await page.screenshot({ path: SHOTS + "/previews.png" });
-await page.$eval('[data-demo="modals"]', (e) => e.scrollIntoView()); await sleep(2500);
-ok("scrolling to the modal hands playback over to it", (await demoState("modals")).playing && !(await demoState("data-tables")).playing);
-await page.click('[data-demo="modals"] button[aria-label="Pause"]');
+await page.click('[data-demo="data-tables"] button[aria-label="Pause"]');
 
 // Interaction clips: auto clips loop while in view, hover clips play on hover and reset on leave.
 const clipState = (id) => page.$eval(`[data-clip="${id}"]`, (e) => ({ playing: e.hasAttribute("data-playing"), label: e.querySelector("[data-clip-label]").textContent }));
 const clipIds = await page.$$eval("[data-clip]", (els) => els.map((e) => `${e.dataset.clip}(${e.dataset.trigger})`));
-ok(`previews page shows interaction clips: ${clipIds.join(", ")}`, clipIds.length >= 8 && clipIds.some((c) => c.endsWith("(auto)")) && clipIds.some((c) => c.endsWith("(hover)")));
+ok(`previews page shows interaction clips: ${clipIds.join(", ")}`, clipIds.length >= 4 && clipIds.some((c) => c.endsWith("(auto)")) && clipIds.some((c) => c.endsWith("(hover)")));
 await page.mouse.move(2, 2);
 await page.$eval('[data-clip="table-sort"]', (e) => e.scrollIntoView({ block: "center" }));
 await sleep(5000);
@@ -399,6 +398,17 @@ await page.mouse.move(rb.x, rb.y); await sleep(9000);
 const ra = await clipState("table-row-actions");
 ok(`opening a row menu doesn't restart a hover clip (${ra.label})`, ra.playing && ra.label === "Edit details");
 await page.mouse.move(2, 2);
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.click('[data-preview-tab="modals"]'); await page.waitForSelector('[data-demo="modals"]'); await sleep(2500);
+const modalTab = await page.evaluate(() => ({ url: location.pathname, demos: [...document.querySelectorAll("[data-demo]")].filter((e) => e.checkVisibility()).map((e) => e.dataset.demo).join(), current: document.querySelector('[aria-current="page"][data-preview-tab]')?.dataset.previewTab, sidebar: document.querySelector('aside a[aria-current="page"]')?.textContent }));
+ok(`Modal tab opens its own page (${modalTab.url}, ${modalTab.demos}, sidebar "${modalTab.sidebar}")`, modalTab.url === "/previews/modals" && modalTab.demos === "modals" && modalTab.current === "modals" && modalTab.sidebar?.includes("Previews"));
+ok("the modal demo autoplays on its tab", (await demoState("modals")).playing);
+await page.click('[data-preview-tab="data-tables"]'); await sleep(3500);
+const back = await page.evaluate(() => [...document.querySelectorAll("[data-demo]")].filter((e) => e.checkVisibility()).map((e) => e.dataset.demo + (e.hasAttribute("data-playing") ? ":playing" : "")).join());
+ok(`switching back to the Table tab plays its demo again (${back})`, back === "data-tables:playing");
+await page.click('[data-demo="data-tables"] button[aria-label="Pause"]');
+await page.click('[data-preview-tab="modals"]'); await page.waitForSelector('[data-demo="modals"]'); await sleep(800);
+await page.click('[data-demo="modals"] button[aria-label="Pause"]').catch(() => {});
 await page.$eval('[data-clip="modal-confirm"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(6500);
 const mc = await page.$eval('[data-clip="modal-confirm"] [data-preview-card]', (e) => e.textContent);
 ok("modal auto clip reaches its success state", mc.includes("Published"));
