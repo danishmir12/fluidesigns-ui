@@ -60,7 +60,7 @@ scripts/
 
 ### The variant / size / state system
 
-Every component definition declares three independent axes (`variants`, `sizes`, `states`) plus fine-grained tokens. Size and variant are presets that set token values; tokens can then be overridden individually. The generated code emits the preset names plus only the tokens that differ from the preset, so it stays minimal.
+Every component definition declares three independent axes (`variants`, `sizes`, `states`) plus fine-grained tokens. Each axis is a dropdown in the playground and is either single-select or multi-select (`mode`). Multi-select axes can declare groups (e.g. interaction states that combine vs. system states that are one-at-a-time) and conflicting pairs (e.g. Bordered vs. Borderless); see `src/lib/axis.ts`. Table variants are token deltas, so the component accepts a stack: `variant={["borderless", "striped"]}`. Size and variant are presets that set token values; tokens can then be overridden individually. The generated code emits the preset names plus only the tokens that differ from the preset, so it stays minimal.
 
 ### Adding a component
 

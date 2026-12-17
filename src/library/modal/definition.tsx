@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Maximize2, RotateCcw } from "lucide-react";
 import type { CodeTab, ComponentDefinition } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
+import { hasValue } from "@/lib/axis";
 import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
 import { MODAL_BASE_TOKENS, MODAL_SIZE_WIDTHS, Modal, ModalField, modalTokensToStyle } from "./modal";
 import type {
@@ -20,12 +21,13 @@ import type {
 /*                                   Config                                   */
 /* -------------------------------------------------------------------------- */
 
-export type ModalState = "default" | "hover" | "focus" | "disabled" | "loading" | "error" | "success";
+export type ModalState = "hover" | "focus" | "disabled" | "loading" | "error" | "success";
 
 export type ModalConfig = {
   variant: ModalVariant;
   size: ModalSize;
-  state: ModalState;
+  /** Comma-separated states ("" = default), e.g. "focus,disabled". */
+  state: string;
   align: ModalAlign;
   footerAlign: ModalFooterAlign;
   showIcon: boolean;
@@ -69,7 +71,7 @@ const TOKEN_KEYS = Object.keys(MODAL_BASE_TOKENS) as (keyof ModalTokens)[];
 export const MODAL_DEFAULTS: ModalConfig = {
   variant: "confirmation",
   size: "md",
-  state: "default",
+  state: "",
   align: "left",
   footerAlign: "end",
   showIcon: true,
@@ -85,6 +87,12 @@ export const MODAL_DEFAULTS: ModalConfig = {
   width: 0,
   maxHeight: 0,
 };
+
+const has = hasValue;
+
+function taskState(c: ModalConfig): "loading" | "error" | "success" | undefined {
+  return (["loading", "error", "success"] as const).find((s) => has(c.state, s));
+}
 
 function tokensOf(c: ModalConfig): ModalTokens {
   const t = {} as Record<string, unknown>;
@@ -331,8 +339,7 @@ function ModalPreview({ config: c }: { config: ModalConfig }) {
     setConfirmText("");
   }
 
-  const status =
-    c.state === "loading" || c.state === "error" || c.state === "success" ? c.state : "idle";
+  const status = taskState(c) ?? "idle";
   const destructiveLocked = c.variant === "destructive" && confirmText !== "DELETE";
 
   const render = useCallback(
@@ -359,7 +366,7 @@ function ModalPreview({ config: c }: { config: ModalConfig }) {
         primaryAction={{
           label: ex.primary,
           variant: primaryVariantFor(c),
-          disabled: c.state === "disabled" || (c.variant === "destructive" && c.state === "default" && destructiveLocked),
+          disabled: has(c.state, "disabled") || (c.variant === "destructive" && !c.state && destructiveLocked),
           type: c.variant === "form" ? "submit" : "button",
           form: c.variant === "form" ? "invite-form" : undefined,
           onClick: () => setLog(`${ex.primary} clicked`),
@@ -377,8 +384,9 @@ function ModalPreview({ config: c }: { config: ModalConfig }) {
     [c, ex, overrides, status, confirmText, destructiveLocked],
   );
 
-  const stateClass =
-    c.state === "hover" ? "fd-force-hover" : c.state === "focus" ? "fd-force-focus" : undefined;
+  const stateClass = [has(c.state, "hover") && "fd-force-hover", has(c.state, "focus") && "fd-force-focus"]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -472,13 +480,13 @@ function FakeApp() {
 function usageProps(c: ModalConfig): Record<string, PropValue> {
   const ex = EXAMPLES[c.variant];
   const tok = objectLiteral(modalTokenOverrides(c) as Record<string, unknown>);
-  const status = c.state === "loading" || c.state === "error" || c.state === "success" ? c.state : undefined;
+  const status = taskState(c);
   const primaryParts = [
     `label: ${JSON.stringify(ex.primary)}`,
     c.primaryVariant !== "auto" ? `variant: ${JSON.stringify(c.primaryVariant)}` : null,
     c.variant === "form" ? `type: "submit"` : null,
     c.variant === "form" ? `form: "invite-form"` : null,
-    c.state === "disabled"
+    has(c.state, "disabled")
       ? "disabled: true"
       : c.variant === "destructive"
         ? `disabled: confirmText !== "DELETE"`
@@ -518,10 +526,10 @@ function usageFile(c: ModalConfig, importPath: string): string {
   const body = [ex.bodySource, c.longContent ? `<p>Long content scrolls inside the body while the header and footer stay fixed.</p>` : null]
     .filter(Boolean)
     .join("\n        ");
-  const stateNote =
-    c.state === "hover" || c.state === "focus"
-      ? `\n// ${c.state === "hover" ? "Hover" : "Focus"} styling is handled by CSS (:hover / :focus-visible); no prop is needed.\n`
-      : "";
+  const cssStates = [has(c.state, "hover") && "Hover", has(c.state, "focus") && "Focus"].filter(Boolean);
+  const stateNote = cssStates.length
+    ? `\n// ${cssStates.join(" and ")} styling is handled by CSS (:hover / :focus-visible); no prop is needed.\n`
+    : "";
   return `"use client";
 
 import { useState } from "react";
@@ -569,7 +577,7 @@ function htmlFile(c: ModalConfig): string {
       ? `        <span class="fdm-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconPath[c.variant]}</svg></span>\n`
       : "";
   const primaryVariant = c.primaryVariant === "auto" ? (c.variant === "destructive" ? "destructive" : "primary") : c.primaryVariant;
-  const status = c.state === "error" ? `        <div class="fdm-banner" data-tone="danger" role="alert">${escapeHtml(ex.errorMessage)}</div>\n` : c.state === "success" ? `        <div class="fdm-banner" data-tone="success" role="status">${escapeHtml(ex.successMessage)}</div>\n` : "";
+  const status = has(c.state, "error") ? `        <div class="fdm-banner" data-tone="danger" role="alert">${escapeHtml(ex.errorMessage)}</div>\n` : has(c.state, "success") ? `        <div class="fdm-banner" data-tone="success" role="status">${escapeHtml(ex.successMessage)}</div>\n` : "";
   const body = (ex.bodyHtml || status)
     ? `      <div class="fdm-body">\n${status}${ex.bodyHtml ? `        ${ex.bodyHtml}\n` : ""}      </div>\n`
     : "";
@@ -596,7 +604,7 @@ ${c.showDescription ? `          <p class="fdm-description" id="modal-desc">${es
       </div>
 ${body}      <div class="fdm-footer" data-align="${c.footerAlign}">
         <div class="fdm-actions">
-${c.showSecondary && ex.secondary ? `          <button type="button" class="fdm-btn" data-variant="${c.secondaryVariant}" data-close>${escapeHtml(ex.secondary)}</button>\n` : ""}          <button type="${c.variant === "form" ? "submit" : "button"}"${c.variant === "form" ? ` form="invite-form"` : ""} class="fdm-btn" data-variant="${primaryVariant}"${c.state === "disabled" ? " disabled" : ""}${c.state === "loading" ? ` data-loading aria-busy="true" disabled` : ""}>${escapeHtml(c.state === "loading" ? ex.loadingLabel : ex.primary)}</button>
+${c.showSecondary && ex.secondary ? `          <button type="button" class="fdm-btn" data-variant="${c.secondaryVariant}" data-close>${escapeHtml(ex.secondary)}</button>\n` : ""}          <button type="${c.variant === "form" ? "submit" : "button"}"${c.variant === "form" ? ` form="invite-form"` : ""} class="fdm-btn" data-variant="${primaryVariant}"${has(c.state, "disabled") ? " disabled" : ""}${has(c.state, "loading") ? ` data-loading aria-busy="true" disabled` : ""}>${escapeHtml(has(c.state, "loading") ? ex.loadingLabel : ex.primary)}</button>
         </div>
       </div>
 ${c.showCloseButton ? `      <button type="button" class="fdm-close" aria-label="Close" data-close>
@@ -657,7 +665,7 @@ export function ${ex.component}Static() {
 ${c.showDescription ? `          <p className="mt-1 text-[${t.mutedColor}]">${ex.description}</p>\n` : ""}        </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-[${t.contentPadding}px] pb-[${t.contentPadding}px] pt-[${Math.round(t.contentPadding * 0.75)}px]" />
         <div className="flex gap-2 px-[${t.contentPadding}px] py-[${t.footerPadding}px] ${justify[c.footerAlign]}${t.footerDivider ? ` border-t border-[${t.borderColor}] bg-[${t.footerBackground}]` : ""}">
-${c.showSecondary && ex.secondary ? `          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[c.secondaryVariant]}">${ex.secondary}</button>\n` : ""}          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[primaryVariant]}${c.state === "disabled" ? " disabled:opacity-50" : ""}"${c.state === "disabled" ? " disabled" : ""}>${ex.primary}</button>
+${c.showSecondary && ex.secondary ? `          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[c.secondaryVariant]}">${ex.secondary}</button>\n` : ""}          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[primaryVariant]}${has(c.state, "disabled") ? " disabled:opacity-50" : ""}"${has(c.state, "disabled") ? " disabled" : ""}>${ex.primary}</button>
         </div>
       </div>
     </div>
@@ -794,20 +802,24 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
   axes: {
     variants: {
       key: "variant",
-      label: "Variants",
+      label: "Variant",
+      mode: "single",
+      hint: "One at a time: each variant sets the modal's purpose, icon and primary action.",
       options: [
-        { value: "default", label: "Default" },
-        { value: "confirmation", label: "Confirmation" },
-        { value: "alert", label: "Alert" },
-        { value: "form", label: "Form" },
-        { value: "destructive", label: "Destructive" },
-        { value: "information", label: "Information" },
-        { value: "success", label: "Success" },
+        { value: "default", label: "Default", description: "General purpose" },
+        { value: "confirmation", label: "Confirmation", description: "Confirm a consequential action" },
+        { value: "alert", label: "Alert", description: "Warn about something time-sensitive" },
+        { value: "form", label: "Form", description: "Collect input" },
+        { value: "destructive", label: "Destructive", description: "Irreversible action, typed confirmation" },
+        { value: "information", label: "Information", description: "Announcements, release notes" },
+        { value: "success", label: "Success", description: "Confirm a completed task" },
       ],
     },
     sizes: {
       key: "size",
-      label: "Sizes",
+      label: "Size",
+      mode: "single",
+      hint: "One width at a time.",
       options: [
         { value: "sm", label: "Small", description: "400px" },
         { value: "md", label: "Medium", description: "520px" },
@@ -818,15 +830,20 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
     },
     states: {
       key: "state",
-      label: "States",
+      label: "State",
+      mode: "multi",
+      emptyLabel: "Default",
+      groups: [
+        { id: "interaction", label: "Primary button", mode: "multi", hint: "Combine freely" },
+        { id: "task", label: "Task", mode: "single", hint: "One outcome at a time" },
+      ],
       options: [
-        { value: "default", label: "Default" },
-        { value: "hover", label: "Hover" },
-        { value: "focus", label: "Focus" },
-        { value: "disabled", label: "Disabled" },
-        { value: "loading", label: "Loading" },
-        { value: "error", label: "Error" },
-        { value: "success", label: "Success" },
+        { value: "hover", label: "Hover", group: "interaction" },
+        { value: "focus", label: "Focus", group: "interaction" },
+        { value: "disabled", label: "Disabled", group: "interaction" },
+        { value: "loading", label: "Loading", group: "task" },
+        { value: "error", label: "Error", group: "task" },
+        { value: "success", label: "Success", group: "task" },
       ],
     },
   },
@@ -839,38 +856,9 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
     {
       title: "Configuration",
       controls: [
-        {
-          type: "select",
-          key: "variant",
-          label: "Variant",
-          options: ["default", "confirmation", "alert", "form", "destructive", "information", "success"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })),
-        },
-        {
-          type: "segmented",
-          key: "size",
-          label: "Size",
-          options: [
-            { value: "sm", label: "S" },
-            { value: "md", label: "M" },
-            { value: "lg", label: "L" },
-            { value: "xl", label: "XL" },
-            { value: "full", label: "Full" },
-          ],
-        },
-        {
-          type: "select",
-          key: "state",
-          label: "State",
-          options: [
-            { value: "default", label: "Default" },
-            { value: "hover", label: "Hover (primary button)" },
-            { value: "focus", label: "Focus (primary button)" },
-            { value: "disabled", label: "Disabled primary" },
-            { value: "loading", label: "Loading" },
-            { value: "error", label: "Error" },
-            { value: "success", label: "Success" },
-          ],
-        },
+        { type: "axis", axis: "variants", key: "variant", label: "Variant" },
+        { type: "axis", axis: "sizes", key: "size", label: "Size" },
+        { type: "axis", axis: "states", key: "state", label: "State", hint: "Multi-select: button states combine with a task state" },
       ],
     },
     {

@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 /** Row density. Controls row height, header height, padding and type size. */
 export type DataTableSize = "dense" | "compact" | "default" | "comfortable";
 
-/** Visual treatment. Independent of size and state. */
+/**
+ * Visual treatment. Independent of size and state.
+ * Variants stack: pass several (e.g. ["borderless", "striped"]) and they are
+ * applied in order on top of the default look.
+ */
 export type DataTableVariant =
   | "default"
   | "bordered"
@@ -102,7 +106,8 @@ export interface DataTableProps<T> {
   getRowId: (row: T) => string;
 
   size?: DataTableSize;
-  variant?: DataTableVariant;
+  /** One variant or a stack of variants, applied in order. */
+  variant?: DataTableVariant | DataTableVariant[];
   status?: DataTableStatus;
   /** Partial token overrides applied on top of size + variant. */
   tokens?: Partial<DataTableTokens>;

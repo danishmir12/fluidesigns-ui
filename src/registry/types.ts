@@ -18,18 +18,48 @@ export type ControlDef<C extends Config = Config> =
   | (ControlBase<C> & { type: "select"; options: Option[] })
   | (ControlBase<C> & { type: "slider"; min: number; max: number; step?: number; unit?: string })
   | (ControlBase<C> & { type: "toggle" })
-  | (ControlBase<C> & { type: "color"; swatches?: string[] });
+  | (ControlBase<C> & { type: "color"; swatches?: string[] })
+  | (ControlBase<C> & { type: "axis"; axis: "variants" | "sizes" | "states" });
 
 export interface ControlGroup<C extends Config = Config> {
   title: string;
   controls: ControlDef<C>[];
 }
 
-/** One axis of the variant system (variants, sizes or states). */
+export interface AxisOption {
+  value: string;
+  label: string;
+  description?: string;
+  /** Group id (see AxisDef.groups). */
+  group?: string;
+}
+
+export interface AxisGroup {
+  id: string;
+  label: string;
+  /** "multi": options in the group combine. "single": one at a time. */
+  mode: "single" | "multi";
+  /** Picking an option here clears every other group. */
+  exclusive?: boolean;
+  hint?: string;
+}
+
+/**
+ * One axis of the variant system (variants, sizes or states).
+ * Single-select axes store the option value. Multi-select axes store a
+ * comma-separated list of values; "" means the default (nothing extra).
+ */
 export interface AxisDef<C extends Config = Config> {
   key: keyof C & string;
   label: string;
-  options: { value: string; label: string; description?: string }[];
+  mode: "single" | "multi";
+  options: AxisOption[];
+  groups?: AxisGroup[];
+  /** Pairs that can't be combined: picking one removes the other. */
+  conflicts?: [string, string][];
+  /** Label shown when nothing is selected on a multi-select axis. */
+  emptyLabel?: string;
+  hint?: string;
 }
 
 export interface CodeFile {

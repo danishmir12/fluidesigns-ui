@@ -262,6 +262,8 @@ export function Control<C extends Config>({
           <Toggle id={id} label={def.label} checked={Boolean(value)} onChange={onChange} />
         </Row>
       );
+    case "axis":
+      return null;
     case "color":
       return (
         <Row label={def.label} hint={def.hint} htmlFor={id}>

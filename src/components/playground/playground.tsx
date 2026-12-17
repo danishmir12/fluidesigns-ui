@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, Link2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { COMPONENTS } from "@/registry/components";
-import type { AxisDef, ComponentDefinition, Config, ConfigValue } from "@/registry/types";
+import type { ComponentDefinition, Config, ConfigValue } from "@/registry/types";
+import { sanitizeAxisValue } from "@/lib/axis";
+import { AxisDropdown } from "./axis-dropdown";
 import { cn } from "@/lib/cn";
 import { Control } from "./controls";
 import { CodePanel, copyText } from "./code-panel";
@@ -34,36 +36,6 @@ function decodeConfig(s: string, defaults: Config): Config | null {
 }
 
 /* --------------------------------- Pieces ---------------------------------- */
-
-function AxisRow({ axis, value, onSelect }: { axis: AxisDef; value: ConfigValue; onSelect: (v: string) => void }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-      <div className="w-16 flex-none text-[11.5px] font-medium tracking-wide text-subtle uppercase">{axis.label}</div>
-      <div className="scrollbar-thin flex min-w-0 gap-1 overflow-x-auto pb-0.5">
-        {axis.options.map((o) => {
-          const active = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              aria-pressed={active}
-              title={o.description}
-              onClick={() => onSelect(o.value)}
-              className={cn(
-                "h-7 flex-none rounded-md border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
-                active
-                  ? "border-ink bg-ink text-white"
-                  : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
-              )}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -117,11 +89,16 @@ export function Playground({ slug }: { slug: string }) {
     const s = new URLSearchParams(window.location.search).get("config");
     if (s) {
       const decoded = decodeConfig(s, def.defaults);
+      if (decoded) {
+        for (const axis of [def.axes.variants, def.axes.sizes, def.axes.states]) {
+          decoded[axis.key] = sanitizeAxisValue(axis, decoded[axis.key]);
+        }
+      }
       // Reading the URL is an external system; it is only available after hydration.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (decoded) setConfigState(decoded);
     }
-  }, [def.defaults]);
+  }, [def.defaults, def.axes]);
 
   // Keep the URL in sync so a configuration can be shared.
   useEffect(() => {
@@ -147,6 +124,9 @@ export function Playground({ slug }: { slug: string }) {
 
   const tabs = useMemo(() => def.getCode(config), [def, config]);
   const Preview = def.Preview;
+  const changedAxes = [def.axes.variants, def.axes.sizes, def.axes.states].filter(
+    (a) => config[a.key] !== def.defaults[a.key],
+  ).length;
   const changed = Object.keys(config).filter((k) => config[k] !== def.defaults[k]).length;
 
   const share = async () => {
@@ -188,9 +168,19 @@ export function Playground({ slug }: { slug: string }) {
           if (!visible.length) return null;
           return (
             <ControlGroupView key={group.title} title={group.title}>
-              {visible.map((c) => (
-                <Control key={c.key} def={c} value={config[c.key]} onChange={(v) => setValue(c.key, v)} />
-              ))}
+              {visible.map((c) =>
+                c.type === "axis" ? (
+                  <div key={c.key} className="flex flex-col gap-2">
+                    <div className="flex flex-col">
+                      <span className="text-[12.5px] font-medium text-ink-2">{c.label}</span>
+                      {c.hint && <span className="text-[11.5px] leading-4 text-subtle">{c.hint}</span>}
+                    </div>
+                    <AxisDropdown full axis={def.axes[c.axis]} value={config[c.key]} onChange={(v) => setValue(c.key, v)} />
+                  </div>
+                ) : (
+                  <Control key={c.key} def={c} value={config[c.key]} onChange={(v) => setValue(c.key, v)} />
+                ),
+              )}
             </ControlGroupView>
           );
         })}
@@ -237,10 +227,28 @@ export function Playground({ slug }: { slug: string }) {
           {/* Preview */}
           <Section id="preview" title="Playground" description="Variants, sizes and states combine independently.">
             <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-              <div className="flex flex-col gap-2 border-b border-line bg-canvas/60 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-canvas/60 px-4 py-3">
                 {[def.axes.variants, def.axes.sizes, def.axes.states].map((axis) => (
-                  <AxisRow key={axis.key} axis={axis} value={config[axis.key]} onSelect={(v) => setValue(axis.key, v)} />
+                  <AxisDropdown key={axis.key} axis={axis} value={config[axis.key]} onChange={(v) => setValue(axis.key, v)} />
                 ))}
+                {changedAxes > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfigState((prev) => {
+                        let next = { ...prev } as Config;
+                        for (const axis of [def.axes.variants, def.axes.sizes, def.axes.states]) {
+                          next[axis.key] = def.defaults[axis.key];
+                          next = { ...next, ...(def.onChange?.(axis.key, def.defaults[axis.key], next) ?? {}) } as Config;
+                        }
+                        return next;
+                      })
+                    }
+                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
+                  >
+                    <RotateCcw size={12} /> Reset
+                  </button>
+                )}
               </div>
               <div className="p-4 md:p-6">
                 <Preview config={config} setConfig={setConfig} />

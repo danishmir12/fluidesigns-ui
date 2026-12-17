@@ -75,38 +75,44 @@ export const DATA_TABLE_SIZES: Record<DataTableSize, Partial<DataTableTokens>> =
   comfortable: { rowHeight: 56, headerHeight: 44, cellPaddingX: 20, cellPaddingY: 10, fontSize: 14, headerFontSize: 12.5 },
 };
 
+/**
+ * Variants are deltas on top of the base tokens, so they can be stacked.
+ * Pairs that contradict each other are listed in DATA_TABLE_VARIANT_CONFLICTS.
+ */
 export const DATA_TABLE_VARIANTS: Record<DataTableVariant, Partial<DataTableTokens>> = {
-  default: {
-    showOuterBorder: true, showRowDividers: true, showColumnDividers: false, striped: false,
-    headerBackground: "#f7f7f5", radius: 8, uppercaseHeader: false,
-  },
-  bordered: {
-    showOuterBorder: true, showRowDividers: true, showColumnDividers: true, striped: false,
-    headerBackground: "#f7f7f5", radius: 6, uppercaseHeader: false,
-  },
-  borderless: {
-    showOuterBorder: false, showRowDividers: false, showColumnDividers: false, striped: false,
-    headerBackground: "#f7f7f5", radius: 8, uppercaseHeader: false,
-  },
-  striped: {
-    showOuterBorder: true, showRowDividers: false, showColumnDividers: false, striped: true,
-    headerBackground: "#ffffff", radius: 8, uppercaseHeader: false,
-  },
-  minimal: {
-    showOuterBorder: false, showRowDividers: true, showColumnDividers: false, striped: false,
-    headerBackground: "transparent", radius: 0, uppercaseHeader: true,
-  },
+  default: {},
+  bordered: { showOuterBorder: true, showColumnDividers: true, radius: 6 },
+  borderless: { showOuterBorder: false, showRowDividers: false },
+  striped: { striped: true, showRowDividers: false, headerBackground: "#ffffff" },
+  minimal: { showOuterBorder: false, headerBackground: "transparent", radius: 0, uppercaseHeader: true },
 };
+
+/** Variants that cannot be combined (the later choice replaces the earlier one). */
+export const DATA_TABLE_VARIANT_CONFLICTS: [DataTableVariant, DataTableVariant][] = [
+  ["bordered", "borderless"],
+  ["bordered", "minimal"],
+];
+
+const VARIANT_ORDER: DataTableVariant[] = ["default", "bordered", "borderless", "striped", "minimal"];
+
+export function normalizeVariants(variant: DataTableVariant | DataTableVariant[] = "default"): DataTableVariant[] {
+  const list = Array.isArray(variant) ? variant : [variant];
+  return VARIANT_ORDER.filter((v) => v !== "default" && list.includes(v));
+}
 
 export function resolveDataTableTokens(
   size: DataTableSize = "default",
-  variant: DataTableVariant = "default",
+  variant: DataTableVariant | DataTableVariant[] = "default",
   overrides: Partial<DataTableTokens> = {},
 ): DataTableTokens {
+  const variantTokens = normalizeVariants(variant).reduce<Partial<DataTableTokens>>(
+    (acc, v) => ({ ...acc, ...DATA_TABLE_VARIANTS[v] }),
+    {},
+  );
   return {
     ...DATA_TABLE_BASE_TOKENS,
     ...DATA_TABLE_SIZES[size],
-    ...DATA_TABLE_VARIANTS[variant],
+    ...variantTokens,
     ...overrides,
   };
 }
@@ -227,9 +233,10 @@ export function DataTable<T>({
   previewFocusRowId,
   className,
 }: DataTableProps<T>) {
+  const variantKey = normalizeVariants(variant).join(" ");
   const tokens = useMemo(
-    () => resolveDataTableTokens(size, variant, tokenOverrides),
-    [size, variant, tokenOverrides],
+    () => resolveDataTableTokens(size, variantKey ? (variantKey.split(" ") as DataTableVariant[]) : "default", tokenOverrides),
+    [size, variantKey, tokenOverrides],
   );
 
   const [query, setQuery] = useState("");
@@ -390,7 +397,7 @@ export function DataTable<T>({
     .join(" ");
 
   return (
-    <div className={rootClass} style={dataTableTokensToStyle(tokens)} data-size={size} data-variant={variant}>
+    <div className={rootClass} style={dataTableTokensToStyle(tokens)} data-size={size} data-variant={variantKey || "default"}>
       {showToolbar && (
         <div className="fdt-toolbar">
           {hasSelection ? (

@@ -3,12 +3,15 @@
 import { useMemo, useState } from "react";
 import type { ComponentDefinition, CodeTab } from "@/registry/types";
 import { SOURCES } from "@/generated/sources";
+import { hasValue } from "@/lib/axis";
 import { cssBlock, diff, escapeHtml, jsxProps, objectLiteral, raw, type PropValue } from "@/lib/codegen";
 import {
   DATA_TABLE_BASE_TOKENS,
   DATA_TABLE_SIZES,
   DATA_TABLE_VARIANTS,
+  DATA_TABLE_VARIANT_CONFLICTS,
   DataTable,
+  normalizeVariants,
   resolveDataTableTokens,
   dataTableTokensToStyle,
 } from "./data-table";
@@ -29,7 +32,6 @@ import {
 /* -------------------------------------------------------------------------- */
 
 export type TableState =
-  | "default"
   | "hover"
   | "selected"
   | "focus"
@@ -39,9 +41,11 @@ export type TableState =
   | "error";
 
 export type TableConfig = {
-  variant: DataTableVariant;
+  /** Comma-separated stack of variants ("" = default), e.g. "borderless,striped". */
+  variant: string;
   size: DataTableSize;
-  state: TableState;
+  /** Comma-separated states ("" = default), e.g. "hover,selected". */
+  state: string;
   align: "left" | "center";
   showHeader: boolean;
   searchable: boolean;
@@ -59,9 +63,9 @@ export type TableConfig = {
 const TOKEN_KEYS = Object.keys(DATA_TABLE_BASE_TOKENS) as (keyof DataTableTokens)[];
 
 export const TABLE_DEFAULTS: TableConfig = {
-  variant: "default",
+  variant: "",
   size: "default",
-  state: "default",
+  state: "",
   align: "left",
   showHeader: true,
   searchable: true,
@@ -90,6 +94,22 @@ const LINE_SWATCHES = ["#e5e5e1", "#ededea", "#d3d3ce", "#c9d2f6", "#111318"];
 const INK_SWATCHES = ["#111318", "#2a2d35", "#5b606b", "#8a8f99"];
 const ACCENT_SWATCHES = ["#2a4bd7", "#111318", "#157f3d", "#7c3aed", "#c4302b"];
 
+const has = hasValue;
+
+export function variantList(c: Pick<TableConfig, "variant">): DataTableVariant[] {
+  return normalizeVariants(c.variant.split(",").filter(Boolean) as DataTableVariant[]);
+}
+
+/** Value for the `variant` prop: a single string, or an array when variants are stacked. */
+function variantProp(c: TableConfig): DataTableVariant | DataTableVariant[] {
+  const list = variantList(c);
+  return list.length === 0 ? "default" : list.length === 1 ? list[0] : list;
+}
+
+function systemState(c: TableConfig): "loading" | "empty" | "error" | undefined {
+  return (["loading", "empty", "error"] as const).find((s) => has(c.state, s));
+}
+
 function tokensOf(c: TableConfig): DataTableTokens {
   const t = {} as Record<string, unknown>;
   for (const k of TOKEN_KEYS) t[k] = c[k];
@@ -97,7 +117,7 @@ function tokensOf(c: TableConfig): DataTableTokens {
 }
 
 export function tableTokenOverrides(c: TableConfig): Partial<DataTableTokens> {
-  return diff(tokensOf(c), resolveDataTableTokens(c.size, c.variant), TOKEN_KEYS);
+  return diff(tokensOf(c), resolveDataTableTokens(c.size, variantList(c)), TOKEN_KEYS);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -112,17 +132,17 @@ function TablePreview({ config: c }: { config: TableConfig }) {
     () => accountBulkActions((a, ids) => setLog(`${a}: ${ids.length} account${ids.length === 1 ? "" : "s"}`)),
     [],
   );
-  const status = c.state === "loading" || c.state === "error" || c.state === "empty" ? c.state : "ready";
+  const status = systemState(c) ?? "ready";
 
   return (
     <div className="flex w-full flex-col gap-3">
       <DataTable
         key={`${c.state}-${c.pageSize}`}
-        data={c.state === "empty" ? [] : ACCOUNTS}
+        data={has(c.state, "empty") ? [] : ACCOUNTS}
         columns={ACCOUNT_COLUMNS}
         getRowId={(r) => r.id}
         size={c.size}
-        variant={c.variant}
+        variant={variantProp(c)}
         tokens={overrides}
         status={status}
         align={c.align}
@@ -132,8 +152,8 @@ function TablePreview({ config: c }: { config: TableConfig }) {
         searchPlaceholder="Search customers…"
         filters={c.filters ? ACCOUNT_FILTERS : []}
         selectable={c.selectable}
-        defaultSelectedIds={c.state === "selected" ? ["ACC-1043", "ACC-1046"] : []}
-        isRowDisabled={c.state === "disabled" ? (r) => r.status === "Churned" || r.status === "Paused" : undefined}
+        defaultSelectedIds={has(c.state, "selected") ? ["ACC-1043", "ACC-1046"] : []}
+        isRowDisabled={has(c.state, "disabled") ? (r) => r.status === "Churned" || r.status === "Paused" : undefined}
         bulkActions={bulkActions}
         rowActions={c.rowActions ? rowActions : undefined}
         renderExpanded={c.expandable ? (r) => <AccountDetails row={r} /> : undefined}
@@ -142,8 +162,8 @@ function TablePreview({ config: c }: { config: TableConfig }) {
         pageSize={c.pageSize}
         stickyHeader={c.stickyHeader}
         maxHeight={c.scrollHeight > 0 ? c.scrollHeight : undefined}
-        previewHoverRowId={c.state === "hover" ? "ACC-1043" : undefined}
-        previewFocusRowId={c.state === "focus" ? "ACC-1044" : undefined}
+        previewHoverRowId={has(c.state, "hover") ? "ACC-1043" : undefined}
+        previewFocusRowId={has(c.state, "focus") ? "ACC-1044" : undefined}
         onRetry={() => setLog("Retry requested")}
       />
       <div className="h-5 text-xs text-subtle" aria-live="polite">
@@ -168,13 +188,16 @@ const SAMPLE = ACCOUNTS.slice(0, 6);
 function usageProps(c: TableConfig): Record<string, PropValue> {
   const overrides = tableTokenOverrides(c);
   const tokenLiteral = objectLiteral(overrides as Record<string, unknown>);
-  const status = c.state === "loading" || c.state === "error" || c.state === "empty" ? c.state : undefined;
+  const status = systemState(c);
   return {
-    data: raw(c.state === "empty" ? "[]" : "accounts"),
+    data: raw(has(c.state, "empty") ? "[]" : "accounts"),
     columns: raw("columns"),
     getRowId: raw("(row) => row.id"),
     size: c.size !== "default" ? c.size : undefined,
-    variant: c.variant !== "default" ? c.variant : undefined,
+    variant: (() => {
+      const v = variantProp(c);
+      return Array.isArray(v) ? raw(JSON.stringify(v).replace(/,/g, ", ")) : v !== "default" ? v : undefined;
+    })(),
     tokens: tokenLiteral ? raw(tokenLiteral) : undefined,
     status,
     align: c.align !== "left" ? c.align : undefined,
@@ -184,8 +207,8 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     searchPlaceholder: c.searchable ? "Search customers…" : undefined,
     filters: c.filters ? raw("filters") : undefined,
     selectable: c.selectable ? undefined : false,
-    defaultSelectedIds: c.state === "selected" ? raw(`["ACC-1043", "ACC-1046"]`) : undefined,
-    isRowDisabled: c.state === "disabled" ? raw(`(row) => row.status === "Churned" || row.status === "Paused"`) : undefined,
+    defaultSelectedIds: has(c.state, "selected") ? raw(`["ACC-1043", "ACC-1046"]`) : undefined,
+    isRowDisabled: has(c.state, "disabled") ? raw(`(row) => row.status === "Churned" || row.status === "Paused"`) : undefined,
     bulkActions: c.selectable ? raw("bulkActions") : undefined,
     rowActions: c.rowActions ? raw("rowActions") : undefined,
     renderExpanded: c.expandable ? raw("(row) => <AccountDetails row={row} />") : undefined,
@@ -194,7 +217,7 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     pageSize: c.pagination && c.pageSize !== 10 ? c.pageSize : undefined,
     stickyHeader: c.stickyHeader ? undefined : false,
     maxHeight: c.scrollHeight > 0 ? c.scrollHeight : undefined,
-    onRetry: c.state === "error" ? raw("() => window.location.reload()") : undefined,
+    onRetry: has(c.state, "error") ? raw("() => window.location.reload()") : undefined,
   };
 }
 
@@ -203,10 +226,10 @@ function usageFile(c: TableConfig, importPath: string): string {
     (a) =>
       `  { id: ${JSON.stringify(a.id)}, name: ${JSON.stringify(a.name)}, email: ${JSON.stringify(a.email)}, plan: ${JSON.stringify(a.plan)}, status: ${JSON.stringify(a.status)}, mrr: ${a.mrr}, seats: ${a.seats}, region: ${JSON.stringify(a.region)}, lastActive: ${JSON.stringify(a.lastActive)} },`,
   ).join("\n");
-  const stateNote =
-    c.state === "hover" || c.state === "focus"
-      ? `\n// ${c.state === "hover" ? "Row hover" : "Focus"} is an interaction state handled by CSS (:hover / :focus-visible); no prop is needed.\n`
-      : "";
+  const cssStates = [has(c.state, "hover") && "Row hover", has(c.state, "focus") && "Focus"].filter(Boolean);
+  const stateNote = cssStates.length
+    ? `\n// ${cssStates.join(" and ")} ${cssStates.length > 1 ? "are interaction states" : "is an interaction state"} handled by CSS (:hover / :focus-visible); no prop is needed.\n`
+    : "";
   return `"use client";
 
 import { Archive, Download, Eye, Pencil, Trash2 } from "lucide-react";
@@ -340,8 +363,8 @@ function htmlFile(c: TableConfig): string {
   const th = (label: string, key: string, align: string = a) =>
     `          <th class="fdt-th" data-align="${align}" aria-sort="none"><button type="button" class="fdt-sort" data-key="${key}">${label}</button></th>`;
   const rows = SAMPLE.map((r) => {
-    const disabled = c.state === "disabled" && (r.status === "Churned" || r.status === "Paused");
-    const selected = c.state === "selected" && (r.id === "ACC-1043" || r.id === "ACC-1046");
+    const disabled = has(c.state, "disabled") && (r.status === "Churned" || r.status === "Paused");
+    const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
     return `        <tr class="fdt-row"${selected ? " data-selected" : ""}${disabled ? " data-disabled" : ""} tabindex="-1">
 ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select ${escapeHtml(r.name)}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}></td>\n` : ""}          <td class="fdt-td" data-align="${a}" data-value="${escapeHtml(r.name)}"><strong style="font-weight:500">${escapeHtml(r.name)}</strong><br><span style="color:#8a8f99;font-size:.9em">${escapeHtml(r.email)}</span></td>
           <td class="fdt-td" data-align="${a}" data-value="${r.plan}">${r.plan}</td>
@@ -353,11 +376,11 @@ ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbo
   }).join("\n");
 
   const body =
-    c.state === "loading"
+    has(c.state, "loading")
       ? `        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:60%"></span></td></tr>\n        <tr class="fdt-row fdt-row--skeleton"><td class="fdt-td" colspan="7"><span class="fdt-skeleton" style="width:45%"></span></td></tr>`
-      : c.state === "empty"
+      : has(c.state, "empty")
         ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner"><div class="fdt-message-title">No records yet</div><div class="fdt-message-text">When records are created they will appear here.</div></div></td></tr>`
-        : c.state === "error"
+        : has(c.state, "error")
           ? `        <tr><td class="fdt-td fdt-message" colspan="7"><div class="fdt-message-inner" role="alert"><div class="fdt-message-title">Couldn’t load data</div><div class="fdt-message-text">Something went wrong while fetching records.</div><button type="button" class="fdt-btn">Try again</button></div></td></tr>`
           : rows;
 
@@ -466,7 +489,7 @@ function tailwindFile(c: TableConfig): string {
   const tdCls = `h-[${t.rowHeight}px] ${px} py-[${t.cellPaddingY}px] whitespace-nowrap`;
   const rows = SAMPLE.slice(0, 4)
     .map((r) => {
-      const selected = c.state === "selected" && (r.id === "ACC-1043" || r.id === "ACC-1046");
+      const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
       const bg = selected ? `bg-[${t.selectedBackground}]` : `bg-[${t.rowBackground}]${stripe}`;
       return `          <tr className="${bg} hover:bg-[${t.hoverBackground}] transition-colors${rowDiv}${colDiv}">
             <td className="${tdCls} ${align}">${r.name}</td>
@@ -504,7 +527,7 @@ ${rows}
 
 function typedConfigFile(c: TableConfig): string {
   const overrides = objectLiteral(tableTokenOverrides(c) as Record<string, unknown>, "    ");
-  return `import type { DataTableProps, DataTableTokens } from "@/components/fluidesigns/data-table/types";
+  return `import type { DataTableProps, DataTableTokens, DataTableVariant } from "@/components/fluidesigns/data-table/types";
 
 /**
  * Shared table configuration generated from the Fluidesigns playground.
@@ -514,7 +537,7 @@ export const tokens: Partial<DataTableTokens> = ${overrides ?? "{}"};
 
 export const tableConfig = {
   size: ${JSON.stringify(c.size)},
-  variant: ${JSON.stringify(c.variant)},
+  variant: ${JSON.stringify(variantProp(c)).replace(/,/g, ", ")} as DataTableVariant | DataTableVariant[],
   align: ${JSON.stringify(c.align)},
   tokens,
   searchable: ${c.searchable},
@@ -629,18 +652,23 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
   axes: {
     variants: {
       key: "variant",
-      label: "Variants",
+      label: "Variant",
+      mode: "multi",
+      emptyLabel: "Default",
+      hint: "Variants stack. Bordered can't be combined with Borderless or Minimal.",
+      conflicts: DATA_TABLE_VARIANT_CONFLICTS,
       options: [
-        { value: "default", label: "Default", description: "Outer border and row dividers" },
-        { value: "bordered", label: "Bordered", description: "Full grid" },
-        { value: "borderless", label: "Borderless", description: "No lines; relies on spacing" },
-        { value: "striped", label: "Striped", description: "Alternating rows" },
+        { value: "bordered", label: "Bordered", description: "Full grid with column dividers" },
+        { value: "borderless", label: "Borderless", description: "No outer frame or row lines" },
+        { value: "striped", label: "Striped", description: "Alternating row backgrounds" },
         { value: "minimal", label: "Minimal", description: "Open layout, uppercase header" },
       ],
     },
     sizes: {
       key: "size",
-      label: "Sizes",
+      label: "Size",
+      mode: "single",
+      hint: "One density at a time.",
       options: [
         { value: "dense", label: "Dense", description: "32px rows" },
         { value: "compact", label: "Compact", description: "36px rows" },
@@ -650,60 +678,43 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     },
     states: {
       key: "state",
-      label: "States",
+      label: "State",
+      mode: "multi",
+      emptyLabel: "Default",
+      groups: [
+        { id: "interaction", label: "Interaction", mode: "multi", hint: "Combine freely" },
+        { id: "system", label: "System", mode: "single", exclusive: true, hint: "Replaces the rows, so one at a time" },
+      ],
       options: [
-        { value: "default", label: "Default" },
-        { value: "hover", label: "Row hover" },
-        { value: "selected", label: "Selected rows" },
-        { value: "focus", label: "Focus" },
-        { value: "disabled", label: "Disabled rows" },
-        { value: "loading", label: "Loading" },
-        { value: "empty", label: "Empty" },
-        { value: "error", label: "Error" },
+        { value: "hover", label: "Row hover", group: "interaction" },
+        { value: "selected", label: "Selected rows", group: "interaction" },
+        { value: "focus", label: "Focus", group: "interaction" },
+        { value: "disabled", label: "Disabled rows", group: "interaction" },
+        { value: "loading", label: "Loading", group: "system" },
+        { value: "empty", label: "Empty", group: "system" },
+        { value: "error", label: "Error", group: "system" },
       ],
     },
   },
-  onChange: (key, value) => {
+  onChange: (key, value, next) => {
     if (key === "size") return DATA_TABLE_SIZES[value as DataTableSize] as Partial<TableConfig>;
-    if (key === "variant") return DATA_TABLE_VARIANTS[value as DataTableVariant] as Partial<TableConfig>;
+    if (key === "variant") {
+      // Reset every variant-owned token, then apply the new stack.
+      const resolved = resolveDataTableTokens(next.size, variantList({ variant: String(value) }));
+      const owned = new Set(Object.values(DATA_TABLE_VARIANTS).flatMap((t) => Object.keys(t))) as Set<keyof DataTableTokens>;
+      const patch: Record<string, unknown> = {};
+      for (const k of owned) patch[k] = resolved[k];
+      return patch as Partial<TableConfig>;
+    }
     return {};
   },
   controls: [
     {
       title: "Configuration",
       controls: [
-        {
-          type: "select",
-          key: "variant",
-          label: "Variant",
-          options: ["default", "bordered", "borderless", "striped", "minimal"].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })),
-        },
-        {
-          type: "segmented",
-          key: "size",
-          label: "Size",
-          options: [
-            { value: "dense", label: "Dense" },
-            { value: "compact", label: "Compact" },
-            { value: "default", label: "Default" },
-            { value: "comfortable", label: "Comfy" },
-          ],
-        },
-        {
-          type: "select",
-          key: "state",
-          label: "State",
-          options: [
-            { value: "default", label: "Default" },
-            { value: "hover", label: "Row hover" },
-            { value: "selected", label: "Selected rows" },
-            { value: "focus", label: "Focus" },
-            { value: "disabled", label: "Disabled rows" },
-            { value: "loading", label: "Loading" },
-            { value: "empty", label: "Empty" },
-            { value: "error", label: "Error" },
-          ],
-        },
+        { type: "axis", axis: "variants", key: "variant", label: "Variant", hint: "Multi-select: variants stack" },
+        { type: "axis", axis: "sizes", key: "size", label: "Size" },
+        { type: "axis", axis: "states", key: "state", label: "State", hint: "Multi-select: interaction states combine" },
       ],
     },
     {
@@ -782,7 +793,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "columns", type: "DataTableColumn<T>[]", description: "Column definitions: id, header, accessor, optional cell renderer, width, align, sortable, hideable." },
     { name: "getRowId", type: "(row: T) => string", description: "Stable id per row. Used for selection and expansion." },
     { name: "size", type: `"dense" | "compact" | "default" | "comfortable"`, default: `"default"`, description: "Density preset. Sets row height, header height, padding and type size." },
-    { name: "variant", type: `"default" | "bordered" | "borderless" | "striped" | "minimal"`, default: `"default"`, description: "Visual treatment. Combines freely with size and status." },
+    { name: "variant", type: `DataTableVariant | DataTableVariant[]`, default: `"default"`, description: "\"default\" | \"bordered\" | \"borderless\" | \"striped\" | \"minimal\". Pass an array to stack variants, e.g. [\"borderless\", \"striped\"]. Combines freely with size and status." },
     { name: "status", type: `"ready" | "loading" | "empty" | "error"`, default: `"ready"`, description: "System state. Loading shows skeleton rows; error shows a retry message." },
     { name: "tokens", type: "Partial<DataTableTokens>", description: "Override any visual token (heights, padding, colours, borders, radius, type) on top of size + variant." },
     { name: "align", type: `"left" | "center" | "right"`, default: `"left"`, description: "Default text alignment for columns that do not set their own." },

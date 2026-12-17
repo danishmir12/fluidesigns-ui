@@ -80,28 +80,75 @@ await page.click('button[aria-label="Next page"]'); await sleep(100);
 const range2 = await page.$eval(".fdt-range", (e) => e.textContent);
 ok(`pagination ${range1} -> ${range2}`, range2.startsWith("9–16"));
 
-// size chip changes row height
+// Axis dropdowns (variant / size / state) in the playground toolbar.
+// pick() selects an option if it is not already selected; resetAxis() clears a multi-select axis.
+async function openAxis(axis) {
+  await page.click(`button[data-axis="${axis}"]`);
+  await page.waitForSelector('[role="menuitemcheckbox"]');
+  await sleep(80);
+}
+async function closeAxis() {
+  if (await page.$('[role="menu"]')) { await page.keyboard.press("Escape"); await sleep(120); }
+}
+async function setOption(axis, label, want) {
+  await openAxis(axis);
+  for (const item of await page.$$('[role="menuitemcheckbox"]')) {
+    const [text, checked] = await item.evaluate((e) => [e.querySelector("span.flex-1 > span")?.textContent, e.getAttribute("aria-checked") === "true"]);
+    if (text === label) { if (checked !== want) await item.click(); break; }
+  }
+  await sleep(120);
+  await closeAxis();
+}
+const pick = (axis, label) => setOption(axis, label, true);
+async function resetAxis(axis) {
+  await openAxis(axis);
+  for (const item of await page.$$('[role="menuitem"]')) if ((await item.evaluate((e) => e.textContent)).startsWith("Reset to")) { await item.click(); break; }
+  await sleep(120);
+  await closeAxis();
+}
+const axisText = (axis) => page.$eval(`button[data-axis="${axis}"]`, (e) => e.getAttribute("aria-label"));
+
+// size changes row height
 const h = () => page.$eval(".fdt tbody tr.fdt-row td", (e) => e.getBoundingClientRect().height);
 const h0 = await h();
-const chip = async (label, last = false) => { const bs = await page.$$('button[aria-pressed]'); const m = []; for (const b of bs) if ((await b.evaluate((e) => e.textContent)) === label) m.push(b); await (last ? m[m.length-1] : m[0]).click(); };
-await chip("Dense"); await sleep(150);
+await pick("size", "Dense");
 const h1 = await h();
-await chip("Comfortable"); await sleep(150);
+await pick("size", "Comfortable");
 const h2 = await h();
 ok(`size: default ${h0} dense ${h1} comfortable ${h2}`, h1 < h0 && h2 > h0);
-await chip("Bordered"); await sleep(150);
+await pick("variant", "Bordered");
 ok("variant bordered adds column dividers", await page.$eval(".fdt", (e) => e.classList.contains("fdt--cols")));
-const code = await page.$eval(".fd-code", (e) => e.textContent);
+let code = await page.$eval(".fd-code", (e) => e.textContent);
 ok("code reflects size+variant", code.includes('size="comfortable"') && code.includes('variant="bordered"'));
-for (const s of ["Loading", "Empty", "Error"]) {
-  await chip(s); await sleep(150);
-}
+
+// stacked variants
+await pick("variant", "Striped");
+const stack = await page.$eval(".fdt", (e) => [e.classList.contains("fdt--cols"), e.classList.contains("fdt--striped")]);
+ok(`variants stack: Bordered + Striped -> cols=${stack[0]} striped=${stack[1]}`, stack[0] && stack[1]);
+await pick("variant", "Borderless");
+const after = await axisText("variant");
+ok(`conflict: picking Borderless removes Bordered -> "${after}"`, after === "Variant: Borderless + Striped");
+ok("borderless+striped has no outer border", await page.$eval(".fdt", (e) => !e.classList.contains("fdt--outer") && e.classList.contains("fdt--striped")));
+code = await page.$eval(".fd-code", (e) => e.textContent);
+ok("code exports stacked variants as array", code.includes('variant={["borderless", "striped"]}'));
+await resetAxis("variant");
+ok("reset variant -> Default", (await axisText("variant")) === "Variant: Default");
+
+// combined interaction states
+await pick("state", "Row hover");
+await pick("state", "Selected rows");
+await pick("state", "Disabled rows");
+const combo = await page.$$eval(".fdt tbody tr.fdt-row", (rows) => [rows.some((r) => r.hasAttribute("data-hover")), rows.filter((r) => r.hasAttribute("data-selected")).length, rows.some((r) => r.hasAttribute("data-disabled"))]);
+ok(`states combine: hover=${combo[0]} selected=${combo[1]} disabled=${combo[2]}`, combo[0] && combo[1] === 2 && combo[2]);
+// system states are exclusive
+await pick("state", "Error");
+ok(`system state replaces interaction states -> "${await axisText("state")}"`, (await axisText("state")) === "State: Error");
 ok("error state shows alert", !!(await page.$('.fdt [role="alert"]')));
-await chip("Loading"); await sleep(100);
-ok("loading state shows skeleton", !!(await page.$(".fdt-skeleton")));
-await chip("Empty"); await sleep(100);
+await pick("state", "Loading");
+ok("loading replaces error (one system state at a time)", (await axisText("state")) === "State: Loading" && !!(await page.$(".fdt-skeleton")));
+await pick("state", "Empty");
 ok("empty state message", (await page.$eval(".fdt-message-title", (e) => e.textContent)) === "No records yet");
-await chip("Default", true); await sleep(100);
+await resetAxis("state");
 
 // slider control: set row height via number input
 const rowInput = await page.$$('aside input[type="number"]');
@@ -147,13 +194,12 @@ for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textCont
 await sleep(150);
 
 // variants & sizes
-const modalChip = async (label, last = false) => { const m = []; for (const b of await page.$$('button[aria-pressed]')) if ((await b.evaluate((e) => e.textContent)) === label) m.push(b); await (last ? m[m.length-1] : m[0]).click(); };
 for (const v of ["Default", "Confirmation", "Alert", "Form", "Destructive", "Information", "Success"]) {
-  await modalChip(v); await sleep(120);
+  await pick("variant", v);
   const t = await page.$eval(".fdm-title", (e) => e.textContent).catch(() => null);
   ok(`variant ${v} -> "${t}"`, !!t);
 }
-await modalChip("Destructive"); await sleep(120);
+await pick("variant", "Destructive");
 const delDisabled = await page.$eval('.fdm-btn[data-variant="destructive"]', (b) => b.disabled);
 await page.type("#confirm-delete", "DELETE"); await sleep(100);
 const delEnabled = await page.$eval('.fdm-btn[data-variant="destructive"]', (b) => !b.disabled);
@@ -161,19 +207,22 @@ ok("destructive requires typed confirmation", delDisabled && delEnabled);
 await page.screenshot({ path: SHOTS + "/modal-destructive.png" });
 const widths = {};
 for (const label of ["Small", "Medium", "Large", "Extra large"]) {
-  await modalChip(label); await sleep(150);
+  await pick("size", label);
   widths[label] = Math.round(await page.$eval(".fdm", (e) => e.getBoundingClientRect().width));
 }
 ok(`sizes widths ${JSON.stringify(widths)}`, widths.Small === 400 && widths.Medium === 520 && widths.Large === 680);
-await modalChip("Full screen"); await sleep(150);
+await pick("size", "Full screen");
 await page.screenshot({ path: SHOTS + "/modal-full.png" });
-await modalChip("Medium"); await sleep(100); await modalChip("Loading", true); await sleep(150);
+await pick("size", "Medium");
+await pick("state", "Loading");
 ok("loading state spinner + busy", !!(await page.$('.fdm-btn[aria-busy="true"] .fdm-spin')));
-await modalChip("Error", true); await sleep(120);
-ok("error banner", !!(await page.$('.fdm-banner[data-tone="danger"]')));
-await modalChip("Success", true); await sleep(120);
+await pick("state", "Error");
+ok("error replaces loading", !!(await page.$('.fdm-banner[data-tone="danger"]')) && !(await page.$(".fdm-spin")));
+await pick("state", "Disabled");
+ok("disabled combines with error", !!(await page.$('.fdm-banner[data-tone="danger"]')) && (await page.$eval('.fdm-footer .fdm-btn:last-child', (b) => b.disabled)));
+await pick("state", "Success");
 ok("success banner", !!(await page.$('.fdm-banner[data-tone="success"]')));
-await modalChip("Default", true); await sleep(120);
+await resetAxis("state");
 
 // live modal: focus trap & escape
 for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textContent)).includes("Open live modal")) { await b.click(); break; }

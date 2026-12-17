@@ -63,17 +63,23 @@ function emit(def, name, cfg) {
   // library files for @/components/fluidesigns/... imports
   for (const f of tabs.find((t) => t.id === "react").files) if (f.filename.includes("/")) write(`components/fluidesigns/${f.filename}`, f.code);
 }
-const tableStates = T.axes.states.options.map((o) => o.value);
-const variants = T.axes.variants.options.map((o) => o.value);
+// Table: single and stacked variants x sizes x single and combined states.
+const tableVariants = ["", "bordered", "borderless", "striped", "minimal", "borderless,striped", "bordered,striped", "minimal,striped"];
+const tableStates = ["", ...T.axes.states.options.map((o) => o.value), "hover,selected", "selected,focus,disabled"];
 const sizes = T.axes.sizes.options.map((o) => o.value);
 let i = 0;
-for (const s of tableStates) for (const v of [variants[i % variants.length]]) {
-  const cfg = { ...T.defaults, state: s, variant: v, size: sizes[i % sizes.length], ...(T.onChange?.("variant", v) ?? {}) };
+for (const s of tableStates) {
+  const v = tableVariants[i % tableVariants.length];
+  let cfg = { ...T.defaults, size: sizes[i % sizes.length], state: s, variant: v };
+  cfg = { ...cfg, ...(T.onChange?.("size", cfg.size, cfg) ?? {}) };
+  cfg = { ...cfg, ...(T.onChange?.("variant", v, cfg) ?? {}) };
   if (i % 2) Object.assign(cfg, { searchable: false, filters: false, expandable: false, rowActions: false, pagination: false, hoverBackground: "#eef1fd", scrollHeight: 320, align: "center", showHeader: false });
   emit(T, `table-${i++}`, cfg);
 }
+// Modal: every variant x single and combined states.
+const modalStates = ["", ...M.axes.states.options.map((o) => o.value), "hover,focus", "disabled,error", "focus,success"];
 i = 0;
-for (const v of M.axes.variants.options.map((o) => o.value)) for (const s of M.axes.states.options.map((o) => o.value)) {
+for (const v of M.axes.variants.options.map((o) => o.value)) for (const s of modalStates) {
   const cfg = { ...M.defaults, variant: v, state: s, size: M.axes.sizes.options[i % 5].value };
   if (i % 3 === 0) Object.assign(cfg, { radius: 4, width: 600, showSecondary: false, longContent: true, primaryVariant: "destructive", closeOnBackdrop: false, align: "center", footerAlign: "stretch" });
   emit(M, `modal-${i++}`, cfg);
