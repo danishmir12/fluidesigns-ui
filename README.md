@@ -49,7 +49,7 @@ src/
     playground/                Generic playground, control panel, code viewer
     previews/                  Demo player for the /previews page (scripted interactions)
     foundations/               Foundation pages
-    shell/                     Sidebar (collapsible, Ctrl/⌘ + \\) and layout
+    shell/                     Sidebar (collapsible, Ctrl/⌘ + \) and layout
   lib/
     tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
     codegen.ts                 Helpers for code generation
