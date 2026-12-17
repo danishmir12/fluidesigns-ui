@@ -303,11 +303,17 @@ await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/modal-768.png" });
 ok("no horizontal page overflow at 768px", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
 
-for (const p of ["/", "/foundations/colours", "/foundations/typography", "/foundations/icons", "/components/buttons"]) {
+for (const p of ["/previews", "/components/buttons"]) {
   await page.setViewport({ width: 1440, height: 1000 });
   await page.goto(`${BASE}${p}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: `${SHOTS}/page${p.replace(/\//g, "_")}.png` });
 }
+// Sidebar lists Previews and components only; "/" opens Previews.
+await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+ok(`/ redirects to /previews (${new URL(page.url()).pathname})`, new URL(page.url()).pathname === "/previews");
+const navText = await page.$eval("aside nav", (n) => n.textContent);
+ok("sidebar has no Overview or Foundations entries", !/Overview|Foundations|Colours|Typography/.test(navText) && navText.includes("Previews") && navText.includes("Data Tables"));
+
 // Collapsible sidebar: collapses to a rail, survives a reload, expands again.
 await page.setViewport({ width: 1440, height: 1000 });
 await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });

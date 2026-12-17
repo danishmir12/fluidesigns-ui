@@ -32,7 +32,7 @@ npm run dev        # http://localhost:3000
 
 ```
 src/
-  app/                         Routes: /, /previews, /components/[slug], /foundations/[slug]
+  app/                         Routes: / (redirects to /previews), /previews, /components/[slug], /foundations/[slug] (not in the sidebar)
   library/                     The component library itself
     data-table/
       data-table.tsx           Component (exported verbatim)

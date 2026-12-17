@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { House, LayoutGrid, Menu, Palette, PanelLeftClose, PanelLeftOpen, Play, Search, X } from "lucide-react";
+import { LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, X } from "lucide-react";
 import { NAVIGATION } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
@@ -36,7 +36,7 @@ function LogoMark() {
 
 export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-md outline-offset-4">
+    <Link href="/previews" className="flex items-center gap-2.5 rounded-md outline-offset-4">
       <LogoMark />
       <span className="text-[14px] font-semibold tracking-[-0.01em]">
         Fluidesigns <span className="font-normal text-subtle">UI</span>
@@ -82,27 +82,17 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       </div>
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-6" aria-label="Library">
         <Link
-          href="/"
-          onClick={onNavigate}
-          className={cn(
-            "mt-2 flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
-            pathname === "/" ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
-          )}
-        >
-          Overview
-        </Link>
-        <Link
           href="/previews"
           onClick={onNavigate}
           aria-current={pathname === "/previews" ? "page" : undefined}
           className={cn(
-            "mt-px flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
+            "mt-2 flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
             pathname === "/previews" ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
           )}
         >
           Previews
         </Link>
-        {NAVIGATION.map((section) => {
+        {NAVIGATION.filter((section) => section.base === "/components").map((section) => {
           const items = section.items.filter((i) => !query || i.title.toLowerCase().includes(query));
           if (!items.length) return null;
           return (
@@ -146,14 +136,12 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
-    { href: "/", label: "Overview", icon: House, active: pathname === "/" },
     { href: "/previews", label: "Previews", icon: Play, active: pathname === "/previews" },
-    { href: "/foundations/colours", label: "Foundations", icon: Palette, active: pathname.startsWith("/foundations") },
     { href: "/components/data-tables", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") },
   ];
   return (
     <div className="flex h-full flex-col items-center">
-      <Link href="/" aria-label="Fluidesigns UI home" className="grid h-14 w-full flex-none place-items-center">
+      <Link href="/previews" aria-label="Fluidesigns UI home" className="grid h-14 w-full flex-none place-items-center">
         <LogoMark />
       </Link>
       <button
