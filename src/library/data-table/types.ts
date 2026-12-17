@@ -146,6 +146,8 @@ export interface DataTableProps<T> {
   rowButton?: DataTableRowButton<T>;
   /** Show a muted "#" column with the row's position. */
   showRowNumbers?: boolean;
+  /** Pin the actions column to the right edge while the table scrolls sideways. Default true. */
+  stickyActions?: boolean;
   renderExpanded?: (row: T) => ReactNode;
   columnVisibility?: boolean;
   defaultSort?: SortState;

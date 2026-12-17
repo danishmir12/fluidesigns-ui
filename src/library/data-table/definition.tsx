@@ -56,6 +56,7 @@ export type TableConfig = {
   expandable: boolean;
   rowActions: boolean;
   rowButton: boolean;
+  stickyActions: boolean;
   showRowNumbers: boolean;
   columnVisibility: boolean;
   pagination: boolean;
@@ -78,6 +79,7 @@ export const TABLE_DEFAULTS: TableConfig = {
   expandable: true,
   rowActions: true,
   rowButton: true,
+  stickyActions: true,
   showRowNumbers: false,
   columnVisibility: true,
   pagination: true,
@@ -94,10 +96,10 @@ const FONT_OPTIONS = [
   { label: "Monospace", value: "ui-monospace, SFMono-Regular, Menlo, monospace" },
 ];
 
-const NEUTRAL_SWATCHES = ["#ffffff", "#fafafa", "#f7f7f7", "#f5f5f5", "#efefef", "transparent"];
-const TINT_SWATCHES = ["#f7f7f7", "#f5f5f5", "#f3f6ff", "#e9eefc", "#effaf3", "#fff7eb"];
-const LINE_SWATCHES = ["#e8e8e8", "#f0f0f0", "#e5e5e5", "#d4d4d4", "#171717"];
-const INK_SWATCHES = ["#171717", "#404040", "#737373", "#a3a3a3"];
+const NEUTRAL_SWATCHES = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f1", "#e9e9eb", "transparent"];
+const TINT_SWATCHES = ["#fafafa", "#f5f5f5", "#f5f7fe", "#eaeffd", "#ecfdf3", "#fffaeb"];
+const LINE_SWATCHES = ["#e9e9eb", "#f0f0f1", "#e4e4e7", "#d5d7da", "#181d27"];
+const INK_SWATCHES = ["#181d27", "#414651", "#535862", "#717680"];
 const ACCENT_SWATCHES = ["#2a4bd7", "#171717", "#18794e", "#7c3aed", "#c42b2b"];
 
 const has = hasValue;
@@ -165,6 +167,7 @@ function TablePreview({ config: c }: { config: TableConfig }) {
         rowActions={c.rowActions ? rowActions : undefined}
         rowButton={c.rowButton ? rowButton : undefined}
         showRowNumbers={c.showRowNumbers}
+        stickyActions={c.stickyActions}
         renderExpanded={c.expandable ? (r) => <AccountDetails row={r} /> : undefined}
         columnVisibility={c.columnVisibility}
         pagination={c.pagination}
@@ -222,6 +225,7 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     rowActions: c.rowActions ? raw("rowActions") : undefined,
     rowButton: c.rowButton ? raw("rowButton") : undefined,
     showRowNumbers: c.showRowNumbers ? true : undefined,
+    stickyActions: (c.rowButton || c.rowActions) && !c.stickyActions ? false : undefined,
     renderExpanded: c.expandable ? raw("(row) => <AccountDetails row={row} />") : undefined,
     columnVisibility: c.columnVisibility ? undefined : false,
     pagination: c.pagination ? undefined : false,
@@ -369,6 +373,7 @@ function htmlFile(c: TableConfig): string {
     t.uppercaseHeader && "fdt--upper",
     t.roundedHeader && "fdt--pill-header",
     c.stickyHeader && "fdt--sticky",
+    c.stickyActions && "fdt--sticky-actions",
   ]
     .filter(Boolean)
     .join(" ");
@@ -387,7 +392,7 @@ ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbo
           <td class="fdt-td" data-align="right" data-value="${r.mrr}">${formatCurrency(r.mrr)}</td>
           <td class="fdt-td" data-align="right" data-value="${r.seats}">${r.seats}</td>
           <td class="fdt-td" data-align="${a}" data-value="${r.lastActive}">${formatDate(r.lastActive)}</td>
-${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><button type="button" class="fdt-btn fdt-row-btn"${disabled ? " disabled" : ""}>View</button></td>\n` : ""}        </tr>`;
+${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><div class="fdt-actions"><button type="button" class="fdt-btn fdt-row-btn"${disabled ? " disabled" : ""}>View</button></div></td>\n` : ""}        </tr>`;
   }).join("\n");
 
   const body =
@@ -426,7 +431,7 @@ ${th("Status", "status")}
 ${th("MRR", "mrr", "right")}
 ${th("Seats", "seats", "right")}
 ${th("Last active", "lastActive")}
-${c.rowButton ? `          <th class="fdt-th fdt-th--icon"><span class="fdt-sr">Actions</span></th>\n` : ""}          </tr>
+${c.rowButton ? `          <th class="fdt-th fdt-th--actions" scope="col">Actions</th>\n` : ""}          </tr>
         </thead>
         <tbody>
 ${body}
@@ -458,6 +463,17 @@ ${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer
           }).forEach(function (r) { tbody.appendChild(r); });
         });
       });
+
+      // Edge shadow on the pinned actions column while content is scrolled under it.
+      var scroller = root.querySelector(".fdt-scroll");
+      function edges() {
+        var max = scroller.scrollWidth - scroller.clientWidth;
+        scroller.toggleAttribute("data-overflow-start", scroller.scrollLeft > 1);
+        scroller.toggleAttribute("data-overflow-end", scroller.scrollLeft < max - 1);
+      }
+      scroller.addEventListener("scroll", edges, { passive: true });
+      window.addEventListener("resize", edges);
+      edges();
 
       var search = root.querySelector(".fdt-search input");
       if (search) search.addEventListener("input", function () {
@@ -520,7 +536,7 @@ ${c.showRowNumbers ? `            <td className="${numCls}">${i + 1}</td>\n` : "
             <td className="${tdCls} ${align}">${r.plan}</td>
             <td className="${tdCls} ${align}"><span className="${badgeCls} ${badge[r.status]}">${r.status}</span></td>
             <td className="${tdCls} text-right tabular-nums">${formatCurrency(r.mrr)}</td>
-${c.rowButton ? `            <td className="${tdCls} text-right"><button type="button" className="h-[28px] rounded-[7px] border border-[#e5e5e5] bg-white px-[10px] text-[12.5px] font-medium hover:bg-[#fafafa]">View</button></td>\n` : ""}          </tr>`;
+${c.rowButton ? `            <td className="${tdCls} text-right${c.stickyActions ? ` sticky right-0 bg-[${t.rowBackground}] shadow-[inset_1px_0_0_${t.borderColor}]` : ""}"><button type="button" className="h-[28px] rounded-[7px] border border-[#e5e5e5] bg-white px-[10px] text-[12.5px] font-medium hover:bg-[#fafafa]">View</button></td>\n` : ""}          </tr>`;
     })
     .join("\n");
   return `// Static Tailwind CSS markup for the current configuration.
@@ -536,7 +552,7 @@ ${c.showRowNumbers ? `              <th scope="col" className="${thCls.replace(p
               <th scope="col" className="${thCls}">Plan</th>
               <th scope="col" className="${thCls}">Status</th>
               <th scope="col" className="${thCls.replace(align, "text-right")}">MRR</th>
-${c.rowButton ? `              <th scope="col" className="${thCls}"><span className="sr-only">Actions</span></th>\n` : ""}            </tr>
+${c.rowButton ? `              <th scope="col" className="${thCls.replace(align, "text-right")}${c.stickyActions ? ` right-0 shadow-[inset_1px_0_0_${t.borderColor}]${c.stickyHeader ? "" : " sticky"}` : ""}">Actions</th>\n` : ""}            </tr>
           </thead>
           <tbody>
 ${rows}
@@ -567,6 +583,7 @@ export const tableConfig = {
   searchable: ${c.searchable},
   selectable: ${c.selectable},
   showRowNumbers: ${c.showRowNumbers},
+  stickyActions: ${c.stickyActions},
   columnVisibility: ${c.columnVisibility},
   pagination: ${c.pagination},
   pageSize: ${c.pageSize},
@@ -799,6 +816,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { type: "toggle", key: "expandable", label: "Expandable rows" },
         { type: "toggle", key: "rowButton", label: "Inline row button" },
         { type: "toggle", key: "rowActions", label: "Row action menu" },
+        { type: "toggle", key: "stickyActions", label: "Pin actions column", hint: "Stays on the right while the table scrolls sideways", when: (c) => c.rowButton || c.rowActions },
         { type: "toggle", key: "showRowNumbers", label: "Row numbers" },
         { type: "toggle", key: "pagination", label: "Pagination" },
         { type: "segmented", key: "pageSize", label: "Rows per page", options: [{ value: "5", label: "5" }, { value: "8", label: "8" }, { value: "10", label: "10" }, { value: "20", label: "20" }], when: (c) => c.pagination },
@@ -835,6 +853,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "rowActions", type: "(row: T) => DataTableRowAction<T>[]", description: "Items for the per-row overflow menu." },
     { name: "rowButton", type: "DataTableRowButton<T>", description: "One inline bordered button per row (e.g. View), shown before the overflow menu." },
     { name: "showRowNumbers", type: "boolean", default: "false", description: "Adds a muted # column with the row's position across pages." },
+    { name: "stickyActions", type: "boolean", default: "true", description: "Pins the actions column to the right edge, with an edge shadow while content scrolls under it." },
     { name: "renderExpanded", type: "(row: T) => ReactNode", description: "Enables expandable rows with this detail content." },
     { name: "columnVisibility", type: "boolean", default: "true", description: "Shows the Columns menu for hiding columns." },
     { name: "pagination / pageSize / pageSizeOptions", type: "boolean / number / number[]", default: "true / 10 / [5,10,20,50]", description: "Client-side pagination." },

@@ -49,17 +49,17 @@ export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
   fontSize: 13.5,
   headerFontSize: 12.5,
   fontWeight: 400,
-  headerFontWeight: 450,
+  headerFontWeight: 500,
   radius: 12,
-  borderColor: "#e8e8e8",
-  dividerColor: "#f0f0f0",
+  borderColor: "#e9e9eb",
+  dividerColor: "#f0f0f1",
   headerBackground: "#fafafa",
-  headerColor: "#737373",
+  headerColor: "#535862",
   rowBackground: "#ffffff",
   stripeBackground: "#fafafa",
-  hoverBackground: "#f7f7f7",
-  selectedBackground: "#f3f6ff",
-  textColor: "#171717",
+  hoverBackground: "#fafafa",
+  selectedBackground: "#f5f7fe",
+  textColor: "#181d27",
   accentColor: "#2a4bd7",
   fontFamily: "inherit",
   showOuterBorder: true,
@@ -86,7 +86,7 @@ export const DATA_TABLE_VARIANTS: Record<DataTableVariant, Partial<DataTableToke
   bordered: { showOuterBorder: true, showColumnDividers: true, radius: 8 },
   borderless: { showOuterBorder: false, showRowDividers: false },
   striped: { striped: true, showRowDividers: false, headerBackground: "#ffffff" },
-  minimal: { showOuterBorder: false, headerBackground: "#f7f7f7", roundedHeader: true, radius: 0 },
+  minimal: { showOuterBorder: false, headerBackground: "#f5f5f5", roundedHeader: true, radius: 0 },
 };
 
 /** Variants that cannot be combined (the later choice replaces the earlier one). */
@@ -248,6 +248,7 @@ export function DataTable<T>({
   rowActions,
   rowButton,
   showRowNumbers = false,
+  stickyActions = true,
   renderExpanded,
   columnVisibility = true,
   defaultSort,
@@ -410,6 +411,28 @@ export function DataTable<T>({
     }
   };
 
+  // Mark the scroll container when content is hidden to the left or right, so
+  // sticky columns can show an edge shadow only while something is under them.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      el.toggleAttribute("data-overflow-start", el.scrollLeft > 1);
+      el.toggleAttribute("data-overflow-end", el.scrollLeft < max - 1);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
   const hasActions = Boolean(rowActions || rowButton);
   const colCount =
     visibleColumns.length +
@@ -429,6 +452,7 @@ export function DataTable<T>({
     tokens.uppercaseHeader && "fdt--upper",
     tokens.roundedHeader && "fdt--pill-header",
     stickyHeader && "fdt--sticky",
+    stickyActions && "fdt--sticky-actions",
     className,
   ]
     .filter(Boolean)
@@ -549,15 +573,16 @@ export function DataTable<T>({
       )}
 
       <div
+        ref={scrollRef}
         className="fdt-scroll"
         style={maxHeight !== undefined ? { maxHeight: typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight } : undefined}
         tabIndex={-1}
       >
         <table className="fdt-table" aria-busy={status === "loading" || undefined}>
           <colgroup>
-            {renderExpanded && <col style={{ width: 36 }} />}
-            {selectable && <col style={{ width: 40 }} />}
-            {showRowNumbers && <col style={{ width: 44 }} />}
+            {renderExpanded && <col />}
+            {selectable && <col />}
+            {showRowNumbers && <col />}
             {visibleColumns.map((c) => (
               <col
                 key={c.id}
@@ -567,7 +592,7 @@ export function DataTable<T>({
                 }}
               />
             ))}
-            {hasActions && <col style={{ width: rowButton ? (rowActions ? 116 : 84) : 52 }} />}
+            {hasActions && <col />}
           </colgroup>
           <thead>
             <tr>
@@ -619,8 +644,8 @@ export function DataTable<T>({
                 );
               })}
               {hasActions && (
-                <th className="fdt-th fdt-th--icon">
-                  <span className="fdt-sr">Actions</span>
+                <th className="fdt-th fdt-th--actions" scope="col">
+                  {rowButton ? "Actions" : <span className="fdt-sr">Actions</span>}
                 </th>
               )}
             </tr>

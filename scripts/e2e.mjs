@@ -62,7 +62,7 @@ const filterBtn = (await page.$$(".fdt-tools .fdt-btn"))[0];
 await filterBtn.click(); await sleep(250);
 const radios = await page.$$('[role="menuitemradio"]');
 await radios[3].click(); await sleep(200); // "Past due"
-const statuses = await page.$$eval(".fdt tbody tr.fdt-row .fdt-badge", (b) => [...new Set(b.map((x) => x.textContent))]);
+const statuses = await page.$$eval(".fdt tbody tr.fdt-row .fdt-badge:not(:has(svg))", (b) => [...new Set(b.map((x) => x.textContent))]);
 ok(`filter Status=Past due -> ${statuses}`, statuses.length === 1 && statuses[0] === "Past due");
 
 // keyboard roving
@@ -97,6 +97,40 @@ const nums = await page.$$eval(".fdt-td--num", (tds) => tds.map((t) => t.textCon
 ok(`row numbers continue across pages: ${nums[0]}…${nums.at(-1)}`, nums[0] === "9" && nums.at(-1) === "16");
 await page.$$eval('aside button[role="switch"]', (bs) => bs.find((x) => x.getAttribute("aria-label") === "Row numbers").click());
 await page.click('button[aria-label="Page 1"]'); await sleep(100);
+
+// alignment: header and body cells of each column share the same left/right content edge
+const misaligned = await page.evaluate(() => {
+  const ths = [...document.querySelectorAll(".fdt thead th")];
+  const tds = [...document.querySelector(".fdt tbody tr.fdt-row").children];
+  const out = [];
+  ths.forEach((th, i) => {
+    const a = getComputedStyle(th), b = getComputedStyle(tds[i]);
+    const thBox = th.getBoundingClientRect(), tdBox = tds[i].getBoundingClientRect();
+    const l1 = thBox.left + parseFloat(a.paddingLeft), l2 = tdBox.left + parseFloat(b.paddingLeft);
+    const r1 = thBox.right - parseFloat(a.paddingRight), r2 = tdBox.right - parseFloat(b.paddingRight);
+    if (Math.abs(l1 - l2) > 0.5 || Math.abs(r1 - r2) > 0.5) out.push(th.textContent.trim() || `col ${i}`);
+  });
+  const hc = document.querySelector(".fdt thead .fdt-checkbox").getBoundingClientRect();
+  const bc = document.querySelector(".fdt tbody .fdt-checkbox").getBoundingClientRect();
+  if (Math.abs(hc.left - bc.left) > 0.5) out.push("checkbox");
+  return out;
+});
+ok(`header and body columns line up${misaligned.length ? ": " + misaligned.join(", ") : ""}`, misaligned.length === 0);
+
+// sticky actions column: pinned to the right edge with an edge shadow until scrolled to the end
+const stick = await page.evaluate(async () => {
+  const sc = document.querySelector(".fdt-scroll");
+  const cell = () => document.querySelector(".fdt tbody tr.fdt-row .fdt-td--actions").getBoundingClientRect().right;
+  const edge = sc.getBoundingClientRect().right;
+  const before = [Math.round(edge - cell()), sc.hasAttribute("data-overflow-end")];
+  sc.scrollLeft = 180; await new Promise((r) => setTimeout(r, 100));
+  const mid = Math.round(edge - cell());
+  sc.scrollLeft = 99999; await new Promise((r) => setTimeout(r, 100));
+  const end = sc.hasAttribute("data-overflow-end");
+  sc.scrollLeft = 0;
+  return { before, mid, end, scrolls: sc.scrollWidth > sc.clientWidth };
+});
+ok(`actions column stays pinned while scrolling (${JSON.stringify(stick)})`, stick.scrolls && stick.before[0] <= 1 && stick.mid <= 1 && stick.before[1] && !stick.end);
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 // pick() selects an option if it is not already selected; resetAxis() clears a multi-select axis.

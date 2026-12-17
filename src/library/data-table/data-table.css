@@ -10,22 +10,22 @@
   --fdt-font-size: 13.5px;
   --fdt-header-font-size: 12.5px;
   --fdt-font-weight: 400;
-  --fdt-header-font-weight: 450;
+  --fdt-header-font-weight: 500;
   --fdt-radius: 12px;
-  --fdt-border: #e8e8e8;
-  --fdt-divider: #f0f0f0;
+  --fdt-border: #e9e9eb;
+  --fdt-divider: #f0f0f1;
   --fdt-header-bg: #fafafa;
-  --fdt-header-fg: #737373;
+  --fdt-header-fg: #535862;
   --fdt-row-bg: #ffffff;
   --fdt-stripe-bg: #fafafa;
-  --fdt-hover-bg: #f7f7f7;
-  --fdt-selected-bg: #f3f6ff;
-  --fdt-fg: #171717;
-  --fdt-muted: #737373;
-  --fdt-subtle: #a3a3a3;
+  --fdt-hover-bg: #fafafa;
+  --fdt-selected-bg: #f5f7fe;
+  --fdt-fg: #181d27;
+  --fdt-muted: #717680;
+  --fdt-subtle: #a4a7ae;
   --fdt-accent: #2a4bd7;
-  --fdt-danger: #c42b2b;
-  --fdt-control-border: #e5e5e5;
+  --fdt-danger: #b42318;
+  --fdt-control-border: #e4e4e7;
   --fdt-control-hover: #f5f5f5;
   --fdt-font-family: inherit;
 
@@ -74,23 +74,39 @@
 .fdt--pill-header .fdt-toolbar {
   border-bottom: 0;
 }
+/* Title and description share one line, like a section label; the
+   description truncates before the tools wrap. */
 .fdt-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1 1 220px;
   min-width: 0;
 }
 .fdt-title {
-  font-size: 14.5px;
-  font-weight: 550;
+  flex: none;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: -0.005em;
+  white-space: nowrap;
 }
 .fdt-description {
-  margin-top: 2px;
+  min-width: 0;
+  overflow: hidden;
   color: var(--fdt-muted);
   font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fdt-title + .fdt-description::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--fdt-subtle);
 }
 .fdt-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
   flex-wrap: wrap;
 }
@@ -99,8 +115,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  width: 240px;
+  height: 32px;
+  width: 220px;
   padding: 0 8px 0 10px;
   border: 1px solid var(--fdt-control-border);
   border-radius: 8px;
@@ -147,8 +163,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 11px;
+  height: 32px;
+  padding: 0 10px;
   border: 1px solid var(--fdt-control-border);
   border-radius: 8px;
   background: #fff;
@@ -243,10 +259,6 @@
 }
 
 /* Inline row action (e.g. "View"), sits before the overflow menu. */
-.fdt-td--actions {
-  padding: 0 calc(var(--fdt-px) - 6px) 0 8px;
-  text-align: right;
-}
 .fdt-actions {
   display: inline-flex;
   align-items: center;
@@ -407,24 +419,6 @@
 .fdt-td[data-align="right"] {
   text-align: right;
 }
-.fdt-th--icon,
-.fdt-td--icon {
-  padding: 0 4px 0 var(--fdt-px);
-  text-align: center;
-}
-.fdt-td--icon:last-child,
-.fdt-th--icon:last-child {
-  padding: 0 calc(var(--fdt-px) - 6px) 0 4px;
-}
-.fdt-th--num,
-.fdt-td--num {
-  padding-right: 0;
-  color: var(--fdt-subtle);
-  text-align: left;
-}
-.fdt-td--num {
-  font-size: 0.92em;
-}
 
 .fdt-sort {
   display: inline-flex;
@@ -449,7 +443,12 @@
   color: var(--fdt-fg);
 }
 .fdt-sort-idle {
-  opacity: 0.4;
+  opacity: 0.35;
+  transition: opacity 120ms;
+}
+.fdt-sort:hover .fdt-sort-idle,
+.fdt-sort:focus-visible .fdt-sort-idle {
+  opacity: 0.8;
 }
 .fdt-th[data-align="right"] .fdt-sort {
   flex-direction: row-reverse;
@@ -480,6 +479,72 @@
 .fdt--cols .fdt-expanded-row .fdt-td {
   border-right: 0;
 }
+/* ------------------------------- Column types ------------------------------- */
+/* Declared after .fdt-td so header and body cells of a column get exactly the
+   same padding, which keeps checkboxes and labels on one vertical line. */
+
+/* Widths live on the cells: in an auto-layout table that scrolls sideways,
+   <col> widths are only hints and collapse to the content. */
+.fdt-th.fdt-th--icon,
+.fdt-td.fdt-td--icon {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+  text-align: center;
+  line-height: 0;
+}
+.fdt-th.fdt-th--icon:first-child,
+.fdt-td.fdt-td--icon:first-child {
+  width: calc(var(--fdt-px) + 28px);
+  min-width: calc(var(--fdt-px) + 28px);
+  padding-left: calc(var(--fdt-px) - 12px);
+}
+/* The first content column sits closer to the checkbox than to a data column. */
+.fdt-th.fdt-th--icon + .fdt-th:not(.fdt-th--icon),
+.fdt-td.fdt-td--icon + .fdt-td:not(.fdt-td--icon) {
+  padding-left: 8px;
+}
+.fdt-th.fdt-th--num,
+.fdt-td.fdt-td--num {
+  width: 44px;
+  min-width: 44px;
+  color: var(--fdt-subtle);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.fdt-td.fdt-td--num {
+  font-size: 0.92em;
+}
+.fdt-th.fdt-th--num + .fdt-th,
+.fdt-td.fdt-td--num + .fdt-td {
+  padding-left: 4px;
+}
+
+/* Actions: shrinks to its content and is pinned to the right edge. */
+.fdt-th.fdt-th--actions,
+.fdt-td.fdt-td--actions {
+  width: 1%;
+  padding-left: 12px;
+  padding-right: calc(var(--fdt-px) - 4px);
+  text-align: right;
+  white-space: nowrap;
+}
+.fdt--sticky-actions .fdt-th--actions,
+.fdt--sticky-actions .fdt-td--actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+}
+.fdt--sticky-actions .fdt-th--actions {
+  z-index: 3;
+}
+.fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-th--actions,
+.fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-td--actions {
+  box-shadow:
+    inset 1px 0 0 var(--fdt-border),
+    -12px 0 12px -12px rgb(16 24 40 / 0.16);
+}
+
 .fdt--striped .fdt-row:nth-child(even) .fdt-td {
   background: var(--fdt-stripe-bg);
 }
@@ -604,12 +669,12 @@
 /* Soft tinted label with a hairline border in the same hue. */
 
 .fdt-badge {
-  --tone: #525252;
-  --tone-bg: #f5f5f5;
-  --tone-border: #e5e5e5;
+  --tone: #414651;
+  --tone-bg: #fafafa;
+  --tone-border: #e9eaeb;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 22px;
   padding: 0 7px;
   border: 1px solid var(--tone-border);
@@ -620,8 +685,11 @@
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 .fdt-badge > svg {
+  flex: none;
   width: 12px;
   height: 12px;
   margin-left: -1px;
@@ -633,24 +701,24 @@
   background: currentColor;
 }
 .fdt-badge[data-tone="success"] {
-  --tone: #18794e;
-  --tone-bg: #effaf3;
-  --tone-border: #c7ebd5;
+  --tone: #067647;
+  --tone-bg: #ecfdf3;
+  --tone-border: #abefc6;
 }
 .fdt-badge[data-tone="warning"] {
-  --tone: #a05a00;
-  --tone-bg: #fff7eb;
-  --tone-border: #f6dcb0;
+  --tone: #b54708;
+  --tone-bg: #fffaeb;
+  --tone-border: #fedf89;
 }
 .fdt-badge[data-tone="danger"] {
-  --tone: #c42b2b;
-  --tone-bg: #fef2f2;
-  --tone-border: #f6cdcd;
+  --tone: #b42318;
+  --tone-bg: #fef3f2;
+  --tone-border: #fecdca;
 }
 .fdt-badge[data-tone="info"] {
   --tone: #2a4bd7;
   --tone-bg: #f2f5fe;
-  --tone-border: #d3dbf8;
+  --tone-border: #ccd6fb;
 }
 
 /* ---------------------------- Loading / messages ---------------------------- */
@@ -924,4 +992,14 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Keep the focus ring on a pinned actions cell. */
+.fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-row:focus-visible .fdt-td--actions,
+.fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-row[data-focus] .fdt-td--actions {
+  box-shadow:
+    inset -2px 0 0 var(--fdt-accent),
+    inset 0 1px 0 var(--fdt-accent),
+    inset 0 -1px 0 var(--fdt-accent),
+    -12px 0 12px -12px rgb(16 24 40 / 0.16);
 }

@@ -65,23 +65,23 @@ const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", 
 export const formatCurrency = (n: number) => currency.format(n);
 export const formatDate = (iso: string) => date.format(new Date(`${iso}T00:00:00Z`));
 
-/* Muted tile colours, picked deterministically from the name so a row always
-   keeps the same tile. Tinted backgrounds with a darker ink of the same hue. */
-const TILE_COLOURS: [string, string][] = [
-  ["#eef2ff", "#3949ab"],
-  ["#ecfdf3", "#1b7a4b"],
-  ["#fff4e5", "#a65b00"],
-  ["#fdf0f5", "#a8326a"],
-  ["#eaf6fb", "#1f6f8b"],
-  ["#f4f0ff", "#5b3fb5"],
-  ["#f5f5f4", "#57534e"],
-];
+/* Solid "logo" tiles, picked deterministically from the name so a customer
+   always keeps the same colour. Deep, slightly muted hues that hold white text. */
+const TILE_COLOURS = ["#2a4bd7", "#0e7c6b", "#b4530c", "#9f1f5c", "#5b3fb5", "#1f2937", "#0369a1", "#4d7c0f"];
 
-function tileColour(name: string): [string, string] {
+function tileColour(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
   return TILE_COLOURS[h % TILE_COLOURS.length];
 }
+
+const OWNER_TINTS: Record<string, string> = {
+  "Priya Raman": "#e8edfd",
+  "Marcus Lee": "#e6f4f1",
+  "Aiko Tan": "#fdf0e6",
+  "Daniel Okafor": "#f3ecfd",
+  "Lena Fischer": "#fbe9f1",
+};
 
 /** Month-over-month MRR change in percent, derived from the id so it is stable. */
 export function mrrChange(row: Account): number | null {
@@ -116,15 +116,16 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
           style={{
             display: "grid",
             placeItems: "center",
-            width: 28,
-            height: 28,
+            width: 24,
+            height: 24,
             flex: "none",
-            borderRadius: 7,
-            background: tileColour(r.name)[0],
-            color: tileColour(r.name)[1],
-            fontSize: 11,
+            borderRadius: 6,
+            background: tileColour(r.name),
+            color: "#fff",
+            fontSize: 10,
             fontWeight: 600,
             letterSpacing: "0.02em",
+            boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.08)",
           }}
         >
           {initials(r.name)}
@@ -152,7 +153,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     sortable: true,
     align: "right",
     width: 110,
-    cell: (r) => (r.mrr ? formatCurrency(r.mrr) : <span style={{ color: "#c4c4c4" }}>—</span>),
+    cell: (r) => (r.mrr ? formatCurrency(r.mrr) : <span style={{ color: "#a4a7ae" }}>—</span>),
   },
   {
     id: "change",
@@ -164,28 +165,47 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     searchable: false,
     cell: (r) => {
       const v = mrrChange(r);
-      if (v === null) return <span style={{ color: "#c4c4c4" }}>—</span>;
+      if (v === null) return <span style={{ color: "#a4a7ae" }}>—</span>;
       const up = v >= 0;
       return (
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 2,
-            color: up ? "#18794e" : "#c42b2b",
-            fontSize: "0.95em",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {up ? <ArrowUpRight size={13} aria-hidden /> : <ArrowDownRight size={13} aria-hidden />}
+        <StatusBadge tone={up ? "success" : "warning"} icon={up ? <ArrowUpRight aria-hidden /> : <ArrowDownRight aria-hidden />}>
+          {up ? "+" : "−"}
           {Math.abs(v).toFixed(1)}%
-        </span>
+        </StatusBadge>
       );
     },
   },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
   { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },
-  { id: "owner", header: "Account owner", accessor: (r) => r.owner, sortable: true, width: 150 },
+  {
+    id: "owner",
+    header: "Account owner",
+    accessor: (r) => r.owner,
+    sortable: true,
+    width: 170,
+    cell: (r) => (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span
+          aria-hidden
+          style={{
+            display: "grid",
+            placeItems: "center",
+            width: 20,
+            height: 20,
+            flex: "none",
+            borderRadius: 999,
+            background: OWNER_TINTS[r.owner] ?? "#f0f0f1",
+            color: "#414651",
+            fontSize: 9,
+            fontWeight: 600,
+          }}
+        >
+          {initials(r.owner)}
+        </span>
+        {r.owner}
+      </span>
+    ),
+  },
   {
     id: "lastActive",
     header: "Last active",
@@ -228,7 +248,7 @@ export function accountRowActions(onAction: (label: string, row: Account) => voi
 }
 
 export function accountRowButton(onAction: (label: string, row: Account) => void): DataTableRowButton<Account> {
-  return { label: "View", onSelect: (r) => onAction("View", r) };
+  return { label: "View", icon: <Eye size={13} aria-hidden />, onSelect: (r) => onAction("View", r) };
 }
 
 export function accountBulkActions(onAction: (label: string, ids: string[]) => void): DataTableBulkAction[] {
@@ -242,7 +262,7 @@ export function accountBulkActions(onAction: (label: string, ids: string[]) => v
 export function AccountDetails({ row }: { row: Account }) {
   const item = (label: string, value: string) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ color: "#a3a3a3", fontSize: 12 }}>{label}</span>
+      <span style={{ color: "#717680", fontSize: 12 }}>{label}</span>
       <span style={{ fontSize: 13 }}>{value}</span>
     </div>
   );
