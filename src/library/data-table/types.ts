@@ -127,6 +127,8 @@ export interface DataTableProps<T> {
   /** Default alignment for columns that do not set one. */
   align?: DataTableAlign;
 
+  /** Drag the right edge of a header to resize its column (double-click resets). */
+  resizableColumns?: boolean;
   title?: string;
   /** Small count pill next to the title, e.g. the number of records. */
   count?: number | string;

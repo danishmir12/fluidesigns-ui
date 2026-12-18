@@ -59,6 +59,7 @@ export type TableConfig = {
   rowActions: boolean;
   rowButton: boolean;
   stickyActions: boolean;
+  resizableColumns: boolean;
   showRowNumbers: boolean;
   columnVisibility: boolean;
   pagination: boolean;
@@ -91,6 +92,7 @@ export const TABLE_DEFAULTS: TableConfig = {
   rowActions: true,
   rowButton: true,
   stickyActions: true,
+  resizableColumns: true,
   showRowNumbers: false,
   columnVisibility: true,
   pagination: true,
@@ -179,6 +181,7 @@ function TablePreview({ config: c, infoSlot }: { config: TableConfig; infoSlot?:
         rowButton={c.rowButton ? rowButton : undefined}
         showRowNumbers={c.showRowNumbers}
         stickyActions={c.stickyActions}
+        resizableColumns={c.resizableColumns}
         renderExpanded={c.expandable ? (r) => <AccountDetails row={r} /> : undefined}
         columnVisibility={c.columnVisibility}
         pagination={c.pagination}
@@ -246,6 +249,7 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     rowButton: c.rowButton ? raw("rowButton") : undefined,
     showRowNumbers: c.showRowNumbers ? true : undefined,
     stickyActions: (c.rowButton || c.rowActions) && !c.stickyActions ? false : undefined,
+    resizableColumns: c.resizableColumns ? true : undefined,
     renderExpanded: c.expandable ? raw("(row) => <AccountDetails row={row} />") : undefined,
     columnVisibility: c.columnVisibility ? undefined : false,
     pagination: c.pagination ? undefined : false,
@@ -447,6 +451,7 @@ ${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><div class="fdt-ac
 ${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers<span class="fdt-count">${SAMPLE.length}</span></div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
 ${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}      </div>
     </div>
+      <div class="fdt-scroll-wrap">
       <div class="fdt-scroll"${c.scrollHeight > 0 ? ` style="max-height:${c.scrollHeight}px"` : ""}>
       <table class="fdt-table">
         <thead>
@@ -464,6 +469,7 @@ ${body}
         </tbody>
       </table>
       </div>
+${c.rowButton && c.stickyActions ? `      <div class="fdt-pin-shadow" aria-hidden="true"></div>\n` : ""}      </div>
 ${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer-meta"><span class="fdt-range">1–${SAMPLE.length} of ${SAMPLE.length}</span><span data-count>0 selected</span></div>\n        <nav class="fdt-pager" aria-label="Pagination"><button type="button" class="fdt-page-btn fdt-page-btn--step" aria-label="Previous page" disabled>&lsaquo;</button><button type="button" class="fdt-page-btn" aria-current="page">1</button><button type="button" class="fdt-page-btn fdt-page-btn--step" aria-label="Next page" disabled>&rsaquo;</button></nav>\n      </div>\n` : ""}    </div>
   </div>
 
@@ -496,6 +502,8 @@ ${c.pagination ? `      <div class="fdt-footer">\n        <div class="fdt-footer
         var max = scroller.scrollWidth - scroller.clientWidth;
         scroller.toggleAttribute("data-overflow-start", scroller.scrollLeft > 1);
         scroller.toggleAttribute("data-overflow-end", scroller.scrollLeft < max - 1);
+        var pinned = scroller.querySelector(".fdt-th--actions");
+        scroller.parentNode.style.setProperty("--fdt-actions-w", pinned ? pinned.offsetWidth + "px" : "0px");
       }
       scroller.addEventListener("scroll", edges, { passive: true });
       window.addEventListener("resize", edges);
@@ -620,6 +628,7 @@ export const tableConfig = {
   selectable: ${c.selectable},
   showRowNumbers: ${c.showRowNumbers},
   stickyActions: ${c.stickyActions},
+  resizableColumns: ${c.resizableColumns},
   columnVisibility: ${c.columnVisibility},
   pagination: ${c.pagination},
   pageSize: ${c.pageSize},
@@ -852,6 +861,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { type: "toggle", key: "expandable", label: "Expandable rows" },
         { type: "toggle", key: "rowButton", label: "Inline row button" },
         { type: "toggle", key: "rowActions", label: "Row action menu" },
+        { type: "toggle", key: "resizableColumns", label: "Resizable columns", hint: "Drag a header edge; double-click resets (React)" },
         { type: "toggle", key: "stickyActions", label: "Pin actions column", hint: "Stays on the right while the table scrolls sideways", when: (c) => c.rowButton || c.rowActions },
         { type: "toggle", key: "showRowNumbers", label: "Row numbers" },
         { type: "toggle", key: "pagination", label: "Pagination" },
@@ -878,6 +888,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "getRowId", type: "(row: T) => string", description: "Stable id per row. Used for selection and expansion." },
     { name: "size", type: `"dense" | "compact" | "default" | "comfortable"`, default: `"default"`, description: "Density preset. Sets row height, header height, padding and type size." },
     { name: "variant", type: `DataTableVariant | DataTableVariant[]`, default: `"default"`, description: "\"default\" | \"bordered\" | \"borderless\" | \"striped\" | \"minimal\". Pass an array to stack variants, e.g. [\"borderless\", \"striped\"]. Combines freely with size and status." },
+    { name: "resizableColumns", type: "boolean", default: "false", description: "Drag the right edge of a header to resize its column; double-click resets. The handle is keyboard accessible (arrow keys, Shift for bigger steps, Enter resets). React only; the static HTML and Tailwind exports keep fixed widths." },
     { name: "title / count / description", type: "string / number | string / string", description: "Toolbar heading. `count` renders a small pill after the title, e.g. the number of records." },
     { name: "status", type: `"ready" | "loading" | "empty" | "error"`, default: `"ready"`, description: "System state. Loading shows skeleton rows; error shows a retry message." },
     { name: "tokens", type: "Partial<DataTableTokens>", description: "Override any visual token (heights, padding, colours, borders, radius, type) on top of size + variant." },

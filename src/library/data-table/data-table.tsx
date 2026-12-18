@@ -174,6 +174,80 @@ export function StatusBadge({
   );
 }
 
+const MIN_COLUMN_WIDTH = 64;
+
+function fixedWidth(w: number) {
+  return { width: w, minWidth: w, maxWidth: w };
+}
+
+/**
+ * Drag handle on a header's right edge. Drag to resize, double-click to reset,
+ * or focus it and use the arrow keys (Shift for bigger steps).
+ */
+function ColumnResizer({
+  label,
+  width,
+  onResize,
+  onReset,
+}: {
+  label: string;
+  width: number | undefined;
+  onResize: (width: number) => void;
+  onReset: () => void;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const lastDown = useRef(0);
+  const current = () => width ?? ref.current?.parentElement?.getBoundingClientRect().width ?? 120;
+  return (
+    <span
+      ref={ref}
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label} column`}
+      aria-valuenow={Math.round(width ?? 0) || undefined}
+      tabIndex={0}
+      className="fdt-resize"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // A second press within 350ms is a double-click: reset the width.
+        if (e.timeStamp - lastDown.current < 350) {
+          lastDown.current = 0;
+          onReset();
+          return;
+        }
+        lastDown.current = e.timeStamp;
+        const startX = e.clientX;
+        const start = current();
+        const target = e.currentTarget;
+        target.setPointerCapture(e.pointerId);
+        target.dataset.dragging = "";
+        const move = (ev: PointerEvent) => onResize(Math.max(MIN_COLUMN_WIDTH, Math.round(start + ev.clientX - startX)));
+        const up = () => {
+          delete target.dataset.dragging;
+          target.removeEventListener("pointermove", move);
+          target.removeEventListener("pointerup", up);
+          target.removeEventListener("pointercancel", up);
+        };
+        target.addEventListener("pointermove", move);
+        target.addEventListener("pointerup", up);
+        target.addEventListener("pointercancel", up);
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 48 : 16;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          onResize(Math.max(MIN_COLUMN_WIDTH, Math.round(current() + (e.key === "ArrowRight" ? step : -step))));
+        } else if (e.key === "Enter" || e.key === "Escape") {
+          if (e.key === "Enter") onReset();
+        }
+      }}
+    />
+  );
+}
+
 export type TagHue = "slate" | "blue" | "violet" | "teal" | "amber" | "rose";
 
 /** Pastel, borderless label for categories such as plans or tags. */
@@ -250,6 +324,7 @@ export function DataTable<T>({
   align = "left",
   title,
   count,
+  resizableColumns = false,
   description,
   searchable = true,
   searchPlaceholder = "Search…",
@@ -436,6 +511,9 @@ export function DataTable<T>({
       const max = el.scrollWidth - el.clientWidth;
       el.toggleAttribute("data-overflow-start", el.scrollLeft > 1);
       el.toggleAttribute("data-overflow-end", el.scrollLeft < max - 1);
+      // One shadow for the whole pinned actions panel sits on its left edge.
+      const pinned = el.querySelector<HTMLElement>(".fdt-th--actions");
+      el.parentElement?.style.setProperty("--fdt-actions-w", pinned ? `${pinned.offsetWidth}px` : "0px");
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
@@ -447,6 +525,8 @@ export function DataTable<T>({
       ro.disconnect();
     };
   }, []);
+
+  const [widths, setWidths] = useState<Record<string, number>>({});
 
   const hasActions = Boolean(rowActions || rowButton);
   const colCount =
@@ -592,6 +672,7 @@ export function DataTable<T>({
         </div>
       )}
 
+      <div className="fdt-scroll-wrap">
       <div
         ref={scrollRef}
         className="fdt-scroll"
@@ -645,7 +726,8 @@ export function DataTable<T>({
                     key={c.id}
                     className="fdt-th"
                     data-align={a}
-                    style={{ minWidth: c.minWidth }}
+                    data-resized={widths[c.id] !== undefined || undefined}
+                    style={widths[c.id] !== undefined ? fixedWidth(widths[c.id]) : { minWidth: c.minWidth }}
                     aria-sort={active ? (sort!.direction === "asc" ? "ascending" : "descending") : c.sortable ? "none" : undefined}
                   >
                     {c.sortable ? (
@@ -659,6 +741,20 @@ export function DataTable<T>({
                       </button>
                     ) : (
                       c.header
+                    )}
+                    {resizableColumns && (
+                      <ColumnResizer
+                        label={typeof c.header === "string" ? c.header : c.id}
+                        width={widths[c.id]}
+                        onResize={(w) => setWidths((prev) => ({ ...prev, [c.id]: w }))}
+                        onReset={() =>
+                          setWidths((prev) => {
+                            const next = { ...prev };
+                            delete next[c.id];
+                            return next;
+                          })
+                        }
+                      />
                     )}
                   </th>
                 );
@@ -785,7 +881,13 @@ export function DataTable<T>({
                         <td className="fdt-td fdt-td--num">{safePage * (pagination ? pageSize : 0) + index + 1}</td>
                       )}
                       {visibleColumns.map((c) => (
-                        <td key={c.id} className="fdt-td" data-align={c.align ?? align}>
+                        <td
+                          key={c.id}
+                          className="fdt-td"
+                          data-align={c.align ?? align}
+                          data-resized={widths[c.id] !== undefined || undefined}
+                          style={widths[c.id] !== undefined ? fixedWidth(widths[c.id]) : undefined}
+                        >
                           {c.cell ? c.cell(row) : (c.accessor(row) ?? "—")}
                         </td>
                       ))}
@@ -840,9 +942,15 @@ export function DataTable<T>({
                     </tr>
                     {renderExpanded && isExpanded && (
                       <tr className="fdt-expanded-row">
-                        <td colSpan={colCount} className="fdt-td">
+                        {/* Leading utility cells stay as real cells so the details start on the
+                            first data column's edge and the pinned actions panel stays unbroken. */}
+                        <td className="fdt-td fdt-td--icon" />
+                        {selectable && <td className="fdt-td fdt-td--icon" />}
+                        {showRowNumbers && <td className="fdt-td fdt-td--num" />}
+                        <td colSpan={visibleColumns.length} className="fdt-td fdt-td--expanded">
                           <div className="fdt-expanded">{renderExpanded(row)}</div>
                         </td>
+                        {hasActions && <td className="fdt-td fdt-td--actions" />}
                       </tr>
                     )}
                   </Fragment>
@@ -850,6 +958,8 @@ export function DataTable<T>({
               })}
           </tbody>
         </table>
+      </div>
+      {hasActions && stickyActions && <div className="fdt-pin-shadow" aria-hidden />}
       </div>
 
       {pagination && (

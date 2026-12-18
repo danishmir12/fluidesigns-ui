@@ -554,11 +554,74 @@
 .fdt--sticky-actions .fdt-th--actions {
   z-index: 3;
 }
+/* While content scrolls under the pinned panel it gets a hairline edge, and one
+   soft shadow runs the full height of the panel (not one per row). */
 .fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-th--actions,
 .fdt--sticky-actions .fdt-scroll[data-overflow-end] .fdt-td--actions {
-  box-shadow:
-    inset 1px 0 0 var(--fdt-border),
-    -12px 0 12px -12px rgb(16 24 40 / 0.16);
+  box-shadow: inset 1px 0 0 var(--fdt-border);
+}
+.fdt-scroll-wrap {
+  position: relative;
+  min-width: 0;
+}
+.fdt-pin-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: var(--fdt-actions-w, 0px);
+  z-index: 4;
+  width: 10px;
+  background: linear-gradient(to left, rgb(16 24 40 / 0.05), rgb(16 24 40 / 0));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.fdt-scroll[data-overflow-end] + .fdt-pin-shadow {
+  opacity: 1;
+}
+
+/* Resized columns keep their width; long content truncates. */
+.fdt-td[data-resized] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fdt-td[data-resized] > * {
+  max-width: 100%;
+}
+.fdt-th {
+  position: relative;
+}
+.fdt-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.fdt-resize::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 120ms;
+}
+.fdt-th:hover .fdt-resize::after {
+  background: var(--fdt-border);
+}
+.fdt-resize:hover::after,
+.fdt-resize:focus-visible::after,
+.fdt-resize[data-dragging]::after {
+  top: 0;
+  bottom: 0;
+  background: var(--fdt-accent);
 }
 
 .fdt--striped .fdt-row:nth-child(even) .fdt-td {
@@ -614,8 +677,15 @@
   white-space: normal;
   background: color-mix(in srgb, var(--fdt-header-bg) 60%, var(--fdt-row-bg));
 }
+/* The details cell keeps the column-type padding rules, so its left edge is the
+   first data column's text edge, exactly like the header label above it. */
+.fdt-expanded-row .fdt-td.fdt-td--expanded {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-right: var(--fdt-px);
+}
 .fdt-expanded {
-  padding: 14px var(--fdt-px) 16px calc(var(--fdt-px) + 36px);
+  padding: 14px 0 16px;
   animation: fdt-fade 160ms ease-out;
 }
 
@@ -1084,5 +1154,5 @@
     inset -2px 0 0 var(--fdt-accent),
     inset 0 1px 0 var(--fdt-accent),
     inset 0 -1px 0 var(--fdt-accent),
-    -12px 0 12px -12px rgb(16 24 40 / 0.16);
+    inset 1px 0 0 var(--fdt-border);
 }

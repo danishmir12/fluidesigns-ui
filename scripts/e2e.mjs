@@ -56,6 +56,15 @@ await page.click(".fdt-search button"); await sleep(100);
 // expand
 await page.click(".fdt tbody tr.fdt-row .fdt-expand"); await sleep(150);
 ok("expand row shows details", !!(await page.$(".fdt-expanded")));
+const expAlign = await page.evaluate(() => {
+  const first = document.querySelector(".fdt thead .fdt-th:not(.fdt-th--icon)");
+  const pad = (el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+  const det = document.querySelector(".fdt-expanded").getBoundingClientRect().left;
+  const actTh = document.querySelector(".fdt .fdt-th--actions").getBoundingClientRect();
+  const actExp = document.querySelector(".fdt .fdt-expanded-row .fdt-td--actions")?.getBoundingClientRect();
+  return { header: Math.round(pad(first)), details: Math.round(det), panel: !!actExp && Math.abs(actExp.left - actTh.left) < 0.5 && Math.abs(actExp.width - actTh.width) < 0.5 };
+});
+ok(`expanded details start on the first column's edge (${expAlign.header} vs ${expAlign.details}) and the actions panel stays unbroken`, expAlign.header === expAlign.details && expAlign.panel);
 
 // row menu
 const menuBtns = await page.$$('button[aria-label="Row actions"]');
@@ -138,6 +147,30 @@ const stick = await page.evaluate(async () => {
   return { before, mid, end, scrolls: sc.scrollWidth > sc.clientWidth };
 });
 ok(`actions column stays pinned while scrolling (${JSON.stringify(stick)})`, stick.scrolls && stick.before[0] <= 1 && stick.mid <= 1 && stick.before[1] && !stick.end);
+const shade = await page.evaluate(() => {
+  const sh = document.querySelector(".fdt .fdt-pin-shadow").getBoundingClientRect();
+  const th = document.querySelector(".fdt .fdt-th--actions").getBoundingClientRect();
+  const sc = document.querySelector(".fdt .fdt-scroll").getBoundingClientRect();
+  const cellShadows = [...document.querySelectorAll(".fdt .fdt-td--actions")].filter((c) => /px \d+px \d+px -/.test(getComputedStyle(c).boxShadow) || getComputedStyle(c).boxShadow.includes("-12px")).length;
+  return { edge: Math.abs(sh.right - th.left) < 1, full: Math.abs(sh.height - sc.height) < 1, cellShadows };
+});
+ok(`sticky actions panel has one full-height shadow, none per row (${JSON.stringify(shade)})`, shade.edge && shade.full && shade.cellShadows === 0);
+
+// resizable columns: drag a header edge, the body column follows; double-click resets
+const planTh = async () => page.evaluateHandle(() => [...document.querySelectorAll(".fdt thead th")].find((t) => t.textContent.includes("Plan")));
+const colW = () => page.evaluate(() => { const th = [...document.querySelectorAll(".fdt thead th")].find((t) => t.textContent.includes("Plan")); const i = [...th.parentNode.children].indexOf(th); const td = document.querySelector(".fdt tbody tr.fdt-row").children[i]; return [Math.round(th.getBoundingClientRect().width), Math.round(td.getBoundingClientRect().width)]; });
+const w0 = await colW();
+const hnd = await (await planTh()).$(".fdt-resize");
+const hb = await hnd.boundingBox();
+await page.mouse.move(hb.x + 3, hb.y + hb.height / 2); await page.mouse.down();
+await page.mouse.move(hb.x + 63, hb.y + hb.height / 2, { steps: 4 }); await page.mouse.up(); await sleep(150);
+const w1 = await colW();
+await hnd.focus(); await page.keyboard.press("ArrowLeft"); await sleep(100);
+const w2 = await colW();
+const hb2 = await hnd.boundingBox();
+await page.mouse.click(hb2.x + 3, hb2.y + hb2.height / 2, { clickCount: 2 }); await sleep(150);
+const w3 = await colW();
+ok(`columns resize by drag and keyboard, body follows header (${w0} -> ${w1} -> ${w2} -> reset ${w3})`, w1[0] - w0[0] >= 55 && w1[0] === w1[1] && w2[0] === w1[0] - 16 && w3[0] === w0[0]);
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 // pick() selects an option if it is not already selected; resetAxis() clears a multi-select axis.
