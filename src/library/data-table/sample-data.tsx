@@ -143,6 +143,9 @@ function Trend({ row }: { row: Account }) {
   );
 }
 
+/** Text that shortens with an ellipsis when its column is narrowed. */
+const TRUNCATE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -162,7 +165,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     hideable: false,
     minWidth: 240,
     cell: (r) => (
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         <span
           aria-hidden
           style={{
@@ -183,8 +186,10 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
           {initials(r.name)}
         </span>
         <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 }}>
-          <span style={{ fontWeight: 500 }}>{r.name}</span>
-          <span className="fdt-secondary">{r.email}</span>
+          <span style={{ fontWeight: 500, ...TRUNCATE }}>{r.name}</span>
+          <span className="fdt-secondary" style={TRUNCATE}>
+            {r.email}
+          </span>
         </span>
       </div>
     ),
@@ -237,7 +242,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     sortable: true,
     width: 170,
     cell: (r) => (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
         <span
           aria-hidden
           style={{
@@ -255,7 +260,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
         >
           {initials(r.owner)}
         </span>
-        {r.owner}
+        <span style={TRUNCATE}>{r.owner}</span>
       </span>
     ),
   },

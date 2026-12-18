@@ -179,9 +179,48 @@ const w1 = await colW();
 await hnd.focus(); await page.keyboard.press("ArrowLeft"); await sleep(100);
 const w2 = await colW();
 const hb2 = await hnd.boundingBox();
-await page.mouse.click(hb2.x + 3, hb2.y + hb2.height / 2, { clickCount: 2 }); await sleep(150);
+await page.mouse.click(hb2.x + 3, hb2.y + hb2.height / 2); await page.mouse.click(hb2.x + 3, hb2.y + hb2.height / 2); await sleep(150);
 const w3 = await colW();
 ok(`columns resize by drag and keyboard, body follows header (${w0} -> ${w1} -> ${w2} -> reset ${w3})`, w1[0] - w0[0] >= 55 && w1[0] === w1[1] && w2[0] === w1[0] - 16 && w3[0] === w0[0]);
+
+// Resize limits: squeezing any column stops before its content breaks; widening is capped.
+{
+  const n = await page.$$eval(".fdt thead th .fdt-resize", (e) => e.length);
+  const problems = [];
+  for (let i = 0; i < n; i++) {
+    const h = (await page.$$(".fdt thead th .fdt-resize"))[i];
+    const bb = await h.boundingBox();
+    await page.mouse.move(bb.x + 3, bb.y + 5); await page.mouse.down();
+    await page.mouse.move(bb.x - 900, bb.y + 5, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    problems.push(...await page.evaluate((i) => {
+      const th = document.querySelectorAll(".fdt thead th .fdt-resize")[i].parentElement;
+      const idx = [...th.parentNode.children].indexOf(th);
+      const name = th.textContent.trim();
+      const bad = [];
+      const lab = th.querySelector(".fdt-sort");
+      if (lab && lab.getBoundingClientRect().right > th.getBoundingClientRect().right + 1) bad.push(`${name}: header label overflows`);
+      for (const tr of document.querySelectorAll(".fdt tbody tr.fdt-row")) {
+        const td = tr.children[idx]; const tdr = td.getBoundingClientRect();
+        const lim = tdr.right - parseFloat(getComputedStyle(td).paddingRight) + 1;
+        td.querySelectorAll(".fdt-badge, .fdt-tag, .fdt-trend, .fdt-btn, svg, [aria-hidden='true']").forEach((el) => { if (el.getBoundingClientRect().right > lim) bad.push(`${name}: ${el.className?.baseVal ?? el.className} overflows`); });
+        const t = td.textContent.trim();
+        if (/^[\s\d$%.,+\-−–—▲▼]+$/.test(t) && td.scrollWidth > td.clientWidth + 1) bad.push(`${name}: number truncated`);
+        if (tdr.height > 70) bad.push(`${name}: row grew`);
+      }
+      return [...new Set(bad)];
+    }, i));
+  }
+  ok(`squeezed columns keep pills, tags, sparklines, buttons and numbers whole (${problems.length ? problems.join("; ") : "no breaks"})`, problems.length === 0);
+  const hnd2 = await (await planTh()).$(".fdt-resize");
+  const nat = await colW();
+  const b2 = await hnd2.boundingBox();
+  await page.mouse.move(b2.x + 3, b2.y + 5); await page.mouse.down();
+  await page.mouse.move(b2.x + 3000, b2.y + 5, { steps: 6 }); await page.mouse.up(); await sleep(120);
+  const wide = await colW();
+  ok(`widening a column is capped (${nat[0]} -> ${wide[0]})`, wide[0] < 420 && wide[0] === wide[1]);
+  // reset every column (double-press on each handle)
+  for (const h of await page.$$(".fdt thead th .fdt-resize")) { const bb = await h.boundingBox(); await page.mouse.click(bb.x + 3, bb.y + 5); await page.mouse.click(bb.x + 3, bb.y + 5); await sleep(60); }
+}
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 // pick() selects an option if it is not already selected; resetAxis() clears a multi-select axis.

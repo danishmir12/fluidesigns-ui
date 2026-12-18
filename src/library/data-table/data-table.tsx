@@ -176,6 +176,69 @@ export function StatusBadge({
 
 const MIN_COLUMN_WIDTH = 64;
 
+/**
+ * Elements that must never be squeezed or clipped when a column narrows:
+ * badges, tags, buttons, icons, avatars and other graphics. Text around them
+ * truncates with an ellipsis instead. Mark custom ones with `data-fdt-keep`.
+ */
+const KEEP_SELECTOR = ".fdt-badge, .fdt-tag, .fdt-trend, .fdt-btn, .fdt-icon-btn, svg, img, [aria-hidden='true'], [data-fdt-keep]";
+
+/**
+ * Width limits for a column, measured from what it currently shows:
+ * - min: the header label and sort icon, and every badge, tag, button or
+ *   graphic in the column stay whole (text truncates);
+ * - max: a little room past the widest content, so a column can't be dragged
+ *   out endlessly.
+ */
+const NUMERIC = /^[\s\d$€£¥₹%.,:+\-−–—▲▼]+$/;
+
+function columnLimits(th: HTMLElement, declaredMin = 0): { min: number; max: number } {
+  const row = th.parentElement as HTMLTableRowElement;
+  const index = Array.prototype.indexOf.call(row.children, th);
+  const table = th.closest("table");
+  const cells = table
+    ? Array.from(table.querySelectorAll<HTMLTableCellElement>("tbody tr.fdt-row")).map((tr) => tr.children[index] as HTMLElement | undefined)
+    : [];
+  const column = [th, ...cells.filter((c): c is HTMLElement => Boolean(c))];
+
+  // Natural width: what the column takes with no override.
+  const saved = column.map((el) => el.getAttribute("style"));
+  column.forEach((el) => {
+    el.style.removeProperty("width");
+    el.style.removeProperty("min-width");
+    el.style.removeProperty("max-width");
+  });
+  const natural = th.getBoundingClientRect().width;
+
+  const padding = (el: HTMLElement) => {
+    const cs = getComputedStyle(el);
+    return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  };
+  // Header: label + sort icon never truncate.
+  const label = th.querySelector<HTMLElement>(".fdt-sort") ?? th.firstElementChild;
+  let min = Math.max(MIN_COLUMN_WIDTH, (label ? label.getBoundingClientRect().width - 12 : 0) + padding(th));
+  // Cells: from the cell's left edge to the right edge of the last element that must stay whole.
+  for (const cell of cells) {
+    if (!cell) continue;
+    const left = cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft);
+    let right = 0;
+    cell.querySelectorAll<HTMLElement>(KEEP_SELECTOR).forEach((el) => {
+      right = Math.max(right, el.getBoundingClientRect().right - left);
+    });
+    if (right > 0) min = Math.max(min, right + padding(cell) + 2);
+    // Numbers never truncate: "$12,4…" reads as a different value.
+    const text = cell.textContent?.trim() ?? "";
+    if (text && NUMERIC.test(text)) {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      min = Math.max(min, range.getBoundingClientRect().width + padding(cell) + 2);
+    }
+  }
+  column.forEach((el, i) => (saved[i] === null ? el.removeAttribute("style") : el.setAttribute("style", saved[i]!)));
+  min = Math.ceil(Math.max(min, declaredMin));
+  return { min, max: Math.max(min, Math.round(Math.max(natural * 2, natural + 200))) };
+}
+
 function fixedWidth(w: number) {
   return { width: w, minWidth: w, maxWidth: w };
 }
@@ -187,17 +250,25 @@ function fixedWidth(w: number) {
 function ColumnResizer({
   label,
   width,
+  minWidth,
   onResize,
   onReset,
 }: {
   label: string;
   width: number | undefined;
+  /** The column's declared minimum width, if any. */
+  minWidth?: number;
   onResize: (width: number) => void;
   onReset: () => void;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const lastDown = useRef(0);
   const current = () => width ?? ref.current?.parentElement?.getBoundingClientRect().width ?? 120;
+  const clampFor = () => {
+    const th = ref.current?.parentElement;
+    const { min, max } = th ? columnLimits(th, minWidth) : { min: MIN_COLUMN_WIDTH, max: Infinity };
+    return (w: number) => Math.round(Math.min(max, Math.max(min, w)));
+  };
   return (
     <span
       ref={ref}
@@ -223,9 +294,15 @@ function ColumnResizer({
         const target = e.currentTarget;
         target.setPointerCapture(e.pointerId);
         target.dataset.dragging = "";
-        const move = (ev: PointerEvent) => onResize(Math.max(MIN_COLUMN_WIDTH, Math.round(start + ev.clientX - startX)));
+        // No text selection while dragging across headers.
+        const userSelect = document.body.style.userSelect;
+        document.body.style.userSelect = "none";
+        const clamp = clampFor();
+        const move = (ev: PointerEvent) => onResize(clamp(start + ev.clientX - startX));
         const up = () => {
           delete target.dataset.dragging;
+          document.body.style.userSelect = userSelect;
+          window.getSelection()?.removeAllRanges();
           target.removeEventListener("pointermove", move);
           target.removeEventListener("pointerup", up);
           target.removeEventListener("pointercancel", up);
@@ -239,7 +316,7 @@ function ColumnResizer({
         const step = e.shiftKey ? 48 : 16;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
-          onResize(Math.max(MIN_COLUMN_WIDTH, Math.round(current() + (e.key === "ArrowRight" ? step : -step))));
+          onResize(clampFor()(current() + (e.key === "ArrowRight" ? step : -step)));
         } else if (e.key === "Enter" || e.key === "Escape") {
           if (e.key === "Enter") onReset();
         }
@@ -746,6 +823,7 @@ export function DataTable<T>({
                       <ColumnResizer
                         label={typeof c.header === "string" ? c.header : c.id}
                         width={widths[c.id]}
+                        minWidth={typeof c.minWidth === "number" ? c.minWidth : undefined}
                         onResize={(w) => setWidths((prev) => ({ ...prev, [c.id]: w }))}
                         onReset={() =>
                           setWidths((prev) => {
