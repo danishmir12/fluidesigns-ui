@@ -223,7 +223,7 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     header: "30-day trend",
     accessor: (r) => mrrChange(r),
     sortable: true,
-    align: "right",
+    align: "left",
     width: 150,
     searchable: false,
     cell: (r) => <Trend row={r} />,

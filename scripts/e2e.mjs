@@ -156,6 +156,17 @@ const shade = await page.evaluate(() => {
 });
 ok(`sticky actions panel has one full-height shadow, none per row (${JSON.stringify(shade)})`, shade.edge && shade.full && shade.cellShadows === 0);
 
+// trend column: sparklines start on the header label's edge and sit on the row's centre line
+const trend = await page.evaluate(() => {
+  const th = [...document.querySelectorAll(".fdt thead th")].find((t) => t.textContent.includes("trend"));
+  if (!th) return null;
+  const r = document.createRange(); r.selectNodeContents(th.querySelector(".fdt-sort").firstChild);
+  const head = r.getBoundingClientRect().left;
+  const cells = [...document.querySelectorAll(".fdt tbody .fdt-trend")].map((t) => { const sv = t.querySelector("svg").getBoundingClientRect(); const td = t.closest("td").getBoundingClientRect(); return [Math.abs(sv.left - head), Math.abs(sv.top + sv.height / 2 - (td.top + td.height / 2))]; });
+  return { n: cells.length, worstX: Math.max(...cells.map((c) => c[0])), worstY: Math.max(...cells.map((c) => c[1])) };
+});
+ok(`trend sparklines line up with their header (${JSON.stringify(trend)})`, trend && trend.n > 0 && trend.worstX < 0.5 && trend.worstY < 1);
+
 // resizable columns: drag a header edge, the body column follows; double-click resets
 const planTh = async () => page.evaluateHandle(() => [...document.querySelectorAll(".fdt thead th")].find((t) => t.textContent.includes("Plan")));
 const colW = () => page.evaluate(() => { const th = [...document.querySelectorAll(".fdt thead th")].find((t) => t.textContent.includes("Plan")); const i = [...th.parentNode.children].indexOf(th); const td = document.querySelector(".fdt tbody tr.fdt-row").children[i]; return [Math.round(th.getBoundingClientRect().width), Math.round(td.getBoundingClientRect().width)]; });
