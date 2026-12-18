@@ -58,6 +58,7 @@ export const MODAL_BASE_TOKENS: ModalTokens = {
   headerDivider: false,
   footerDivider: true,
   footerBackground: "#fafaf9",
+  buttonRadius: 7,
 };
 
 const SHADOWS: Record<ModalShadow, string> = {
@@ -109,6 +110,7 @@ export function modalTokensToStyle(t: ModalTokens, size: ModalSize): CSSProperti
     "--fdm-accent": t.accentColor,
     "--fdm-font-family": t.fontFamily,
     "--fdm-footer-bg": t.footerBackground,
+    "--fdm-btn-radius": `${t.buttonRadius}px`,
   } as CSSProperties;
 }
 
@@ -169,7 +171,9 @@ export function Modal({
   status = "idle",
   tokens: tokenOverrides,
   title,
+  eyebrow,
   description,
+  media,
   icon,
   showIcon = true,
   align = "left",
@@ -206,6 +210,7 @@ export function Modal({
       aria-modal={contained ? undefined : true}
       data-header-divider={tokens.headerDivider || undefined}
       data-footer-divider={tokens.footerDivider || undefined}
+      data-media={media ? true : undefined}
       {...(description ? {} : { "aria-describedby": undefined })}
       onOpenAutoFocus={contained ? (e) => e.preventDefault() : undefined}
       onEscapeKeyDown={(e) => {
@@ -218,13 +223,19 @@ export function Modal({
         if (contained || !closeOnBackdrop) e.preventDefault();
       }}
     >
+      {media && (
+        <div className="fdm-media" aria-hidden>
+          {media}
+        </div>
+      )}
       <div className="fdm-header">
-        {showIcon && resolvedIcon && (
+        {showIcon && !media && resolvedIcon && (
           <span className="fdm-icon" aria-hidden>
             {resolvedIcon}
           </span>
         )}
         <div className="fdm-heading">
+          {eyebrow && <div className="fdm-eyebrow">{eyebrow}</div>}
           <Dialog.Title className="fdm-title">{title}</Dialog.Title>
           {description ? (
             <Dialog.Description className="fdm-description">{description}</Dialog.Description>

@@ -81,7 +81,7 @@ const modalStates = ["", ...M.axes.states.options.map((o) => o.value), "hover,fo
 i = 0;
 for (const v of M.axes.variants.options.map((o) => o.value)) for (const s of modalStates) {
   const cfg = { ...M.defaults, variant: v, state: s, size: M.axes.sizes.options[i % 5].value };
-  if (i % 3 === 0) Object.assign(cfg, { radius: 4, width: 600, showSecondary: false, longContent: true, primaryVariant: "destructive", closeOnBackdrop: false, align: "center", footerAlign: "stretch" });
+  if (i % 3 === 0) Object.assign(cfg, { radius: 4, width: 600, showSecondary: false, longContent: true, primaryVariant: "destructive", closeOnBackdrop: false, align: "center", footerAlign: "stretch", showEyebrow: false, showMedia: false, showHint: false, buttonRadius: 999 });
   emit(M, `modal-${i++}`, cfg);
 }
 console.log(`wrote ${n} files`);

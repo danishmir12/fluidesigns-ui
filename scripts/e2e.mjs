@@ -23,6 +23,13 @@ await page.screenshot({ path: SHOTS + "/table-1440.png" });
 
 const rowCount = () => page.$$eval(".fdt tbody tr.fdt-row", (r) => r.length);
 ok("table renders 8 rows (page size 8)", (await rowCount()) === 8);
+const persona = await page.evaluate(() => ({
+  count: document.querySelector("[data-preview-card] .fdt-title .fdt-count")?.textContent,
+  tags: document.querySelectorAll("[data-preview-card] .fdt-tag").length,
+  soft: document.querySelectorAll("[data-preview-card] .fdt-badge[data-soft] .fdt-badge-dot").length,
+  sparks: document.querySelectorAll("[data-preview-card] .fdt-trend polyline").length,
+}));
+ok(`table personality: count pill "${persona.count}", ${persona.tags} plan tags, ${persona.soft} soft status pills, ${persona.sparks} sparklines`, persona.count === "24" && persona.tags === 8 && persona.soft === 8 && persona.sparks >= 4);
 
 // sorting
 const mrrBtn = await page.$$(".fdt-th .fdt-sort");
@@ -250,6 +257,14 @@ for (const v of ["Default", "Confirmation", "Alert", "Form", "Destructive", "Inf
   await pick("variant", v);
   const t = await page.$eval(".fdm-title", (e) => e.textContent).catch(() => null);
   ok(`variant ${v} -> "${t}"`, !!t);
+  if (v === "Form") {
+    const f = await page.evaluate(() => ({ eyebrow: document.querySelector(".fdm-eyebrow")?.textContent, kbd: document.querySelector(".fdm-footer-extra kbd")?.textContent }));
+    ok(`form modal has an eyebrow ("${f.eyebrow}") and a keyboard hint (${f.kbd})`, f.eyebrow === "Northwind workspace" && f.kbd === "↵");
+  }
+  if (v === "Success") {
+    const m = await page.evaluate(() => ({ art: !!document.querySelector(".fdm-media svg"), icon: !!document.querySelector(".fdm-icon") }));
+    ok("success modal shows header art in place of the icon", m.art && !m.icon);
+  }
 }
 await pick("variant", "Destructive");
 const delDisabled = await page.$eval('.fdm-btn[data-variant="destructive"]', (b) => b.disabled);

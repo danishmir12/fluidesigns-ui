@@ -128,6 +128,8 @@ export interface DataTableProps<T> {
   align?: DataTableAlign;
 
   title?: string;
+  /** Small count pill next to the title, e.g. the number of records. */
+  count?: number | string;
   description?: string;
 
   searchable?: boolean;

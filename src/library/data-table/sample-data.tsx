@@ -1,5 +1,5 @@
-import { Archive, ArrowDownRight, ArrowUpRight, Copy, Download, Eye, Pencil, Trash2 } from "lucide-react";
-import { StatusBadge, type StatusTone } from "./data-table";
+import { Archive, Copy, Download, Eye, Pencil, Trash2 } from "lucide-react";
+import { StatusBadge, Tag, type StatusTone, type TagHue } from "./data-table";
 import type {
   DataTableBulkAction,
   DataTableColumn,
@@ -91,6 +91,58 @@ export function mrrChange(row: Account): number | null {
   return v === 0 ? 1.2 : v + ((n % 10) / 10);
 }
 
+export const PLAN_HUE: Record<Account["plan"], TagHue> = {
+  Starter: "slate",
+  Growth: "teal",
+  Scale: "blue",
+  Enterprise: "violet",
+};
+
+/** A stable 30-day MRR series for the sparkline, ending at the current MRR. */
+export function mrrSeries(row: Account): number[] {
+  const change = mrrChange(row) ?? 0;
+  const n = Number(row.id.slice(-2));
+  const start = 1 - change / 100;
+  return Array.from({ length: 12 }, (_, i) => {
+    const t = i / 11;
+    const wobble = (Math.sin((i + n) * 1.3) * 0.22 + Math.sin(i * 0.7 + n) * 0.12) * (Math.abs(change) / 100);
+    return start + (1 - start) * t + (i === 11 ? 0 : wobble);
+  });
+}
+
+/** Sparkline points for a 64×20 box, as an SVG `points` string. */
+export function sparkPoints(series: number[], w = 64, h = 20): string {
+  const min = Math.min(...series);
+  const max = Math.max(...series);
+  const span = max - min || 1;
+  return series
+    .map((v, i) => `${((i / (series.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - min) / span) * (h - 4)).toFixed(1)}`)
+    .join(" ");
+}
+
+function Trend({ row }: { row: Account }) {
+  const v = mrrChange(row);
+  if (v === null) return <span style={{ color: "#a4a7ae" }}>—</span>;
+  const dir = v > 0 ? "up" : v < 0 ? "down" : "flat";
+  const points = sparkPoints(mrrSeries(row));
+  const last = points.split(" ").pop()!.split(",");
+  return (
+    <span className="fdt-trend" data-dir={dir}>
+      <svg width="64" height="20" viewBox="0 0 64 20" aria-hidden>
+        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={last[0]} cy={last[1]} r="2" fill="currentColor" />
+      </svg>
+      <span className="fdt-trend-value">
+        <span className="fdt-trend-arrow" aria-hidden>
+          {dir === "up" ? "▲" : "▼"}
+        </span>
+        {dir === "up" ? "+" : "−"}
+        {Math.abs(v).toFixed(1)}%
+      </span>
+    </span>
+  );
+}
+
 function initials(name: string) {
   return name
     .split(/\s+/)
@@ -137,14 +189,25 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
       </div>
     ),
   },
-  { id: "plan", header: "Plan", accessor: (r) => r.plan, sortable: true, width: 120 },
+  {
+    id: "plan",
+    header: "Plan",
+    accessor: (r) => r.plan,
+    sortable: true,
+    width: 120,
+    cell: (r) => <Tag hue={PLAN_HUE[r.plan]}>{r.plan}</Tag>,
+  },
   {
     id: "status",
     header: "Status",
     accessor: (r) => r.status,
     sortable: true,
     width: 130,
-    cell: (r) => <StatusBadge tone={STATUS_TONE[r.status]}>{r.status}</StatusBadge>,
+    cell: (r) => (
+      <StatusBadge tone={STATUS_TONE[r.status]} dot soft>
+        {r.status}
+      </StatusBadge>
+    ),
   },
   {
     id: "mrr",
@@ -157,23 +220,13 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
   },
   {
     id: "change",
-    header: "Change",
+    header: "30-day trend",
     accessor: (r) => mrrChange(r),
     sortable: true,
     align: "right",
-    width: 100,
+    width: 150,
     searchable: false,
-    cell: (r) => {
-      const v = mrrChange(r);
-      if (v === null) return <span style={{ color: "#a4a7ae" }}>—</span>;
-      const up = v >= 0;
-      return (
-        <StatusBadge tone={up ? "success" : "warning"} icon={up ? <ArrowUpRight aria-hidden /> : <ArrowDownRight aria-hidden />}>
-          {up ? "+" : "−"}
-          {Math.abs(v).toFixed(1)}%
-        </StatusBadge>
-      );
-    },
+    cell: (r) => <Trend row={r} />,
   },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
   { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },

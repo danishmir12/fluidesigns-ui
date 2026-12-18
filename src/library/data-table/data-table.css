@@ -98,6 +98,22 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.fdt-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fdt-fg) 6%, transparent);
+  color: var(--fdt-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
 .fdt-title + .fdt-description::before {
   content: "·";
   margin-right: 8px;
@@ -720,6 +736,73 @@
   --tone-bg: #f2f5fe;
   --tone-border: #ccd6fb;
 }
+
+/* Soft status pill: filled, no border, leading dot (status columns). */
+.fdt-badge[data-soft] {
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px 0 8px;
+  border-color: transparent;
+  border-radius: 999px;
+}
+.fdt-badge[data-soft] .fdt-badge-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* ----------------------------------- Tag ------------------------------------ */
+/* Pastel, borderless category label (plans, tags). */
+
+.fdt-tag {
+  --hue-fg: #3f4652;
+  --hue-bg: #f1f2f4;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--hue-bg);
+  color: var(--hue-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.fdt-tag[data-hue="blue"] { --hue-fg: #2a4bd7; --hue-bg: #eef2fe; }
+.fdt-tag[data-hue="violet"] { --hue-fg: #5b3fb5; --hue-bg: #f3f0fd; }
+.fdt-tag[data-hue="teal"] { --hue-fg: #0e6b5c; --hue-bg: #e8f6f2; }
+.fdt-tag[data-hue="amber"] { --hue-fg: #9a4d0c; --hue-bg: #fdf2e5; }
+.fdt-tag[data-hue="rose"] { --hue-fg: #a3204f; --hue-bg: #fdeef3; }
+
+/* ---------------------------------- Trend ----------------------------------- */
+/* Sparkline + change, e.g. a 30-day revenue trend. */
+
+.fdt-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.fdt-trend svg {
+  flex: none;
+  overflow: visible;
+}
+.fdt-trend-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 58px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+.fdt-trend-arrow {
+  font-size: 8px;
+}
+.fdt-trend[data-dir="up"] { color: #067647; }
+.fdt-trend[data-dir="down"] { color: #c4320a; }
+.fdt-trend[data-dir="flat"] { color: var(--fdt-subtle); }
 
 /* ---------------------------- Loading / messages ---------------------------- */
 

@@ -41,6 +41,9 @@ export type ModalConfig = {
   primaryVariant: "auto" | ModalButtonVariant;
   secondaryVariant: ModalButtonVariant;
   longContent: boolean;
+  showEyebrow: boolean;
+  showMedia: boolean;
+  showHint: boolean;
   /* tokens (0 = automatic for width / maxHeight) */
   width: number;
   maxHeight: number;
@@ -66,6 +69,7 @@ export type ModalConfig = {
   headerDivider: boolean;
   footerDivider: boolean;
   footerBackground: string;
+  buttonRadius: number;
 };
 
 const TOKEN_KEYS = Object.keys(MODAL_BASE_TOKENS) as (keyof ModalTokens)[];
@@ -85,6 +89,9 @@ export const MODAL_DEFAULTS: ModalConfig = {
   primaryVariant: "auto",
   secondaryVariant: "secondary",
   longContent: false,
+  showEyebrow: true,
+  showMedia: true,
+  showHint: true,
   ...MODAL_BASE_TOKENS,
   width: 0,
   maxHeight: 0,
@@ -125,10 +132,23 @@ interface Example {
   body?: (ctx: { confirmText: string; setConfirmText: (v: string) => void }) => ReactNode;
   bodySource?: string;
   bodyHtml?: string;
+  /** Small uppercase context label above the title. */
+  eyebrow?: string;
+  /** Footer hint as HTML (only `<kbd>` tags); shown on the left of the footer. */
+  hint?: string;
+  /** Header artwork (SVG markup valid as JSX and HTML). */
+  media?: string;
 }
+
+/**
+ * Header artwork for the success example. The markup is valid as both JSX and
+ * HTML so the same string feeds the preview and every export.
+ */
+const SUCCESS_ART = `<svg viewBox="0 0 520 164" width="520" height="164" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="311.8" y1="86.7" x2="409.4" y2="95.5" stroke="#157f3d" opacity="0.22" /><line x1="310.7" y1="105.8" x2="366.8" y2="132.2" stroke="#157f3d" opacity="0.12" /><line x1="296.7" y1="118.9" x2="365.8" y2="188.4" stroke="#157f3d" opacity="0.22" /><line x1="283.5" y1="132.8" x2="309.6" y2="189.1" stroke="#157f3d" opacity="0.12" /><line x1="264.4" y1="133.8" x2="272.7" y2="231.5" stroke="#157f3d" opacity="0.22" /><line x1="245.4" y1="136.1" x2="229.1" y2="195.9" stroke="#157f3d" opacity="0.12" /><line x1="230.1" y1="124.5" x2="173.6" y2="204.6" stroke="#157f3d" opacity="0.22" /><line x1="214.0" y1="114.0" x2="163.2" y2="149.4" stroke="#157f3d" opacity="0.12" /><line x1="209.7" y1="95.3" x2="115.0" y2="120.4" stroke="#157f3d" opacity="0.22" /><line x1="204.2" y1="77.0" x2="142.5" y2="71.4" stroke="#157f3d" opacity="0.12" /><line x1="212.9" y1="59.9" x2="124.2" y2="18.2" stroke="#157f3d" opacity="0.22" /><line x1="220.5" y1="42.3" x2="176.8" y2="-1.7" stroke="#157f3d" opacity="0.12" /><line x1="238.2" y1="34.8" x2="197.0" y2="-54.1" stroke="#157f3d" opacity="0.22" /><line x1="255.3" y1="26.2" x2="250.0" y2="-35.6" stroke="#157f3d" opacity="0.12" /><line x1="273.6" y1="31.8" x2="299.2" y2="-62.8" stroke="#157f3d" opacity="0.22" /><line x1="292.2" y1="36.2" x2="327.9" y2="-14.5" stroke="#157f3d" opacity="0.12" /><line x1="302.7" y1="52.3" x2="383.1" y2="-3.7" stroke="#157f3d" opacity="0.22" /><line x1="314.1" y1="67.7" x2="374.1" y2="51.8" stroke="#157f3d" opacity="0.12" /><rect x="150" y="34" width="10" height="4" rx="2" fill="#f5b93a" transform="rotate(-24 155 36)" /><rect x="372" y="44" width="12" height="4" rx="2" fill="#6f8cf4" transform="rotate(32 378 46)" /><rect x="176" y="118" width="12" height="4" rx="2" fill="#f08aa6" transform="rotate(18 182 120)" /><rect x="346" y="122" width="10" height="4" rx="2" fill="#f5b93a" transform="rotate(-40 351 124)" /><circle cx="204" cy="30" r="3" fill="#6f8cf4" /><circle cx="330" cy="26" r="2.5" fill="#f08aa6" /><circle cx="402" cy="96" r="3" fill="#157f3d" opacity="0.5" /><circle cx="120" cy="88" r="2.5" fill="#f5b93a" /><circle cx="232" cy="140" r="2" fill="#157f3d" opacity="0.5" /><rect x="226" y="48" width="68" height="68" rx="18" fill="#157f3d" /><rect x="226" y="48" width="68" height="68" rx="18" fill="#ffffff" opacity="0.08" /><polygon points="243,82 250,75 256,81 271,66 278,73 256,95" fill="#ffffff" /></svg>`;
 
 const EXAMPLES: Record<ModalVariant, Example> = {
   default: {
+    eyebrow: "Atlas Redesign · Sharing",
     component: "ShareProjectModal",
     title: "Share “Atlas Redesign”",
     description: "Anyone with the link can view. Only workspace members can edit.",
@@ -153,6 +173,7 @@ const EXAMPLES: Record<ModalVariant, Example> = {
         </div>`,
   },
   confirmation: {
+    eyebrow: "Production · 14 changes",
     component: "PublishModal",
     title: "Publish changes to production?",
     description: "14 changes will go live on fluidesigns.com. Visitors see the new version within a minute.",
@@ -163,6 +184,7 @@ const EXAMPLES: Record<ModalVariant, Example> = {
     errorMessage: "Publishing failed: the build step timed out. Your changes are safe; try again.",
   },
   alert: {
+    eyebrow: "Security",
     component: "SessionExpiryModal",
     title: "Your session is about to expire",
     description: "You’ve been inactive for 25 minutes. Unsaved changes will be lost in 5 minutes.",
@@ -173,7 +195,9 @@ const EXAMPLES: Record<ModalVariant, Example> = {
     errorMessage: "We couldn’t refresh your session. Save your work and sign in again.",
   },
   form: {
+    eyebrow: "Northwind workspace",
     component: "InviteMembersModal",
+    hint: "Press <kbd>↵</kbd> to send",
     title: "Invite team members",
     description: "Invitees get access to every project in this workspace.",
     primary: "Send invite",
@@ -234,6 +258,7 @@ const EXAMPLES: Record<ModalVariant, Example> = {
         </form>`,
   },
   destructive: {
+    eyebrow: "Danger zone",
     component: "DeleteProjectModal",
     title: "Delete “Atlas Redesign”?",
     description: "This permanently deletes the project, its 48 components and all version history. This can’t be undone.",
@@ -270,6 +295,7 @@ const EXAMPLES: Record<ModalVariant, Example> = {
         </div>`,
   },
   information: {
+    eyebrow: "Release notes · Dec 2026",
     component: "WhatsNewModal",
     title: "What’s new in Fluidesigns 2.4",
     description: "A few improvements shipped this week.",
@@ -296,6 +322,7 @@ const EXAMPLES: Record<ModalVariant, Example> = {
         </ul>`,
   },
   success: {
+    media: SUCCESS_ART,
     component: "PaymentSuccessModal",
     title: "Payment received",
     description: "Invoice INV-2041 for $1,240.00 is paid. A receipt was sent to billing@northwind.io.",
@@ -357,6 +384,9 @@ function ModalPreview({ config: c, infoSlot }: { config: ModalConfig; infoSlot?:
         tokens={overrides}
         title={ex.title}
         description={c.showDescription ? ex.description : undefined}
+        eyebrow={c.showEyebrow ? ex.eyebrow : undefined}
+        media={c.showMedia && ex.media ? <div dangerouslySetInnerHTML={{ __html: ex.media }} /> : undefined}
+        footerExtra={c.showHint && ex.hint ? <span dangerouslySetInnerHTML={{ __html: ex.hint }} /> : undefined}
         showIcon={c.showIcon}
         align={c.align}
         footerAlign={c.footerAlign}
@@ -524,7 +554,10 @@ function usageProps(c: ModalConfig): Record<string, PropValue> {
     status,
     tokens: tok ? raw(tok) : undefined,
     title: ex.title,
+    eyebrow: c.showEyebrow && ex.eyebrow ? ex.eyebrow : undefined,
     description: c.showDescription ? ex.description : undefined,
+    media: c.showMedia && ex.media ? raw("successArt") : undefined,
+    footerExtra: c.showHint && ex.hint ? raw(hintJsx(ex.hint)) : undefined,
     showIcon: c.showIcon ? undefined : false,
     align: c.align !== "left" ? c.align : undefined,
     footerAlign: c.footerAlign !== "end" ? c.footerAlign : undefined,
@@ -537,6 +570,11 @@ function usageProps(c: ModalConfig): Record<string, PropValue> {
     primaryAction: raw(`{ ${primaryParts.join(", ")} }`),
     secondaryAction: secondaryParts ? raw(`{ ${secondaryParts.join(", ")} }`) : undefined,
   };
+}
+
+/** `Press <kbd>↵</kbd> to send` → `<span>Press <kbd>↵</kbd> to send</span>` (already valid JSX). */
+function hintJsx(hint: string): string {
+  return `<span>${hint}</span>`;
 }
 
 function usageFile(c: ModalConfig, importPath: string): string {
@@ -554,6 +592,7 @@ function usageFile(c: ModalConfig, importPath: string): string {
 import { useState } from "react";
 import { Modal${needsField ? ", ModalField" : ""} } from "${importPath}/modal";
 ${stateNote}
+${c.showMedia && ex.media ? `\nconst successArt = (\n  ${ex.media}\n);\n` : ""}
 export function ${ex.component}() {
   const [open, setOpen] = useState(false);${c.variant === "destructive" ? `\n  const [confirmText, setConfirmText] = useState("");` : ""}
 
@@ -615,14 +654,14 @@ function htmlFile(c: ModalConfig): string {
 
   <!-- Native <dialog>: focus trapping, Escape to close and inert background come from the browser. -->
   <dialog class="fdm-native" id="modal" aria-labelledby="modal-title"${c.showDescription ? ` aria-describedby="modal-desc"` : ""}>
-    <div class="fdm" data-size="${c.size}" data-variant="${c.variant}" data-align="${c.align}" data-tone="${tone[c.variant]}"${t.headerDivider ? " data-header-divider" : ""}${t.footerDivider ? " data-footer-divider" : ""}>
-      <div class="fdm-header">
-${icon}        <div class="fdm-heading">
-          <h2 class="fdm-title" id="modal-title">${escapeHtml(ex.title)}</h2>
+    <div class="fdm" data-size="${c.size}" data-variant="${c.variant}" data-align="${c.align}" data-tone="${tone[c.variant]}"${t.headerDivider ? " data-header-divider" : ""}${t.footerDivider ? " data-footer-divider" : ""}${c.showMedia && ex.media ? " data-media" : ""}>
+${c.showMedia && ex.media ? `      <div class="fdm-media" aria-hidden="true">${ex.media}</div>\n` : ""}      <div class="fdm-header">
+${c.showMedia && ex.media ? "" : icon}        <div class="fdm-heading">
+${c.showEyebrow && ex.eyebrow ? `          <div class="fdm-eyebrow">${escapeHtml(ex.eyebrow)}</div>\n` : ""}          <h2 class="fdm-title" id="modal-title">${escapeHtml(ex.title)}</h2>
 ${c.showDescription ? `          <p class="fdm-description" id="modal-desc">${escapeHtml(ex.description)}</p>\n` : ""}        </div>
       </div>
 ${body}      <div class="fdm-footer" data-align="${c.footerAlign}">
-        <div class="fdm-actions">
+${c.showHint && ex.hint ? `        <div class="fdm-footer-extra">${ex.hint}</div>\n` : ""}        <div class="fdm-actions">
 ${c.showSecondary && ex.secondary ? `          <button type="button" class="fdm-btn" data-variant="${c.secondaryVariant}" data-close>${escapeHtml(ex.secondary)}</button>\n` : ""}          <button type="${c.variant === "form" ? "submit" : "button"}"${c.variant === "form" ? ` form="invite-form"` : ""} class="fdm-btn" data-variant="${primaryVariant}"${has(c.state, "disabled") ? " disabled" : ""}${has(c.state, "loading") ? ` data-loading aria-busy="true" disabled` : ""}>${escapeHtml(has(c.state, "loading") ? ex.loadingLabel : ex.primary)}</button>
         </div>
       </div>
@@ -677,14 +716,14 @@ export function ${ex.component}Static() {
         aria-labelledby="modal-title"
         className="relative flex ${width ? `w-full max-w-[${width}px]` : "h-full w-full"}${t.maxHeight ? ` max-h-[${t.maxHeight}px]` : ""} flex-col overflow-hidden rounded-[${t.radius}px] border-[${t.borderWidth}px] border-[${t.borderColor}] bg-[${t.background}] text-[${t.bodySize}px] text-[${t.textColor}] ${shadow[t.shadow]}"
       >
-        <div className="px-[${t.headerPadding}px] pt-[${t.headerPadding}px]${center}">
-          <h2 id="modal-title" className="text-[${t.titleSize}px] font-[${t.titleWeight}] leading-snug tracking-[-0.011em]">
+${c.showMedia && ex.media ? `        <div aria-hidden className="border-b border-[${t.borderColor}] bg-[#f1f8f3] leading-none [&>svg]:block [&>svg]:h-auto [&>svg]:w-full">\n          ${ex.media}\n        </div>\n` : ""}        <div className="px-[${t.headerPadding}px] pt-[${t.headerPadding}px]${center}">
+${c.showEyebrow && ex.eyebrow ? `          <div className="mb-[6px] text-[11px] font-semibold uppercase leading-tight tracking-[0.06em] text-[${t.mutedColor}]">${ex.eyebrow}</div>\n` : ""}          <h2 id="modal-title" className="text-[${t.titleSize}px] font-[${t.titleWeight}] leading-snug tracking-[-0.011em]">
             ${ex.title}
           </h2>
 ${c.showDescription ? `          <p className="mt-1 text-[${t.mutedColor}]">${ex.description}</p>\n` : ""}        </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-[${t.contentPadding}px] pb-[${t.contentPadding}px] pt-[${Math.round(t.contentPadding * 0.75)}px]" />
-        <div className="flex gap-2 px-[${t.contentPadding}px] py-[${t.footerPadding}px] ${justify[c.footerAlign]}${t.footerDivider ? ` border-t border-[${t.borderColor}] bg-[${t.footerBackground}]` : ""}">
-${c.showSecondary && ex.secondary ? `          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[c.secondaryVariant]}">${ex.secondary}</button>\n` : ""}          <button type="button" className="h-[34px] rounded-[7px] px-[14px] text-[13px] font-medium ${btn[primaryVariant]}${has(c.state, "disabled") ? " disabled:opacity-50" : ""}"${has(c.state, "disabled") ? " disabled" : ""}>${ex.primary}</button>
+        <div className="flex items-center gap-2 px-[${t.contentPadding}px] py-[${t.footerPadding}px] ${justify[c.footerAlign]}${t.footerDivider ? ` border-t border-[${t.borderColor}] bg-[${t.footerBackground}]` : ""}">
+${c.showHint && ex.hint ? `          <span className="mr-auto text-[13px] text-[${t.mutedColor}] [&>kbd]:mx-[2px] [&>kbd]:inline-grid [&>kbd]:h-[20px] [&>kbd]:min-w-[20px] [&>kbd]:place-items-center [&>kbd]:rounded-[5px] [&>kbd]:border [&>kbd]:border-b-2 [&>kbd]:border-[${t.borderColor}] [&>kbd]:bg-white [&>kbd]:px-[5px] [&>kbd]:font-[inherit] [&>kbd]:text-[11px] [&>kbd]:font-medium [&>kbd]:text-[${t.textColor}]">${ex.hint}</span>\n` : ""}${c.showSecondary && ex.secondary ? `          <button type="button" className="h-[34px] rounded-[${t.buttonRadius}px] px-[14px] text-[13px] font-medium ${btn[c.secondaryVariant]}">${ex.secondary}</button>\n` : ""}          <button type="button" className="h-[34px] rounded-[${t.buttonRadius}px] px-[14px] text-[13px] font-medium ${btn[primaryVariant]}${has(c.state, "disabled") ? " disabled:opacity-50" : ""}"${has(c.state, "disabled") ? " disabled" : ""}>${ex.primary}</button>
         </div>
       </div>
     </div>
@@ -910,6 +949,12 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
       title: "Surface",
       controls: [
         { type: "slider", key: "radius", label: "Border radius", min: 0, max: 24, unit: "px" },
+        {
+          type: "segmented",
+          key: "buttonRadius",
+          label: "Button shape",
+          options: [{ value: "4", label: "Square" }, { value: "7", label: "Rounded" }, { value: "999", label: "Pill" }],
+        },
         { type: "color", key: "background", label: "Background", swatches: SURFACE_SWATCHES },
         { type: "color", key: "footerBackground", label: "Footer background", swatches: SURFACE_SWATCHES, when: (c) => c.footerDivider },
         { type: "slider", key: "borderWidth", label: "Border width", min: 0, max: 2, unit: "px" },
@@ -942,7 +987,10 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
       title: "Content",
       controls: [
         { type: "toggle", key: "showIcon", label: "Icon", when: (c) => !["default", "form"].includes(c.variant) },
+        { type: "toggle", key: "showEyebrow", label: "Eyebrow label", hint: "Small context label above the title", when: (c) => Boolean(EXAMPLES[c.variant].eyebrow) },
         { type: "toggle", key: "showDescription", label: "Description" },
+        { type: "toggle", key: "showMedia", label: "Header art", when: (c) => Boolean(EXAMPLES[c.variant].media) },
+        { type: "toggle", key: "showHint", label: "Keyboard hint", hint: "Shown on the left of the footer", when: (c) => Boolean(EXAMPLES[c.variant].hint) },
         { type: "toggle", key: "showCloseButton", label: "Close button" },
         { type: "toggle", key: "showSecondary", label: "Secondary action" },
         {
@@ -1013,7 +1061,9 @@ export const modalDefinition: ComponentDefinition<ModalConfig> = {
     { name: "align", type: `"left" | "center"`, default: `"left"`, description: "Header alignment. Centered stacks the icon above the title." },
     { name: "footerAlign", type: `"start" | "center" | "end" | "between" | "stretch"`, default: `"end"`, description: "Position of footer actions." },
     { name: "primaryAction / secondaryAction", type: "ModalAction", description: "label, onClick, variant, disabled, type, form, closes. Secondary closes the modal by default." },
-    { name: "footerExtra", type: "ReactNode", description: "Content on the opposite side of the footer, e.g. a ‘Don’t show again’ checkbox." },
+    { name: "footerExtra", type: "ReactNode", description: "Content on the opposite side of the footer, e.g. a ‘Don’t show again’ checkbox or a keyboard hint (`<kbd>` is styled)." },
+    { name: "eyebrow", type: "ReactNode", description: "Small uppercase label above the title for context, e.g. the workspace or step." },
+    { name: "media", type: "ReactNode", description: "Full-bleed artwork above the header. Replaces the variant icon." },
     { name: "showCloseButton", type: "boolean", default: "true", description: "Top-right close button." },
     { name: "closeOnBackdrop / closeOnEscape", type: "boolean", default: "true / true", description: "Disable for flows where accidental dismissal loses work." },
     { name: "loadingLabel, errorMessage, successMessage", type: "string", description: "Copy for the loading, error and success states." },

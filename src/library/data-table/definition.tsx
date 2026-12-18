@@ -26,6 +26,7 @@ import {
   accountBulkActions,
   accountRowActions,
   accountRowButton,
+  PLAN_HUE,
   formatCurrency,
   formatDate,
 } from "./sample-data";
@@ -165,6 +166,7 @@ function TablePreview({ config: c, infoSlot }: { config: TableConfig; infoSlot?:
         status={status}
         align={c.align}
         title={c.showHeader ? "Customers" : undefined}
+        count={c.showHeader ? ACCOUNTS.length : undefined}
         description={c.showHeader ? "Accounts billed this cycle across all regions." : undefined}
         searchable={c.searchable}
         searchPlaceholder="Search customers…"
@@ -231,6 +233,7 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     status,
     align: c.align !== "left" ? c.align : undefined,
     title: c.showHeader ? "Customers" : undefined,
+    count: c.showHeader ? raw("accounts.length") : undefined,
     description: c.showHeader ? "Accounts billed this cycle across all regions." : undefined,
     searchable: c.searchable ? undefined : false,
     searchPlaceholder: c.searchable ? "Search customers…" : undefined,
@@ -265,7 +268,7 @@ function usageFile(c: TableConfig, importPath: string): string {
   return `"use client";
 
 import { Archive, Download, Eye, Pencil, Trash2 } from "lucide-react";
-import { DataTable, StatusBadge, type StatusTone } from "${importPath}/data-table";
+import { DataTable, StatusBadge, Tag, type StatusTone, type TagHue } from "${importPath}/data-table";
 import type {
   DataTableBulkAction,
   DataTableColumn,
@@ -299,6 +302,8 @@ const tone: Record<Status, StatusTone> = {
   Churned: "danger",
 };
 
+const planHue: Record<string, TagHue> = { Starter: "slate", Growth: "teal", Scale: "blue", Enterprise: "violet" };
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 const columns: DataTableColumn<Account>[] = [
@@ -316,14 +321,18 @@ const columns: DataTableColumn<Account>[] = [
       </div>
     ),
   },
-  { id: "plan", header: "Plan", accessor: (r) => r.plan, sortable: true, width: 120 },
+  { id: "plan", header: "Plan", accessor: (r) => r.plan, sortable: true, width: 120, cell: (r) => <Tag hue={planHue[r.plan]}>{r.plan}</Tag> },
   {
     id: "status",
     header: "Status",
     accessor: (r) => r.status,
     sortable: true,
     width: 130,
-    cell: (r) => <StatusBadge tone={tone[r.status]}>{r.status}</StatusBadge>,
+    cell: (r) => (
+      <StatusBadge tone={tone[r.status]} dot soft>
+        {r.status}
+      </StatusBadge>
+    ),
   },
   { id: "mrr", header: "MRR", accessor: (r) => r.mrr, sortable: true, align: "right", width: 110, cell: (r) => usd.format(r.mrr) },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
@@ -404,8 +413,8 @@ function htmlFile(c: TableConfig): string {
     const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
     return `        <tr class="fdt-row"${selected ? " data-selected" : ""}${disabled ? " data-disabled" : ""} tabindex="-1">
 ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbox" class="fdt-checkbox" aria-label="Select ${escapeHtml(r.name)}"${selected ? " checked" : ""}${disabled ? " disabled" : ""}></td>\n` : ""}${c.showRowNumbers ? `          <td class="fdt-td fdt-td--num" data-value="${i + 1}">${i + 1}</td>\n` : ""}          <td class="fdt-td" data-align="${a}" data-value="${escapeHtml(r.name)}"><span style="font-weight:500">${escapeHtml(r.name)}</span><span class="fdt-secondary">${escapeHtml(r.email)}</span></td>
-          <td class="fdt-td" data-align="${a}" data-value="${r.plan}">${r.plan}</td>
-          <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}">${r.status}</span></td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.plan}"><span class="fdt-tag" data-hue="${PLAN_HUE[r.plan]}">${r.plan}</span></td>
+          <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}" data-soft><span class="fdt-badge-dot" aria-hidden="true"></span>${r.status}</span></td>
           <td class="fdt-td" data-align="right" data-value="${r.mrr}">${formatCurrency(r.mrr)}</td>
           <td class="fdt-td" data-align="right" data-value="${r.seats}">${r.seats}</td>
           <td class="fdt-td" data-align="${a}" data-value="${r.lastActive}">${formatDate(r.lastActive)}</td>
@@ -435,7 +444,7 @@ ${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><div class="fdt-ac
   <div class="${classes}" id="customers">
     <div class="fdt-frame">
     <div class="fdt-toolbar">
-${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers</div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
+${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers<span class="fdt-count">${SAMPLE.length}</span></div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
 ${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}      </div>
     </div>
       <div class="fdt-scroll"${c.scrollHeight > 0 ? ` style="max-height:${c.scrollHeight}px"` : ""}>
@@ -536,13 +545,23 @@ function tailwindFile(c: TableConfig): string {
   const thCls = `h-[${t.headerHeight}px] ${px} ${align} text-[${t.headerFontSize}px] font-[${t.headerFontWeight}] text-[${t.headerColor}] bg-[${t.headerBackground}]${t.roundedHeader ? " first:rounded-l-[8px] last:rounded-r-[8px]" : ` border-b border-[${t.borderColor}]`} whitespace-nowrap${upper}${c.stickyHeader ? " sticky top-0 z-[1]" : ""}`;
   const tdCls = `h-[${t.rowHeight}px] ${px} py-[${t.cellPaddingY}px] whitespace-nowrap`;
   const badge: Record<string, string> = {
-    Active: "border-[#c7ebd5] bg-[#effaf3] text-[#18794e]",
-    Trial: "border-[#d3dbf8] bg-[#f2f5fe] text-[#2a4bd7]",
-    "Past due": "border-[#f6dcb0] bg-[#fff7eb] text-[#a05a00]",
-    Paused: "border-[#e5e5e5] bg-[#f5f5f5] text-[#525252]",
-    Churned: "border-[#f6cdcd] bg-[#fef2f2] text-[#c42b2b]",
+    Active: "bg-[#ecfdf3] text-[#067647]",
+    Trial: "bg-[#f2f5fe] text-[#2a4bd7]",
+    "Past due": "bg-[#fffaeb] text-[#b54708]",
+    Paused: "bg-[#fafafa] text-[#414651]",
+    Churned: "bg-[#fef3f2] text-[#b42318]",
   };
-  const badgeCls = "inline-flex h-[22px] items-center rounded-[6px] border px-[7px] text-[12px] font-medium leading-none";
+  const badgeCls = "inline-flex h-[24px] items-center gap-[6px] rounded-full pl-[8px] pr-[9px] text-[12px] font-medium leading-none";
+  const dotCls = "size-[6px] rounded-full bg-current shadow-[0_0_0_3px_color-mix(in_srgb,currentColor_16%,transparent)]";
+  const tag: Record<string, string> = {
+    slate: "bg-[#f1f2f4] text-[#3f4652]",
+    blue: "bg-[#eef2fe] text-[#2a4bd7]",
+    violet: "bg-[#f3f0fd] text-[#5b3fb5]",
+    teal: "bg-[#e8f6f2] text-[#0e6b5c]",
+    amber: "bg-[#fdf2e5] text-[#9a4d0c]",
+    rose: "bg-[#fdeef3] text-[#a3204f]",
+  };
+  const tagCls = "inline-flex h-[22px] items-center rounded-[6px] px-[8px] text-[12px] font-medium leading-none";
   const numCls = `h-[${t.rowHeight}px] pl-[${t.cellPaddingX}px] text-left text-[#a3a3a3] tabular-nums`;
   const rows = SAMPLE.slice(0, 4)
     .map((r, i) => {
@@ -550,8 +569,8 @@ function tailwindFile(c: TableConfig): string {
       const bg = selected ? `bg-[${t.selectedBackground}]` : `bg-[${t.rowBackground}]${stripe}`;
       return `          <tr className="${bg} hover:bg-[${t.hoverBackground}] transition-colors${rowDiv}${colDiv}">
 ${c.showRowNumbers ? `            <td className="${numCls}">${i + 1}</td>\n` : ""}            <td className="${tdCls} ${align} font-medium">${r.name}</td>
-            <td className="${tdCls} ${align}">${r.plan}</td>
-            <td className="${tdCls} ${align}"><span className="${badgeCls} ${badge[r.status]}">${r.status}</span></td>
+            <td className="${tdCls} ${align}"><span className="${tagCls} ${tag[PLAN_HUE[r.plan]]}">${r.plan}</span></td>
+            <td className="${tdCls} ${align}"><span className="${badgeCls} ${badge[r.status]}"><span aria-hidden className="${dotCls}" />${r.status}</span></td>
             <td className="${tdCls} text-right tabular-nums">${formatCurrency(r.mrr)}</td>
 ${c.rowButton ? `            <td className="${tdCls} text-right${c.stickyActions ? ` sticky right-0 bg-[${t.rowBackground}] shadow-[inset_1px_0_0_${t.borderColor}]` : ""}"><button type="button" className="h-[28px] rounded-[7px] border border-[#e5e5e5] bg-white px-[10px] text-[12.5px] font-medium hover:bg-[#fafafa]">View</button></td>\n` : ""}          </tr>`;
     })
@@ -859,6 +878,7 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "getRowId", type: "(row: T) => string", description: "Stable id per row. Used for selection and expansion." },
     { name: "size", type: `"dense" | "compact" | "default" | "comfortable"`, default: `"default"`, description: "Density preset. Sets row height, header height, padding and type size." },
     { name: "variant", type: `DataTableVariant | DataTableVariant[]`, default: `"default"`, description: "\"default\" | \"bordered\" | \"borderless\" | \"striped\" | \"minimal\". Pass an array to stack variants, e.g. [\"borderless\", \"striped\"]. Combines freely with size and status." },
+    { name: "title / count / description", type: "string / number | string / string", description: "Toolbar heading. `count` renders a small pill after the title, e.g. the number of records." },
     { name: "status", type: `"ready" | "loading" | "empty" | "error"`, default: `"ready"`, description: "System state. Loading shows skeleton rows; error shows a retry message." },
     { name: "tokens", type: "Partial<DataTableTokens>", description: "Override any visual token (heights, padding, colours, borders, radius, type) on top of size + variant." },
     { name: "align", type: `"left" | "center" | "right"`, default: `"left"`, description: "Default text alignment for columns that do not set their own." },

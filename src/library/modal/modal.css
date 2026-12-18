@@ -137,6 +137,38 @@
   --tone: #157f3d;
   --tone-bg: #e9f5ed;
 }
+.fdm-eyebrow {
+  margin: 0 0 6px;
+  color: var(--fdm-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Full-bleed artwork above the header (e.g. a success illustration). */
+.fdm-media {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-bottom: 1px solid var(--fdm-border);
+  background: color-mix(in srgb, var(--fdm-accent) 5%, var(--fdm-bg));
+  line-height: 0;
+}
+.fdm[data-tone="success"] .fdm-media {
+  background: #f1f8f3;
+}
+.fdm-media svg,
+.fdm-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fdm[data-media] .fdm-close {
+  background: color-mix(in srgb, var(--fdm-bg) 80%, transparent);
+}
+
 .fdm-title {
   margin: 0;
   font-size: var(--fdm-title-size);
@@ -221,6 +253,23 @@
   color: var(--fdm-muted);
   font-size: 13px;
 }
+.fdm-footer-extra kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  padding: 0 5px;
+  border: 1px solid var(--fdm-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--fdm-bg);
+  color: var(--fdm-fg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
 .fdm-actions {
   display: flex;
   gap: 8px;
@@ -257,7 +306,7 @@
   height: 34px;
   padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--fdm-btn-radius, 7px);
   font: inherit;
   font-size: 13px;
   font-weight: 500;

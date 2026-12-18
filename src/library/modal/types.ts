@@ -62,6 +62,8 @@ export interface ModalTokens {
   headerDivider: boolean;
   footerDivider: boolean;
   footerBackground: string;
+  /** Corner radius of the footer buttons (px). 999 = pill. */
+  buttonRadius: number;
 }
 
 export interface ModalProps {
@@ -74,7 +76,11 @@ export interface ModalProps {
   tokens?: Partial<ModalTokens>;
 
   title: string;
+  /** Small uppercase label above the title, e.g. the context or step. */
+  eyebrow?: ReactNode;
   description?: string;
+  /** Full-bleed artwork above the header (illustration, image). Replaces the icon slot visually. */
+  media?: ReactNode;
   /** Custom icon. Pass `null` to hide; omit to use the variant's default icon. */
   icon?: ReactNode | null;
   showIcon?: boolean;
@@ -84,7 +90,7 @@ export interface ModalProps {
   children?: ReactNode;
   primaryAction?: ModalAction;
   secondaryAction?: ModalAction;
-  /** Optional extra content on the opposite side of the footer (e.g. a checkbox). */
+  /** Optional extra content on the opposite side of the footer (e.g. a checkbox or a keyboard hint; `<kbd>` is styled). */
   footerExtra?: ReactNode;
 
   showCloseButton?: boolean;

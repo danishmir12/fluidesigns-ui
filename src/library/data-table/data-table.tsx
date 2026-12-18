@@ -153,19 +153,33 @@ export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 export function StatusBadge({
   tone = "neutral",
   dot = false,
+  soft = false,
   icon,
   children,
 }: {
   tone?: StatusTone;
   /** Show a leading status dot. */
   dot?: boolean;
+  /** Filled pill without a border (for statuses), instead of an outlined chip. */
+  soft?: boolean;
   /** Optional leading icon (takes precedence over the dot). */
   icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <span className="fdt-badge" data-tone={tone}>
+    <span className="fdt-badge" data-tone={tone} data-soft={soft || undefined}>
       {icon ?? (dot ? <span className="fdt-badge-dot" aria-hidden /> : null)}
+      {children}
+    </span>
+  );
+}
+
+export type TagHue = "slate" | "blue" | "violet" | "teal" | "amber" | "rose";
+
+/** Pastel, borderless label for categories such as plans or tags. */
+export function Tag({ hue = "slate", children }: { hue?: TagHue; children: ReactNode }) {
+  return (
+    <span className="fdt-tag" data-hue={hue}>
       {children}
     </span>
   );
@@ -235,6 +249,7 @@ export function DataTable<T>({
   tokens: tokenOverrides,
   align = "left",
   title,
+  count,
   description,
   searchable = true,
   searchPlaceholder = "Search…",
@@ -465,7 +480,12 @@ export function DataTable<T>({
         <div className="fdt-toolbar">
           {(title || description) && (
             <div className="fdt-heading">
-              {title && <div className="fdt-title">{title}</div>}
+              {title && (
+                <div className="fdt-title">
+                  {title}
+                  {count !== undefined && <span className="fdt-count">{count}</span>}
+                </div>
+              )}
               {description && <div className="fdt-description">{description}</div>}
             </div>
           )}
