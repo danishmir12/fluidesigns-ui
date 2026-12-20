@@ -527,6 +527,19 @@ ok("modal auto clip reaches its success state", mc.includes("Published"));
   ok("Escape closes the code modal", !(await page.$("[data-code-dialog]")));
 }
 
+// Each preview and interaction clip has its own Code button with code for that exact setup.
+{
+  await page.goto(`${BASE}/previews/modals`, { waitUntil: "networkidle0" });
+  const counts = await page.evaluate(() => ({ clips: [...document.querySelectorAll("[data-clip]")].filter((e) => e.checkVisibility()).length, buttons: [...document.querySelectorAll("[data-clip] [data-code-button], [data-demo] [data-code-button]")].filter((e) => e.checkVisibility()).length }));
+  ok(`every clip and the main preview have a Code button (${counts.buttons} buttons, ${counts.clips} clips)`, counts.clips > 0 && counts.buttons === counts.clips + 1);
+  await page.$eval('[data-clip="modal-type-to-delete"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(300);
+  await page.click('[data-clip="modal-type-to-delete"] [data-code-button]');
+  await page.waitForSelector("[data-code-dialog]"); await sleep(800);
+  const cd = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, code: d.querySelector("pre, code")?.textContent ?? d.textContent, link: d.querySelector('a[href^="/components/"]')?.getAttribute("href") }));
+  ok(`a clip's Code button opens code for that interaction (${cd.title}, ${cd.link})`, cd.title?.startsWith("Type to confirm a delete") && cd.code.includes('variant="destructive"') && cd.link?.includes("?config="));
+  await page.keyboard.press("Escape"); await sleep(300);
+}
+
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
 if (failures || errors.length) process.exit(1);

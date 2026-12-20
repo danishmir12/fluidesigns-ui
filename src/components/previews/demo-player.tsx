@@ -1,13 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, MousePointer2, Pause, Play, Repeat, RotateCcw } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ArrowUpRight,
+  MousePointer2,
+  Pause,
+  Play,
+  Repeat,
+  RotateCcw,
+} from "lucide-react";
 import { COMPONENTS } from "@/registry/components";
-import type { ComponentDefinition, Config, ConfigValue, DemoClip, DemoScript, DemoStep, DemoTarget } from "@/registry/types";
+import type {
+  ComponentDefinition,
+  Config,
+  ConfigValue,
+  DemoClip,
+  DemoScript,
+  DemoStep,
+  DemoTarget,
+} from "@/registry/types";
 import { cn } from "@/lib/cn";
 import { PreviewCard } from "@/components/playground/preview-card";
 import { WipTag, componentTag } from "@/components/shell/wip-tag";
+import { CodeDialog } from "@/components/previews/code-dialog";
 
 /* -------------------------------------------------------------------------- */
 /*  A pausable clock. Every wait and cursor animation in a demo runs on it, so */
@@ -30,7 +53,12 @@ type Clock = {
  */
 const PACE = 1.6;
 
-function tick(clock: Clock, run: number, ms: number, onFrame?: (t: number) => void): Promise<void> {
+function tick(
+  clock: Clock,
+  run: number,
+  ms: number,
+  onFrame?: (t: number) => void,
+): Promise<void> {
   ms *= PACE;
   return new Promise((resolve, reject) => {
     let elapsed = 0;
@@ -49,15 +77,25 @@ function tick(clock: Clock, run: number, ms: number, onFrame?: (t: number) => vo
   });
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const ease = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 function resolveTarget(target: DemoTarget, root: HTMLElement): Element | null {
   if (typeof target === "function") return target(root) ?? null;
-  return root.querySelector(target) ?? document.querySelector(`[data-radix-popper-content-wrapper] ${target}`);
+  return (
+    root.querySelector(target) ??
+    document.querySelector(`[data-radix-popper-content-wrapper] ${target}`)
+  );
 }
 
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+function setNativeValue(
+  el: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+) {
+  const proto =
+    el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -92,7 +130,9 @@ const RANK_EVENT = "fd-demo-rank";
 function mostVisible(): string | null {
   let best: string | null = null;
   let ratio = 0.35;
-  for (const [key, r] of visibility) if (r > ratio + 0.02 || (best === null && r >= ratio)) [best, ratio] = [key, r];
+  for (const [key, r] of visibility)
+    if (r > ratio + 0.02 || (best === null && r >= ratio))
+      [best, ratio] = [key, r];
   return best;
 }
 
@@ -105,11 +145,26 @@ export function DemoPlayer({ slug }: { slug: string }) {
   if (!def) return null;
   return (
     <div className="flex flex-col gap-8">
-      {def.demo ? <ScriptedPreview slug={slug} /> : <StaticPreview slug={slug} />}
+      {def.demo ? (
+        <ScriptedPreview slug={slug} />
+      ) : (
+        <StaticPreview slug={slug} />
+      )}
       {def.clips && def.clips.length > 0 && (
-        <section aria-label={`${def.name} interactions`} data-clips={slug} className="flex flex-col gap-4">
-          <h3 className="text-[13px] font-medium text-muted">More {def.name.toLowerCase()} interactions</h3>
-          <div className={cn("grid gap-x-6 gap-y-8", def.previewLayout === "flush" && "lg:grid-cols-2")}>
+        <section
+          aria-label={`${def.name} interactions`}
+          data-clips={slug}
+          className="flex flex-col gap-4"
+        >
+          <h3 className="text-[13px] font-medium text-muted">
+            More {def.name.toLowerCase()} interactions
+          </h3>
+          <div
+            className={cn(
+              "grid gap-x-6 gap-y-8",
+              def.previewLayout === "flush" && "lg:grid-cols-2",
+            )}
+          >
             {def.clips.map((clip) => (
               <ClipPlayer key={clip.id} slug={slug} clip={clip} />
             ))}
@@ -145,7 +200,8 @@ function ClipPlayer({ slug, clip }: { slug: string; clip: DemoClip<Config> }) {
   useEffect(() => {
     if (clip.trigger !== "auto") return;
     const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
     const io = new IntersectionObserver(
       ([entry]) => {
         const visible = entry.intersectionRatio >= 0.5;
@@ -198,19 +254,41 @@ function ClipPlayer({ slug, clip }: { slug: string; clip: DemoClip<Config> }) {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="text-[14px] font-medium text-ink">{clip.title}</h4>
-          {clip.description && <p className="mt-0.5 text-[12.5px] leading-5 text-muted">{clip.description}</p>}
-        </div>
-        <span
-          className={cn(
-            "mt-0.5 inline-flex h-6 max-w-[55%] flex-none items-center gap-1 rounded-full border px-2 text-[11.5px] font-medium",
-            playing ? "border-accent/25 bg-accent/[0.06] text-accent" : "border-line text-muted",
+          {clip.description && (
+            <p className="mt-0.5 text-[12.5px] leading-5 text-muted">
+              {clip.description}
+            </p>
           )}
-        >
-          {hover ? <MousePointer2 size={12} className="flex-none" /> : <Repeat size={12} className="flex-none" />}
-          <span className="truncate" data-clip-label>
-            {playing ? (current?.label ?? "Playing") : hover ? "Hover to play" : "Plays in view"}
+        </div>
+        <div className="mt-0.5 flex max-w-[60%] flex-none items-center gap-1.5">
+          <CodeDialog
+            slug={slug}
+            config={clip.config}
+            title={clip.title}
+            size="sm"
+          />
+          <span
+            className={cn(
+              "inline-flex h-6 min-w-0 shrink items-center gap-1 rounded-full border px-2 text-[11.5px] font-medium",
+              playing
+                ? "border-accent/25 bg-accent/[0.06] text-accent"
+                : "border-line text-muted",
+            )}
+          >
+            {hover ? (
+              <MousePointer2 size={12} className="flex-none" />
+            ) : (
+              <Repeat size={12} className="flex-none" />
+            )}
+            <span className="truncate" data-clip-label>
+              {playing
+                ? (current?.label ?? "Playing")
+                : hover
+                  ? "Hover to play"
+                  : "Plays in view"}
+            </span>
           </span>
-        </span>
+        </div>
       </header>
       <PreviewCard
         key={mount}
@@ -232,7 +310,11 @@ function StaticPreview({ slug }: { slug: string }) {
   const [config, setConfig] = useState<Config>(def.defaults);
   const tag = componentTag(slug);
   return (
-    <section data-demo={slug} aria-label={`${def.name} preview`} className="flex flex-col gap-3">
+    <section
+      data-demo={slug}
+      aria-label={`${def.name} preview`}
+      className="flex flex-col gap-3"
+    >
       <header className="flex items-center gap-3">
         <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]">
           {def.name}
@@ -240,7 +322,11 @@ function StaticPreview({ slug }: { slug: string }) {
         </h2>
         <span className="text-[12.5px] text-subtle">No scripted demo yet</span>
       </header>
-      <PreviewCard def={def} config={config} setConfig={(p) => setConfig((c) => ({ ...c, ...p }) as Config)} />
+      <PreviewCard
+        def={def}
+        config={config}
+        setConfig={(p) => setConfig((c) => ({ ...c, ...p }) as Config)}
+      />
     </section>
   );
 }
@@ -249,17 +335,33 @@ function StaticPreview({ slug }: { slug: string }) {
  * Runs a demo script against a live preview: owns the preview's config, the
  * cursor and the pausable clock. Players decide when to play, pause or reset.
  */
-function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Config>) {
+function useDemoScript(
+  def: ComponentDefinition<Config>,
+  script: DemoScript<Config>,
+) {
   const steps = script.steps as DemoStep<Config>[];
-  const initial = useMemo(() => ({ ...def.defaults, ...(script.config ?? {}) }) as Config, [def, script]);
+  const initial = useMemo(
+    () => ({ ...def.defaults, ...(script.config ?? {}) }) as Config,
+    [def, script],
+  );
   const stageRef = useRef<HTMLDivElement>(null);
   const clock = useRef<Clock>({ playing: false, speed: 1, run: 0 });
 
   const [config, setConfigState] = useState<Config>(initial);
   const [mount, setMount] = useState(0);
   const [step, setStep] = useState(-1);
-  const [cursor, setCursorState] = useState<Cursor>({ x: 40, y: 40, visible: false, down: false });
-  const cursorRef = useRef<Cursor>({ x: 40, y: 40, visible: false, down: false });
+  const [cursor, setCursorState] = useState<Cursor>({
+    x: 40,
+    y: 40,
+    visible: false,
+    down: false,
+  });
+  const cursorRef = useRef<Cursor>({
+    x: 40,
+    y: 40,
+    visible: false,
+    down: false,
+  });
   const setCursor = useCallback((update: (p: Cursor) => Cursor) => {
     cursorRef.current = update(cursorRef.current);
     setCursorState(cursorRef.current);
@@ -271,7 +373,10 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
         let next = prev;
         for (const [key, value] of Object.entries(patch)) {
           next = { ...next, [key]: value as ConfigValue };
-          next = { ...next, ...(def.onChange?.(key, value as ConfigValue, next) ?? {}) } as Config;
+          next = {
+            ...next,
+            ...(def.onChange?.(key, value as ConfigValue, next) ?? {}),
+          } as Config;
         }
         return next;
       }),
@@ -323,7 +428,8 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
         }
         // Wait (up to ~1.5s) for the target to render, e.g. a menu opening.
         let el: Element | null = null;
-        for (let n = 0; n < 30 && !(el = resolveTarget(s.target, root)); n++) await tick(c, run, 50);
+        for (let n = 0; n < 30 && !(el = resolveTarget(s.target, root)); n++)
+          await tick(c, run, 50);
         if (!el) return;
 
         // Bring targets in sideways-scrolling areas (wide tables) into view.
@@ -331,14 +437,23 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
 
         const box = el.getBoundingClientRect();
         const stage = root.getBoundingClientRect();
-        const to = { x: box.left - stage.left + box.width / 2, y: box.top - stage.top + box.height / 2 };
+        const to = {
+          x: box.left - stage.left + box.width / 2,
+          y: box.top - stage.top + box.height / 2,
+        };
         if (fast) setCursor((p) => ({ ...p, ...to, visible: true }));
         else {
-          const from = cursorRef.current.visible ? { x: cursorRef.current.x, y: cursorRef.current.y } : { x: to.x + 60, y: to.y + 50 };
+          const from = cursorRef.current.visible
+            ? { x: cursorRef.current.x, y: cursorRef.current.y }
+            : { x: to.x + 60, y: to.y + 50 };
           setCursor((p) => ({ ...p, visible: true }));
           await tick(c, run, 520, (t) => {
             const k = ease(t);
-            setCursor((p) => ({ ...p, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }));
+            setCursor((p) => ({
+              ...p,
+              x: from.x + (to.x - from.x) * k,
+              y: from.y + (to.y - from.y) * k,
+            }));
           });
         }
 
@@ -346,12 +461,22 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
           setCursor((p) => ({ ...p, down: true }));
           await tick(c, run, fast ? 0 : 130);
           if (s.action === "press") {
-            el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerType: "mouse" }));
+            el.dispatchEvent(
+              new PointerEvent("pointerdown", {
+                bubbles: true,
+                cancelable: true,
+                button: 0,
+                pointerType: "mouse",
+              }),
+            );
           } else {
             (el as HTMLElement).click();
           }
           setCursor((p) => ({ ...p, down: false }));
-        } else if (s.action === "type" && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+        } else if (
+          s.action === "type" &&
+          (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+        ) {
           el.focus({ preventScroll: true });
           setNativeValue(el, "");
           for (let i = 1; i <= s.text.length; i++) {
@@ -381,8 +506,13 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
     let lastY = window.scrollY;
     const onScroll = () => void (lastY = window.scrollY);
     const onFocus = (e: FocusEvent) => {
-      if (!clock.current.playing || !stageRef.current?.contains(e.target as Node)) return;
-      if (window.scrollY !== lastY) window.scrollTo({ top: lastY, behavior: "instant" });
+      if (
+        !clock.current.playing ||
+        !stageRef.current?.contains(e.target as Node)
+      )
+        return;
+      if (window.scrollY !== lastY)
+        window.scrollTo({ top: lastY, behavior: "instant" });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("focusin", onFocus);
@@ -413,13 +543,35 @@ function useDemoScript(def: ComponentDefinition<Config>, script: DemoScript<Conf
     [],
   );
 
-  return { steps, stageRef, config, applyPatch, mount, step, cursor, start, reset, ...controls };
+  return {
+    steps,
+    stageRef,
+    config,
+    applyPatch,
+    mount,
+    step,
+    cursor,
+    start,
+    reset,
+    ...controls,
+  };
 }
 
 function ScriptedPreview({ slug }: { slug: string }) {
   const def = COMPONENTS[slug];
   const demo = useDemoScript(def, def.demo!);
-  const { steps, stageRef, config, applyPatch, mount, step, cursor, start, isPlaying, hasStarted } = demo;
+  const {
+    steps,
+    stageRef,
+    config,
+    applyPatch,
+    mount,
+    step,
+    cursor,
+    start,
+    isPlaying,
+    hasStarted,
+  } = demo;
   const setClockPlaying = demo.setPlaying;
   const setClockSpeed = demo.setSpeed;
 
@@ -459,7 +611,9 @@ function ScriptedPreview({ slug }: { slug: string }) {
   useEffect(() => {
     const card = cardRef.current;
     if (!card) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     const onRank = () => {
       if (reduced || userPaused.current) return;
       const best = mostVisible();
@@ -545,9 +699,19 @@ function ScriptedPreview({ slug }: { slug: string }) {
           >
             Open playground <ArrowUpRight size={13} />
           </Link>
+          <CodeDialog
+            slug={slug}
+            config={def.demo?.config}
+            title={`${def.name} preview`}
+            size="sm"
+          />
         </div>
         <div className="flex items-center gap-1.5">
-          <div role="group" aria-label="Speed" className="mr-1 flex rounded-md border border-line p-0.5">
+          <div
+            role="group"
+            aria-label="Speed"
+            className="mr-1 flex rounded-md border border-line p-0.5"
+          >
             {[0.5, 1, 2].map((v) => (
               <button
                 key={v}
@@ -556,7 +720,9 @@ function ScriptedPreview({ slug }: { slug: string }) {
                 onClick={() => setSpeed(v)}
                 className={cn(
                   "h-6 rounded-[5px] px-1.5 text-[11.5px] tabular-nums",
-                  speed === v ? "bg-surface-2 font-medium text-ink" : "text-muted hover:text-ink",
+                  speed === v
+                    ? "bg-surface-2 font-medium text-ink"
+                    : "text-muted hover:text-ink",
                 )}
               >
                 {v}×
@@ -578,7 +744,11 @@ function ScriptedPreview({ slug }: { slug: string }) {
             aria-label={playing ? "Pause" : "Play"}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-white hover:bg-ink-2"
           >
-            {playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+            {playing ? (
+              <Pause size={13} fill="currentColor" />
+            ) : (
+              <Play size={13} fill="currentColor" />
+            )}
             {playing ? "Pause" : "Play"}
           </button>
         </div>
@@ -588,10 +758,17 @@ function ScriptedPreview({ slug }: { slug: string }) {
         <span className="w-12 flex-none text-[12px] text-subtle tabular-nums">
           {Math.max(step + 1, 0)}/{steps.length}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink" aria-live="polite" data-demo-step>
+        <span
+          className="min-w-0 flex-1 truncate text-[12.5px] text-ink"
+          aria-live="polite"
+          data-demo-step
+        >
           {current ? current.label : playing ? "Starting…" : "Paused"}
         </span>
-        <div className="hidden flex-none items-center gap-[3px] sm:flex" aria-label="Steps">
+        <div
+          className="hidden flex-none items-center gap-[3px] sm:flex"
+          aria-label="Steps"
+        >
           {steps.map((s, i) => (
             <button
               key={i}
@@ -604,7 +781,11 @@ function ScriptedPreview({ slug }: { slug: string }) {
               <span
                 className={cn(
                   "block h-[5px] w-3 rounded-full transition-colors",
-                  i < step ? "bg-ink/70" : i === step ? "bg-accent" : "bg-surface-3 group-hover:bg-line-strong",
+                  i < step
+                    ? "bg-ink/70"
+                    : i === step
+                      ? "bg-accent"
+                      : "bg-surface-3 group-hover:bg-line-strong",
                 )}
               />
             </button>
@@ -630,14 +811,28 @@ function DemoCursor({ cursor }: { cursor: Cursor }) {
     <div
       aria-hidden
       className="pointer-events-none absolute top-0 left-0 z-[70] transition-opacity duration-200"
-      style={{ transform: `translate(${cursor.x - 3}px, ${cursor.y - 2}px)`, opacity: cursor.visible ? 1 : 0 }}
+      style={{
+        transform: `translate(${cursor.x - 3}px, ${cursor.y - 2}px)`,
+        opacity: cursor.visible ? 1 : 0,
+      }}
     >
       <span
         className="absolute -top-3 -left-3 h-[30px] w-[30px] rounded-full bg-accent/25 transition-transform duration-150"
         style={{ transform: cursor.down ? "scale(1)" : "scale(0)" }}
       />
-      <svg width="18" height="22" viewBox="0 0 18 22" className="relative drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.3)]">
-        <path d="M1.5 1.5v16.2l4.3-4.1 2.9 6.6 2.9-1.3-2.9-6.5h6z" fill="#111318" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+      <svg
+        width="18"
+        height="22"
+        viewBox="0 0 18 22"
+        className="relative drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.3)]"
+      >
+        <path
+          d="M1.5 1.5v16.2l4.3-4.1 2.9 6.6 2.9-1.3-2.9-6.5h6z"
+          fill="#111318"
+          stroke="#fff"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
       </svg>
     </div>
   );
