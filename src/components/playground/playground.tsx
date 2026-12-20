@@ -1,20 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Check,
-  ChevronDown,
-  Link2,
-  RotateCcw,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { Check, ChevronDown, Link2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { COMPONENTS } from "@/registry/components";
-import type {
-  ComponentDefinition,
-  Config,
-  ConfigValue,
-} from "@/registry/types";
+import type { ComponentDefinition, Config, ConfigValue } from "@/registry/types";
 import { sanitizeAxisValue } from "@/lib/axis";
 import { AxisDropdown } from "./axis-dropdown";
 import { cn } from "@/lib/cn";
@@ -29,28 +18,12 @@ import { WipTag, componentTag } from "@/components/shell/wip-tag";
 
 /* --------------------------------- Pieces ---------------------------------- */
 
-function Section({
-  id,
-  title,
-  description,
-  children,
-}: {
-  id: string;
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
+function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20">
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">
-          {title}
-        </h2>
-        {description && (
-          <p className="hidden text-[12.5px] text-subtle sm:block">
-            {description}
-          </p>
-        )}
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
+        {description && <p className="hidden text-[12.5px] text-subtle sm:block">{description}</p>}
       </div>
       {children}
     </section>
@@ -77,17 +50,9 @@ function ControlGroupView<C extends Config>({
         className="flex h-10 w-full items-center justify-between px-4 text-[12px] font-semibold tracking-wide text-ink-2 uppercase hover:bg-surface-2/60"
       >
         {title}
-        <ChevronDown
-          size={14}
-          className={cn(
-            "text-subtle transition-transform",
-            !open && "-rotate-90",
-          )}
-        />
+        <ChevronDown size={14} className={cn("text-subtle transition-transform", !open && "-rotate-90")} />
       </button>
-      {open && (
-        <div className="flex flex-col gap-4 px-4 pt-1 pb-5">{children}</div>
-      )}
+      {open && <div className="flex flex-col gap-4 px-4 pt-1 pb-5">{children}</div>}
     </div>
   );
 }
@@ -106,11 +71,7 @@ export function Playground({ slug }: { slug: string }) {
     if (s) {
       const decoded = decodeConfig(s, def.defaults);
       if (decoded) {
-        for (const axis of [
-          def.axes.variants,
-          def.axes.sizes,
-          def.axes.states,
-        ]) {
+        for (const axis of [def.axes.variants, def.axes.sizes, def.axes.states]) {
           decoded[axis.key] = sanitizeAxisValue(axis, decoded[axis.key]);
         }
       }
@@ -139,22 +100,14 @@ export function Playground({ slug }: { slug: string }) {
     },
     [def],
   );
-  const setConfig = useCallback(
-    (patch: Partial<Config>) =>
-      setConfigState((p) => ({ ...p, ...patch }) as Config),
-    [],
-  );
+  const setConfig = useCallback((patch: Partial<Config>) => setConfigState((p) => ({ ...p, ...patch }) as Config), []);
   const reset = () => setConfigState(def.defaults);
 
   const tabs = useMemo(() => def.getCode(config), [def, config]);
-  const changedAxes = [
-    def.axes.variants,
-    def.axes.sizes,
-    def.axes.states,
-  ].filter((a) => config[a.key] !== def.defaults[a.key]).length;
-  const changed = Object.keys(config).filter(
-    (k) => config[k] !== def.defaults[k],
+  const changedAxes = [def.axes.variants, def.axes.sizes, def.axes.states].filter(
+    (a) => config[a.key] !== def.defaults[a.key],
   ).length;
+  const changed = Object.keys(config).filter((k) => config[k] !== def.defaults[k]).length;
 
   const share = async () => {
     if (await copyText(window.location.href)) {
@@ -168,11 +121,7 @@ export function Playground({ slug }: { slug: string }) {
       <div className="flex h-14 flex-none items-center justify-between border-b border-line px-4">
         <div>
           <div className="text-[13px] font-semibold">Customise</div>
-          <div className="text-[11.5px] text-subtle">
-            {changed
-              ? `${changed} change${changed === 1 ? "" : "s"} from default`
-              : "Default configuration"}
-          </div>
+          <div className="text-[11.5px] text-subtle">{changed ? `${changed} change${changed === 1 ? "" : "s"} from default` : "Default configuration"}</div>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -195,9 +144,7 @@ export function Playground({ slug }: { slug: string }) {
       </div>
       <div className="scrollbar-thin flex-1 overflow-y-auto">
         {def.controls.map((group) => {
-          const visible = group.controls.filter(
-            (c) => !c.when || c.when(config),
-          );
+          const visible = group.controls.filter((c) => !c.when || c.when(config));
           if (!visible.length) return null;
           return (
             <ControlGroupView key={group.title} title={group.title}>
@@ -205,29 +152,13 @@ export function Playground({ slug }: { slug: string }) {
                 c.type === "axis" ? (
                   <div key={c.key} className="flex flex-col gap-2">
                     <div className="flex flex-col">
-                      <span className="text-[12.5px] font-medium text-ink-2">
-                        {c.label}
-                      </span>
-                      {c.hint && (
-                        <span className="text-[11.5px] leading-4 text-subtle">
-                          {c.hint}
-                        </span>
-                      )}
+                      <span className="text-[12.5px] font-medium text-ink-2">{c.label}</span>
+                      {c.hint && <span className="text-[11.5px] leading-4 text-subtle">{c.hint}</span>}
                     </div>
-                    <AxisDropdown
-                      full
-                      axis={def.axes[c.axis]}
-                      value={config[c.key]}
-                      onChange={(v) => setValue(c.key, v)}
-                    />
+                    <AxisDropdown full axis={def.axes[c.axis]} value={config[c.key]} onChange={(v) => setValue(c.key, v)} />
                   </div>
                 ) : (
-                  <Control
-                    key={c.key}
-                    def={c}
-                    value={config[c.key]}
-                    onChange={(v) => setValue(c.key, v)}
-                  />
+                  <Control key={c.key} def={c} value={config[c.key]} onChange={(v) => setValue(c.key, v)} />
                 ),
               )}
             </ControlGroupView>
@@ -252,13 +183,9 @@ export function Playground({ slug }: { slug: string }) {
               <div className="max-w-2xl">
                 <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-[-0.02em]">
                   {def.name}
-                  {componentTag(def.slug) && (
-                    <WipTag>{componentTag(def.slug)}</WipTag>
-                  )}
+                  {componentTag(def.slug) && <WipTag>{componentTag(def.slug)}</WipTag>}
                 </h1>
-                <p className="mt-2 text-[14px] leading-6 text-muted">
-                  {def.description}
-                </p>
+                <p className="mt-2 text-[14px] leading-6 text-muted">{def.description}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -266,11 +193,7 @@ export function Playground({ slug }: { slug: string }) {
                   onClick={share}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-[12.5px] font-medium shadow-xs hover:bg-surface-2"
                 >
-                  {shared ? (
-                    <Check size={13} className="text-success" />
-                  ) : (
-                    <Link2 size={13} />
-                  )}
+                  {shared ? <Check size={13} className="text-success" /> : <Link2 size={13} />}
                   {shared ? "Link copied" : "Share configuration"}
                 </button>
                 <button
@@ -285,43 +208,21 @@ export function Playground({ slug }: { slug: string }) {
           </header>
 
           {/* Preview */}
-          <Section
-            id="preview"
-            title="Playground"
-            description="Variants, sizes and states combine independently."
-          >
+          <Section id="preview" title="Playground" description="Variants, sizes and states combine independently.">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                {[def.axes.variants, def.axes.sizes, def.axes.states].map(
-                  (axis) => (
-                    <AxisDropdown
-                      key={axis.key}
-                      axis={axis}
-                      value={config[axis.key]}
-                      onChange={(v) => setValue(axis.key, v)}
-                    />
-                  ),
-                )}
+                {[def.axes.variants, def.axes.sizes, def.axes.states].map((axis) => (
+                  <AxisDropdown key={axis.key} axis={axis} value={config[axis.key]} onChange={(v) => setValue(axis.key, v)} />
+                ))}
                 {changedAxes > 0 && (
                   <button
                     type="button"
                     onClick={() =>
                       setConfigState((prev) => {
                         let next = { ...prev } as Config;
-                        for (const axis of [
-                          def.axes.variants,
-                          def.axes.sizes,
-                          def.axes.states,
-                        ]) {
+                        for (const axis of [def.axes.variants, def.axes.sizes, def.axes.states]) {
                           next[axis.key] = def.defaults[axis.key];
-                          next = {
-                            ...next,
-                            ...(def.onChange?.(
-                              axis.key,
-                              def.defaults[axis.key],
-                              next,
-                            ) ?? {}),
-                          } as Config;
+                          next = { ...next, ...(def.onChange?.(axis.key, def.defaults[axis.key], next) ?? {}) } as Config;
                         }
                         return next;
                       })
@@ -337,11 +238,7 @@ export function Playground({ slug }: { slug: string }) {
           </Section>
 
           {/* Code */}
-          <Section
-            id="code"
-            title="Code"
-            description="Generated from the configuration above."
-          >
+          <Section id="code" title="Code" description="Generated from the configuration above.">
             <CodePanel tabs={tabs} componentSlug={def.slug} />
           </Section>
 
@@ -349,18 +246,11 @@ export function Playground({ slug }: { slug: string }) {
           <Section id="installation" title="Installation">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-line bg-surface p-4">
-                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">
-                  1 · Install dependencies
-                </div>
+                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">1 · Install dependencies</div>
                 <div className="overflow-hidden rounded-lg border border-line bg-[#fcfcfb]">
-                  <CodeBlock
-                    code={`npm install ${def.install.dependencies.join(" ")}`}
-                    language="bash"
-                  />
+                  <CodeBlock code={`npm install ${def.install.dependencies.join(" ")}`} language="bash" />
                 </div>
-                <div className="mt-4 mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">
-                  2 · Copy the component files
-                </div>
+                <div className="mt-4 mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">2 · Copy the component files</div>
                 <ul className="flex flex-col gap-1">
                   {def.install.files.map((f) => (
                     <li key={f} className="font-mono text-[12px] text-ink-2">
@@ -368,19 +258,12 @@ export function Playground({ slug }: { slug: string }) {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-[12.5px] text-muted">
-                  Use “Download component” in the code panel to get every file
-                  at once.
-                </p>
+                <p className="mt-3 text-[12.5px] text-muted">Use “Download component” in the code panel to get every file at once.</p>
               </div>
               <div className="rounded-xl border border-line bg-surface p-4">
-                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">
-                  Notes
-                </div>
+                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">Notes</div>
                 <ul className="flex list-disc flex-col gap-2 pl-4 text-[13px] leading-5 text-muted marker:text-faint">
-                  {def.install.notes?.map((n) => (
-                    <li key={n}>{n}</li>
-                  ))}
+                  {def.install.notes?.map((n) => <li key={n}>{n}</li>)}
                 </ul>
               </div>
             </div>
@@ -400,22 +283,11 @@ export function Playground({ slug }: { slug: string }) {
                 </thead>
                 <tbody>
                   {def.props.map((p) => (
-                    <tr
-                      key={p.name}
-                      className="border-b border-line align-top last:border-0"
-                    >
-                      <td className="px-4 py-3 font-mono text-[12px] font-medium whitespace-nowrap text-ink">
-                        {p.name}
-                      </td>
-                      <td className="max-w-[260px] px-4 py-3 font-mono text-[11.5px] text-accent">
-                        {p.type}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11.5px] whitespace-nowrap text-muted">
-                        {p.default ?? "–"}
-                      </td>
-                      <td className="px-4 py-3 leading-5 text-muted">
-                        {p.description}
-                      </td>
+                    <tr key={p.name} className="border-b border-line align-top last:border-0">
+                      <td className="px-4 py-3 font-mono text-[12px] font-medium whitespace-nowrap text-ink">{p.name}</td>
+                      <td className="max-w-[260px] px-4 py-3 font-mono text-[11.5px] text-accent">{p.type}</td>
+                      <td className="px-4 py-3 font-mono text-[11.5px] whitespace-nowrap text-muted">{p.default ?? "–"}</td>
+                      <td className="px-4 py-3 leading-5 text-muted">{p.description}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -433,10 +305,7 @@ export function Playground({ slug }: { slug: string }) {
                   ["Accessibility", def.guidelines.accessibility, "bg-accent"],
                 ] as const
               ).map(([title, items, dot]) => (
-                <div
-                  key={title}
-                  className="rounded-xl border border-line bg-surface p-4"
-                >
+                <div key={title} className="rounded-xl border border-line bg-surface p-4">
                   <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold">
                     <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />
                     {title}
@@ -454,19 +323,11 @@ export function Playground({ slug }: { slug: string }) {
       </div>
 
       {/* Right panel: docked on xl, drawer below */}
-      <aside className="sticky top-0 hidden h-dvh w-[300px] flex-none border-l border-line bg-surface xl:block">
-        {panel}
-      </aside>
+      <aside className="sticky top-0 hidden h-dvh w-[300px] flex-none border-l border-line bg-surface xl:block">{panel}</aside>
       {panelOpen && (
         <div className="fixed inset-0 z-40 xl:hidden">
-          <div
-            className="absolute inset-0 bg-ink/30"
-            onClick={() => setPanelOpen(false)}
-            aria-hidden
-          />
-          <aside className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg">
-            {panel}
-          </aside>
+          <div className="absolute inset-0 bg-ink/30" onClick={() => setPanelOpen(false)} aria-hidden />
+          <aside className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg">{panel}</aside>
         </div>
       )}
     </div>

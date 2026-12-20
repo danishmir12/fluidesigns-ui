@@ -13,13 +13,7 @@ type Tab = { slug: string; title: string; tag?: string };
  * the demos scroll underneath, with a "Get code" button that opens the active
  * component's code (every export format, with copy and download) in a modal.
  */
-export function PreviewTabsBar({
-  items,
-  slug,
-}: {
-  items: Tab[];
-  slug: string;
-}) {
+export function PreviewTabsBar({ items, slug }: { items: Tab[]; slug: string }) {
   const sentinel = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
 
@@ -48,10 +42,7 @@ export function PreviewTabsBar({
             : "border-transparent bg-transparent",
         )}
       >
-        <nav
-          aria-label="Components"
-          className="-mx-1 min-w-0 overflow-x-auto px-1"
-        >
+        <nav aria-label="Components" className="-mx-1 min-w-0 overflow-x-auto px-1">
           <div className="inline-flex gap-1 rounded-lg border border-line bg-surface p-1">
             {items.map((i) => {
               const active = i.slug === slug;
@@ -63,18 +54,12 @@ export function PreviewTabsBar({
                   data-preview-tab={i.slug}
                   className={cn(
                     "inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] whitespace-nowrap transition-colors",
-                    active
-                      ? "bg-ink font-medium text-white"
-                      : "text-muted hover:bg-surface-2 hover:text-ink",
+                    active ? "bg-ink font-medium text-white" : "text-muted hover:bg-surface-2 hover:text-ink",
                   )}
                 >
                   {i.title}
                   {i.tag && !active && <WipTag>{i.tag}</WipTag>}
-                  {i.tag && active && (
-                    <span className="text-[11px] font-medium text-white/60">
-                      {i.tag}
-                    </span>
-                  )}
+                  {i.tag && active && <span className="text-[11px] font-medium text-white/60">{i.tag}</span>}
                 </Link>
               );
             })}

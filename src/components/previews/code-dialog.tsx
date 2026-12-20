@@ -31,15 +31,9 @@ export function CodeDialog({
 }) {
   const def = COMPONENTS[slug];
   const [open, setOpen] = useState(false);
-  const full = useMemo(
-    () => (def ? ({ ...def.defaults, ...(config ?? {}) } as Config) : null),
-    [def, config],
-  );
+  const full = useMemo(() => (def ? ({ ...def.defaults, ...(config ?? {}) } as Config) : null), [def, config]);
   // Only build the code once the modal is opened.
-  const tabs = useMemo(
-    () => (open && def && full ? def.getCode(full) : null),
-    [open, def, full],
-  );
+  const tabs = useMemo(() => (open && def && full ? def.getCode(full) : null), [open, def, full]);
   if (!def || !full) return null;
   const enc = encodeConfig(full, def.defaults);
   const playground = `/components/${slug}${enc ? `?config=${enc}` : ""}`;
@@ -62,9 +56,7 @@ export function CodeDialog({
           <button
             type="button"
             data-code-button
-            aria-label={
-              title ? `View code for ${title}` : `View ${def.name} code`
-            }
+            aria-label={title ? `View code for ${title}` : `View ${def.name} code`}
             title="View and copy the code for this setup"
             className="inline-flex h-6 flex-none items-center gap-1 rounded-full border border-line bg-surface px-2 text-[11.5px] font-medium text-muted transition-colors hover:border-ink/20 hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/20 focus-visible:outline-none"
           >
@@ -82,15 +74,10 @@ export function CodeDialog({
         >
           <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4">
             <div className="min-w-0">
-              <Dialog.Title className="text-[17px] font-semibold tracking-[-0.01em]">
-                {heading}
-              </Dialog.Title>
+              <Dialog.Title className="text-[17px] font-semibold tracking-[-0.01em]">{heading}</Dialog.Title>
               <p className="mt-1 text-[13px] text-muted">
-                {title
-                  ? `The ${def.name.toLowerCase()} exactly as set up in this preview. `
-                  : "The default setup. "}
-                View it in each format, copy a file or download the whole
-                component.{" "}
+                {title ? `The ${def.name.toLowerCase()} exactly as set up in this preview. ` : "The default setup. "}
+                View it in each format, copy a file or download the whole component.{" "}
                 <Link
                   href={playground}
                   onClick={() => setOpen(false)}
