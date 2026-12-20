@@ -511,6 +511,22 @@ await page.$eval('[data-clip="modal-confirm"]', (e) => e.scrollIntoView({ block:
 const mc = await page.$eval('[data-clip="modal-confirm"] [data-preview-card]', (e) => e.textContent);
 ok("modal auto clip reaches its success state", mc.includes("Published"));
 
+// Previews: the component tabs stay pinned while scrolling; "Get code" opens the code in a modal.
+{
+  await page.goto(`${BASE}/previews/data-tables`, { waitUntil: "networkidle0" });
+  const bar = () => page.evaluate(() => { const b = [...document.querySelectorAll("[data-preview-bar]")].find((e) => e.checkVisibility()); const r = b.getBoundingClientRect(); return { top: Math.round(r.top), stuck: b.hasAttribute("data-stuck") }; });
+  const before = await bar();
+  await page.evaluate(() => window.scrollTo(0, 1600)); await sleep(400);
+  const after = await bar();
+  ok(`preview tabs stick to the top while scrolling (${JSON.stringify(before)} -> ${JSON.stringify(after)})`, before.top > 100 && !before.stuck && after.top === 0 && after.stuck);
+  await page.evaluate(() => [...document.querySelectorAll("[data-get-code]")].find((e) => e.checkVisibility()).click());
+  await page.waitForSelector("[data-code-dialog]"); await sleep(800);
+  const dlg = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, tabs: [...d.querySelectorAll('[aria-label="Code format"] [role=tab]')].map((t) => t.textContent).join(","), hasCode: d.textContent.includes("DataTable"), copy: !!d.querySelector("button")?.closest("[data-code-dialog]") && d.textContent.includes("Copy code") }));
+  ok(`Get code opens a modal with every format and Copy code (${dlg.title}: ${dlg.tabs})`, dlg.title === "Data Table code" && dlg.tabs === "React,Next.js,HTML,CSS,Tailwind,TypeScript" && dlg.hasCode && dlg.copy);
+  await page.keyboard.press("Escape"); await sleep(300);
+  ok("Escape closes the code modal", !(await page.$("[data-code-dialog]")));
+}
+
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
 if (failures || errors.length) process.exit(1);
