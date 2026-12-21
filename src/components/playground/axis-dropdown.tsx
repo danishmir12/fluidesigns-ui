@@ -84,11 +84,11 @@ export function AxisDropdown({
                         className={cn(
                           "grid h-4 w-4 flex-none place-items-center border transition-colors",
                           groupSingle ? "rounded-full" : "rounded-[4px]",
-                          active ? "border-ink bg-ink text-white" : "border-line-strong bg-surface",
+                          active ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface",
                         )}
                       >
                         {active &&
-                          (groupSingle ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : <Check size={11} strokeWidth={3} />)}
+                          (groupSingle ? <span className="h-1.5 w-1.5 rounded-full bg-on-accent" /> : <Check size={11} strokeWidth={3} />)}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-ink">{o.label}</span>

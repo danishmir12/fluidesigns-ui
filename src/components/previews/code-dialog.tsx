@@ -1,5 +1,6 @@
 "use client";
 
+import { hrefFor } from "@/registry/navigation";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
@@ -36,7 +37,7 @@ export function CodeDialog({
   const tabs = useMemo(() => (open && def && full ? def.getCode(full) : null), [open, def, full]);
   if (!def || !full) return null;
   const enc = encodeConfig(full, def.defaults);
-  const playground = `/components/${slug}${enc ? `?config=${enc}` : ""}`;
+  const playground = `${hrefFor(slug) ?? ""}${enc ? `?config=${enc}` : ""}`;
   const heading = title ? `${title}: code` : `${def.name} code`;
 
   return (
@@ -47,7 +48,7 @@ export function CodeDialog({
             type="button"
             data-get-code
             aria-label="Get code"
-            className="inline-flex h-9 flex-none items-center gap-2 rounded-lg bg-ink px-3.5 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-ink/85 focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none"
+            className="inline-flex h-9 flex-none items-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-medium text-on-accent shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
           >
             <Code2 size={15} />
             <span className="hidden sm:inline">Get code</span>
@@ -58,7 +59,7 @@ export function CodeDialog({
             data-code-button
             aria-label={title ? `View code for ${title}` : `View ${def.name} code`}
             title="View and copy the code for this setup"
-            className="inline-flex h-6 flex-none items-center gap-1 rounded-full border border-line bg-surface px-2 text-[11.5px] font-medium text-muted transition-colors hover:border-ink/20 hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/20 focus-visible:outline-none"
+            className="inline-flex h-6 flex-none items-center gap-1 rounded-full border border-line bg-surface px-2 text-[11.5px] font-medium text-muted transition-colors hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
           >
             <Code2 size={12} />
             Code
@@ -66,11 +67,11 @@ export function CodeDialog({
         )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[80] bg-[rgb(16_24_40/0.32)] backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-[80] bg-canvas/70 backdrop-blur-sm" />
         <Dialog.Content
           data-code-dialog
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-[80] flex max-h-[min(86dvh,820px)] w-[min(960px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-[0_24px_48px_-12px_rgb(16_24_40/0.25)] focus:outline-none"
+          className="fixed top-1/2 left-1/2 z-[80] flex max-h-[min(86dvh,820px)] w-[min(960px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-overlay focus:outline-none"
         >
           <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4">
             <div className="min-w-0">

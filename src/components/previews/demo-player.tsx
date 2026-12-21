@@ -7,6 +7,7 @@ import { COMPONENTS } from "@/registry/components";
 import type { ComponentDefinition, Config, ConfigValue, DemoClip, DemoScript, DemoStep, DemoTarget } from "@/registry/types";
 import { cn } from "@/lib/cn";
 import { PreviewCard } from "@/components/playground/preview-card";
+import { hrefFor } from "@/registry/navigation";
 import { WipTag, componentTag } from "@/components/shell/wip-tag";
 import { CodeDialog } from "@/components/previews/code-dialog";
 
@@ -544,7 +545,7 @@ function ScriptedPreview({ slug }: { slug: string }) {
             {tag && <WipTag>{tag}</WipTag>}
           </h2>
           <Link
-            href={`/components/${slug}`}
+            href={hrefFor(slug) ?? "/"}
             className="inline-flex items-center gap-0.5 text-[12.5px] text-muted hover:text-ink"
           >
             Open playground <ArrowUpRight size={13} />
@@ -581,7 +582,7 @@ function ScriptedPreview({ slug }: { slug: string }) {
             type="button"
             onClick={toggle}
             aria-label={playing ? "Pause" : "Play"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-white hover:bg-ink-2"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
           >
             {playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
             {playing ? "Pause" : "Play"}

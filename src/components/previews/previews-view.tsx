@@ -2,9 +2,11 @@ import { NAVIGATION } from "@/registry/navigation";
 import { DemoPlayer } from "@/components/previews/demo-player";
 import { PreviewTabsBar } from "@/components/previews/preview-tabs-bar";
 
-/** Components that have a live preview, in navigation order. */
+/** Components that have a live preview: molecules first, then atoms, in navigation order. */
 export function previewableComponents() {
-  return NAVIGATION.find((s) => s.base === "/components")!.items.filter((i) => i.status === "ready");
+  return ["/molecules", "/atoms"].flatMap((base) =>
+    NAVIGATION.find((s) => s.base === base)!.items.filter((i) => i.status === "ready"),
+  );
 }
 
 /**

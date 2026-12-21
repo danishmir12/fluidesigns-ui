@@ -13,7 +13,7 @@ function getHighlighter() {
         import("shiki/engine/javascript"),
       ]);
       return createHighlighterCore({
-        themes: [import("@shikijs/themes/github-light-default")],
+        themes: [import("@shikijs/themes/github-dark-default")],
         langs: [
           import("@shikijs/langs/tsx"),
           import("@shikijs/langs/typescript"),
@@ -38,7 +38,7 @@ export function CodeBlock({ code, language }: { code: string; language: string }
     getHighlighter()
       .then((h) => {
         if (cancelled) return;
-        setHtml(h.codeToHtml(code, { lang: LANG[language] ?? "tsx", theme: "github-light-default" }));
+        setHtml(h.codeToHtml(code, { lang: LANG[language] ?? "tsx", theme: "github-dark-default" }));
       })
       .catch(() => setHtml(null));
     return () => {

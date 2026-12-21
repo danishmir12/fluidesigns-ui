@@ -1,0 +1,80 @@
+/* Revenue dashboard page layout. The components bring their own styles. */
+.fdpage {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  padding: 28px;
+  background: #f7f8fb;
+  color: #181d27;
+  font-size: 13.5px;
+}
+.fdpage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.fdpage-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fdpage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fdpage-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.fdpage-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.fdpage-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e9e9eb;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.fdpage-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fdpage-panel-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Container queries keep the layout right however wide the page is embedded. */
+.fdpage {
+  container-type: inline-size;
+}
+@container (max-width: 820px) {
+  .fdpage-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fdpage-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 560px) {
+  .fdpage-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

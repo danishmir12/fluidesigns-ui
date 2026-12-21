@@ -13,6 +13,7 @@ import { decodeConfig, encodeConfig } from "@/lib/config-url";
 import { CodeBlock } from "./code-block";
 import { PreviewCard } from "./preview-card";
 import { WipTag, componentTag } from "@/components/shell/wip-tag";
+import { Breadcrumb, PrevNext, Relations } from "@/components/nav/relations";
 
 /* ------------------------------ URL persistence ----------------------------- */
 
@@ -174,11 +175,7 @@ export function Playground({ slug }: { slug: string }) {
         <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 py-8 md:px-8 lg:px-10">
           {/* Header */}
           <header className="flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-[12.5px] text-subtle">
-              <span>Components</span>
-              <span>/</span>
-              <span className="text-muted">{def.name}</span>
-            </div>
+            <Breadcrumb slug={def.slug} />
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-2xl">
                 <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-[-0.02em]">
@@ -186,6 +183,9 @@ export function Playground({ slug }: { slug: string }) {
                   {componentTag(def.slug) && <WipTag>{componentTag(def.slug)}</WipTag>}
                 </h1>
                 <p className="mt-2 text-[14px] leading-6 text-muted">{def.description}</p>
+                <div className="mt-4">
+                  <Relations slug={def.slug} />
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -199,7 +199,7 @@ export function Playground({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={() => setPanelOpen(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-[12.5px] font-medium text-white hover:bg-ink-2 xl:hidden"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-medium text-on-accent hover:bg-accent-hover xl:hidden"
                 >
                   <SlidersHorizontal size={13} /> Customise
                 </button>
@@ -247,7 +247,7 @@ export function Playground({ slug }: { slug: string }) {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-line bg-surface p-4">
                 <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">1 · Install dependencies</div>
-                <div className="overflow-hidden rounded-lg border border-line bg-[#fcfcfb]">
+                <div className="overflow-hidden rounded-lg border border-line bg-[#0c0f22]">
                   <CodeBlock code={`npm install ${def.install.dependencies.join(" ")}`} language="bash" />
                 </div>
                 <div className="mt-4 mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">2 · Copy the component files</div>
@@ -319,6 +319,8 @@ export function Playground({ slug }: { slug: string }) {
               ))}
             </div>
           </Section>
+
+          <PrevNext slug={def.slug} />
         </div>
       </div>
 
@@ -326,7 +328,7 @@ export function Playground({ slug }: { slug: string }) {
       <aside className="sticky top-0 hidden h-dvh w-[300px] flex-none border-l border-line bg-surface xl:block">{panel}</aside>
       {panelOpen && (
         <div className="fixed inset-0 z-40 xl:hidden">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setPanelOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-canvas/70 backdrop-blur-sm" onClick={() => setPanelOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg">{panel}</aside>
         </div>
       )}

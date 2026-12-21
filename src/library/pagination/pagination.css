@@ -1,0 +1,105 @@
+/* Fluidesigns Pagination */
+.fdpg {
+  --fdpg-h: 32px;
+  --fdpg-fs: 13px;
+  --fdpg-radius: 8px;
+  --fdpg-fg: #181d27;
+  --fdpg-muted: #535862;
+  --fdpg-border: #e4e4e7;
+  --fdpg-active-bg: #ffffff;
+  --fdpg-hover-bg: #f5f5f5;
+  --fdpg-accent: #2a4bd7;
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fdpg-muted);
+  font-size: var(--fdpg-fs);
+  font-variant-numeric: tabular-nums;
+}
+.fdpg-pages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fdpg-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--fdpg-h);
+  height: var(--fdpg-h);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--fdpg-radius);
+  background: transparent;
+  color: var(--fdpg-muted);
+  font: inherit;
+  font-size: var(--fdpg-fs);
+  cursor: pointer;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.fdpg-btn svg {
+  flex: none;
+  width: calc(var(--fdpg-fs) + 2px);
+  height: calc(var(--fdpg-fs) + 2px);
+}
+.fdpg-btn:hover:not(:disabled) {
+  background: var(--fdpg-hover-bg);
+  color: var(--fdpg-fg);
+}
+.fdpg-btn:focus-visible {
+  outline: 2px solid var(--fdpg-accent);
+  outline-offset: 1px;
+}
+.fdpg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.fdpg-page[aria-current="page"] {
+  border-color: var(--fdpg-border);
+  background: var(--fdpg-active-bg);
+  color: var(--fdpg-fg);
+  font-weight: 550;
+}
+.fdpg-page[aria-current="page"]:disabled {
+  opacity: 1;
+}
+.fdpg-step {
+  border-color: var(--fdpg-border);
+  background: var(--fdpg-active-bg);
+  color: var(--fdpg-fg);
+  font-weight: 500;
+}
+.fdpg[data-variant="numbered"] .fdpg-step {
+  padding: 0 10px;
+}
+.fdpg[data-variant="numbered"] .fdpg-step:first-child {
+  padding-left: 7px;
+}
+.fdpg[data-variant="numbered"] .fdpg-step:last-child {
+  padding-right: 7px;
+}
+.fdpg[data-variant="compact"] .fdpg-step,
+.fdpg[data-variant="simple"] .fdpg-step {
+  width: var(--fdpg-h);
+  padding: 0;
+}
+.fdpg-gap {
+  min-width: 20px;
+  text-align: center;
+  user-select: none;
+}
+.fdpg-status {
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.fdpg-status strong {
+  color: var(--fdpg-fg);
+  font-weight: 550;
+}

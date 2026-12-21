@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, X } from "lucide-react";
-import { NAVIGATION } from "@/registry/navigation";
+import { Atom, ChevronDown, Component, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Play, Search, X } from "lucide-react";
+import { levelSections } from "@/registry/navigation";
+import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 import { WipTag } from "@/components/shell/wip-tag";
 
@@ -28,16 +29,16 @@ function setCollapsed(value: boolean) {
 function LogoMark() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="flex-none">
-      <rect x="1" y="1" width="20" height="20" rx="6" fill="#111318" />
+      <rect x="1" y="1" width="20" height="20" rx="6" fill="#6b82f7" />
       <path d="M7 15.5V6.5h8" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d="M7 11h5.5" stroke="#8ea2f2" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M7 11h5.5" stroke="#dfe5ff" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function Logo() {
   return (
-    <Link href="/previews" className="flex items-center gap-2.5 rounded-md outline-offset-4">
+    <Link href="/" className="flex items-center gap-2.5 rounded-md outline-offset-4">
       <LogoMark />
       <span className="text-[14px] font-semibold tracking-[-0.01em]">
         Fluidesigns <span className="font-normal text-subtle">UI</span>
@@ -48,10 +49,29 @@ export function Logo() {
 
 const SHORTCUT_HINT = "Ctrl/⌘ + \\";
 
+const LEVEL_DOT: Record<string, string> = { "/atoms": "bg-[#8ea2ff]", "/molecules": "bg-[#5fd4b8]", "/pages": "bg-[#f2b45a]" };
+
+function NavLink({ href, active, onNavigate, children, className }: { href: string; active: boolean; onNavigate?: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group relative flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
+        active ? "bg-surface-3 font-medium text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
+        className,
+      )}
+    >
+      {active && <span aria-hidden className="absolute top-1.5 bottom-1.5 -left-3 w-[2px] rounded-full bg-accent" />}
+      {children}
+    </Link>
+  );
+}
+
 function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
   const pathname = usePathname();
-  const [q, setQ] = useState("");
-  const query = q.trim().toLowerCase();
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
 
   return (
     <div className="flex h-full flex-col">
@@ -70,68 +90,84 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
         )}
       </div>
       <div className="px-3 pb-2">
-        <label className="flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-subtle focus-within:border-accent">
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            openCommandPalette();
+          }}
+          data-open-palette
+          className="flex h-8 w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[13px] text-subtle transition-colors hover:border-line-strong hover:text-muted"
+        >
           <Search size={13} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Find a component"
-            aria-label="Filter navigation"
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-subtle"
-          />
-        </label>
+          <span className="flex-1 text-left">Find anything</span>
+          <kbd className="rounded border border-line px-1 font-sans text-[10.5px]">⌘K</kbd>
+        </button>
       </div>
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-6" aria-label="Library">
-        <Link
-          href="/previews"
-          onClick={onNavigate}
-          aria-current={pathname.startsWith("/previews") ? "page" : undefined}
-          className={cn(
-            "mt-2 flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
-            pathname.startsWith("/previews") ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
-          )}
-        >
-          Previews
-        </Link>
-        {NAVIGATION.filter((section) => section.base === "/components").map((section) => {
-          const items = section.items.filter((i) => !query || i.title.toLowerCase().includes(query));
-          if (!items.length) return null;
+        <ul className="mt-2 flex flex-col gap-px">
+          <li>
+            <NavLink href="/" active={pathname === "/"} onNavigate={onNavigate}>
+              <span className="flex items-center gap-2.5"><LayoutGrid size={14} className="text-subtle" />Overview</span>
+            </NavLink>
+          </li>
+          <li>
+            <NavLink href="/previews" active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
+              <span className="flex items-center gap-2.5"><Play size={14} className="text-subtle" />Previews</span>
+            </NavLink>
+          </li>
+        </ul>
+        {levelSections().map((section) => {
+          const isClosed = closed[section.base];
           return (
-            <div key={section.title} className="mt-5">
-              <div className="mb-1 px-2.5 text-[11px] font-semibold tracking-[0.06em] text-subtle uppercase">{section.title}</div>
-              <ul className="flex flex-col gap-px">
-                {items.map((item) => {
-                  const href = `${section.base}/${item.slug}`;
-                  const active = pathname === href;
-                  return (
-                    <li key={item.slug}>
-                      <Link
-                        href={href}
-                        onClick={onNavigate}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "group flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
-                          active ? "bg-surface-2 font-medium text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
-                        )}
-                      >
-                        <span className="truncate">{item.title}</span>
-                        {item.status === "planned" ? (
-                          <span className="rounded px-1.5 text-[10.5px] font-medium text-faint">Soon</span>
-                        ) : item.tag ? (
-                          <WipTag>{item.tag}</WipTag>
-                        ) : section.base === "/components" ? (
-                          <span className="h-1.5 w-1.5 rounded-full bg-success/80" aria-label="Ready" />
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+            <div key={section.title} className="mt-5" data-nav-level={section.base.slice(1)}>
+              <div className="mb-1 flex items-center justify-between pr-1">
+                <Link
+                  href={section.base}
+                  onClick={onNavigate}
+                  aria-current={pathname === section.base ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 rounded px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors hover:text-ink",
+                    pathname === section.base ? "text-ink" : "text-subtle",
+                  )}
+                >
+                  <span className={cn("h-1.5 w-1.5 rounded-full", LEVEL_DOT[section.base])} aria-hidden />
+                  {section.title}
+                </Link>
+                <button
+                  type="button"
+                  aria-label={`${isClosed ? "Show" : "Hide"} ${section.title.toLowerCase()}`}
+                  aria-expanded={!isClosed}
+                  onClick={() => setClosed((c) => ({ ...c, [section.base]: !c[section.base] }))}
+                  className="grid h-5 w-5 place-items-center rounded text-faint hover:bg-surface-2 hover:text-muted"
+                >
+                  <ChevronDown size={12} className={cn("transition-transform", isClosed && "-rotate-90")} />
+                </button>
+              </div>
+              {!isClosed && (
+                <ul className="flex flex-col gap-px">
+                  {section.items.map((item) => {
+                    const href = `${section.base}/${item.slug}`;
+                    return (
+                      <li key={item.slug}>
+                        <NavLink href={href} active={pathname === href} onNavigate={onNavigate}>
+                          <span className={cn("truncate", item.status === "planned" && "text-faint group-hover:text-muted")}>{item.title}</span>
+                          {item.status === "planned" ? (
+                            <span className="rounded px-1.5 text-[10.5px] font-medium text-faint">Soon</span>
+                          ) : item.tag ? (
+                            <WipTag>{item.tag}</WipTag>
+                          ) : null}
+                        </NavLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           );
         })}
       </nav>
-      <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.1 · Internal library</div>
+      <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.2 · Atoms → Molecules → Pages</div>
     </div>
   );
 }
@@ -139,12 +175,15 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
+    { href: "/", label: "Overview", icon: LayoutGrid, active: pathname === "/" },
     { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
-    { href: "/components/data-tables", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") },
+    { href: "/atoms", label: "Atoms", icon: Atom, active: pathname.startsWith("/atoms") },
+    { href: "/molecules", label: "Molecules", icon: Component, active: pathname.startsWith("/molecules") },
+    { href: "/pages", label: "Pages", icon: PanelsTopLeft, active: pathname.startsWith("/pages") },
   ];
   return (
     <div className="flex h-full flex-col items-center">
-      <Link href="/previews" aria-label="Fluidesigns UI home" className="grid h-14 w-full flex-none place-items-center">
+      <Link href="/" aria-label="Fluidesigns UI home" className="grid h-14 w-full flex-none place-items-center">
         <LogoMark />
       </Link>
       <button
@@ -157,6 +196,15 @@ function Rail({ onExpand }: { onExpand: () => void }) {
         <PanelLeftOpen size={16} />
       </button>
       <nav aria-label="Library" className="flex flex-col items-center gap-1">
+        <button
+          type="button"
+          aria-label="Find anything"
+          title="Find anything (⌘K)"
+          onClick={openCommandPalette}
+          className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+        >
+          <Search size={16} />
+        </button>
         {items.map(({ href, label, icon: Icon, active }) => (
           <Link
             key={href}
@@ -166,7 +214,7 @@ function Rail({ onExpand }: { onExpand: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "grid h-9 w-9 place-items-center rounded-md transition-colors",
-              active ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2/70 hover:text-ink",
+              active ? "bg-surface-3 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
             )}
           >
             <Icon size={16} />
@@ -195,6 +243,7 @@ export function Sidebar() {
 
   return (
     <>
+      <CommandPalette />
       <aside
         data-collapsed={collapsed || undefined}
         className={cn(
@@ -225,7 +274,7 @@ export function Sidebar() {
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-canvas/70 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-line bg-canvas shadow-lg">
             <button
               type="button"

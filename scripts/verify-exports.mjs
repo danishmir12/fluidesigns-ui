@@ -16,6 +16,15 @@ await build({
     contents: `
       export { dataTableDefinition } from "${root}/src/library/data-table/definition.tsx";
       export { modalDefinition } from "${root}/src/library/modal/definition.tsx";
+      export { textDefinition } from "${root}/src/library/text/definition.tsx";
+      export { buttonDefinition } from "${root}/src/library/button/definition.tsx";
+      export { linkDefinition } from "${root}/src/library/link/definition.tsx";
+      export { checkboxDefinition } from "${root}/src/library/checkbox/definition.tsx";
+      export { searchDefinition } from "${root}/src/library/search/definition.tsx";
+      export { paginationDefinition } from "${root}/src/library/pagination/definition.tsx";
+      export { chartDefinition } from "${root}/src/library/chart/definition.tsx";
+      export { metricCardDefinition } from "${root}/src/library/metric-card/definition.tsx";
+      export { PAGES, pageCode } from "${root}/src/registry/pages.ts";
     `,
     resolveDir: root,
     loader: "ts",
@@ -83,6 +92,31 @@ for (const v of M.axes.variants.options.map((o) => o.value)) for (const s of mod
   const cfg = { ...M.defaults, variant: v, state: s, size: M.axes.sizes.options[i % 5].value };
   if (i % 3 === 0) Object.assign(cfg, { radius: 4, width: 600, showSecondary: false, longContent: true, primaryVariant: "destructive", closeOnBackdrop: false, align: "center", footerAlign: "stretch", showEyebrow: false, showMedia: false, showHint: false, buttonRadius: 999 });
   emit(M, `modal-${i++}`, cfg);
+}
+// Atoms and small molecules: every variant x size, each with a state, plus token overrides on every other one.
+const SMALL = ["textDefinition", "buttonDefinition", "linkDefinition", "checkboxDefinition", "searchDefinition", "paginationDefinition", "chartDefinition", "metricCardDefinition"];
+for (const key of SMALL) {
+  const D = mod[key];
+  const states = ["", ...D.axes.states.options.map((o) => o.value)];
+  let k = 0;
+  for (const v of D.axes.variants.options.map((o) => o.value)) for (const sz of D.axes.sizes.options.map((o) => o.value)) {
+    let cfg = { ...D.defaults, variant: v, size: sz, state: states[k % states.length] };
+    cfg = { ...cfg, ...(D.onChange?.("size", sz, cfg) ?? {}) };
+    if (k % 2) {
+      // Flip every boolean option and nudge numeric tokens so overrides are exported too.
+      for (const [name, val] of Object.entries(D.defaults)) {
+        if (typeof val === "boolean") cfg[name] = !val;
+        else if (typeof val === "number" && val > 0 && !["page", "pageCount", "siblingCount"].includes(name)) cfg[name] = val + 1;
+      }
+    }
+    emit(D, `${D.slug}-${k++}`, cfg);
+  }
+}
+// Pages: the Next.js page, its client component and the library files it imports.
+for (const page of Object.values(mod.PAGES)) {
+  const tabs = mod.pageCode(page);
+  for (const f of tabs.find((t) => t.id === "next").files) if (f.language === "tsx" || f.language === "css") { write(f.filename, f.code); n++; }
+  for (const f of tabs.find((t) => t.id === "react").files) if (f.filename.startsWith("fluidesigns/")) write(`components/${f.filename}`, f.code);
 }
 console.log(`wrote ${n} files`);
 
