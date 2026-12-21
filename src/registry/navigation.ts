@@ -1,38 +1,54 @@
 /**
- * Site structure, following atomic design:
- *   Atoms      the smallest pieces (text, button, checkbox, chart…)
- *   Molecules  components built from atoms (data table, modal, metric card)
- *   Pages      full screens built from molecules and atoms (dashboard)
+ * Site structure: the AI screen library, grouped by the four layers of the AI
+ * stack. Each layer lists the screen types AI companies need; a screen is
+ * "ready" once it has a playground, "planned" until then.
  *
- * To add a component:
+ *   Data for AI                 sourcing, labelling and licensing training data
+ *   Private AI and deployment   running and tuning models inside the client's walls
+ *   Testing and monitoring      knowing the AI works, before and after launch
+ *   Agents and decisions        AI that does work and helps leaders decide
+ *
+ * To add a screen:
  *   1. Build it in src/library/<name>/ (component, types, css, definition.tsx).
  *   2. Register its definition in src/registry/components.ts.
- *   3. Add it here under its level with status "ready", and list what it's built from in `composedOf`.
+ *   3. Flip its item here to status "ready" (the slug must match the definition's).
+ *
+ * The earlier atoms / molecules / pages library is kept in archive/atomic-library.
  */
 export type NavStatus = "ready" | "planned";
 
-export type Level = "atoms" | "molecules" | "pages";
+export type LayerBase = "/data" | "/private-ai" | "/evals" | "/agents";
 
 export interface NavItem {
   slug: string;
   title: string;
   status: NavStatus;
   summary: string;
+  /** What the screen has to show, from the reference brief. */
+  brief?: string[];
   /** Short label shown next to the name, e.g. "WIP" while a component is still being finished. */
   tag?: string;
-  /** Slugs of the atoms and molecules this item is built from. */
+  /** Slugs of other library items this one is built from. */
   composedOf?: string[];
 }
 
 export interface NavSection {
   title: string;
-  base: "/foundations" | "/atoms" | "/molecules" | "/pages";
-  /** One line on what lives at this level. */
+  base: "/foundations" | LayerBase;
+  /** One line on what lives in this layer. */
   description: string;
+  /** Who buys screens in this layer and what they need to see. */
+  audience?: string;
   items: NavItem[];
 }
 
-export const LEVELS: Level[] = ["atoms", "molecules", "pages"];
+/** Dot colour per layer, used across the sidebar, chips and indexes. */
+export const LAYER_COLOR: Record<string, string> = {
+  "/data": "#f2b45a",
+  "/private-ai": "#8ea2ff",
+  "/evals": "#5fd4b8",
+  "/agents": "#ff8f86",
+};
 
 export const NAVIGATION: NavSection[] = [
   {
@@ -49,81 +65,61 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   {
-    title: "Atoms",
-    base: "/atoms",
-    description: "The smallest building blocks. Each one does a single job and can't be broken down further.",
+    title: "Data for AI",
+    base: "/data",
+    description: "Sourcing, labelling and licensing training data.",
+    audience: "Research leads at model labs and robotics companies, who need to trust where every clip came from and that it is ready to train on.",
     items: [
-      { slug: "text", title: "Text", status: "ready", summary: "Every role in the type scale, with tones and skeletons." },
-      { slug: "buttons", title: "Buttons", status: "ready", summary: "Primary, secondary, soft, ghost and destructive actions." },
-      { slug: "links", title: "Links", status: "ready", summary: "Inline, subtle, standalone and external links." },
-      { slug: "checkboxes", title: "Checkboxes", status: "ready", summary: "Checked, indeterminate and error states." },
-      { slug: "search", title: "Search field", status: "ready", summary: "Search with clear, shortcut hint and loading." },
-      { slug: "pagination", title: "Pagination", status: "ready", summary: "Numbered, compact and simple pagers." },
-      { slug: "charts", title: "Charts", status: "ready", summary: "Line, area and bar charts, down to sparklines." },
-      { slug: "inputs", title: "Input Fields", status: "planned", summary: "Text inputs with labels, hints and validation." },
-      { slug: "dropdowns", title: "Dropdowns", status: "planned", summary: "Menus and select lists." },
-      { slug: "tooltips", title: "Tooltips", status: "planned", summary: "Short labels on hover and focus." },
+      {
+        slug: "annotation-review",
+        title: "Annotation review",
+        status: "ready",
+        summary: "Check labels on video, audio and scenes, settle disagreements, accept, fix or reject.",
+        brief: ["Timeline with labelled segments", "Reviewer agreement score", "Accept, fix or reject", "Guidelines beside the work"],
+      },
+      { slug: "dataset-catalog", title: "Dataset catalog", status: "planned", summary: "Browse and buy data by modality and rights.", brief: ["Filters for modality, hours, language, scene", "Licence and consent status on every row", "Provenance link per asset", "Inline preview of a sample clip"] },
+      { slug: "pipeline-run", title: "Pipeline run", status: "planned", summary: "See data move from raw to training-ready.", brief: ["Stages: ingest, de-identify, annotate, QA", "Counts and pass rate per stage", "Flagged items with reasons", "Re-run one stage"] },
+      { slug: "provenance-trail", title: "Provenance and licence trail", status: "planned", summary: "Prove where data came from, for legal teams.", brief: ["Supplier, consent version and terms", "Every transformation, in order", "Who accessed what, when", "Export for a buyer's lawyers"] },
     ],
   },
   {
-    title: "Molecules",
-    base: "/molecules",
-    description: "Components assembled from atoms that work together as one unit.",
+    title: "Private AI and deployment",
+    base: "/private-ai",
+    description: "Running and tuning models inside the client's walls.",
+    audience: "CIOs and security leads in regulated industries, who need to see where the model runs, who can reach it and what it costs.",
     items: [
-      {
-        slug: "data-tables",
-        title: "Data Tables",
-        status: "ready",
-        summary: "Sortable, filterable, selectable tables.",
-        composedOf: ["text", "buttons", "checkboxes", "search", "pagination", "charts"],
-      },
-      {
-        slug: "modals",
-        title: "Modals / Dialogs",
-        status: "ready",
-        summary: "Blocking dialogs for decisions and input.",
-        tag: "WIP",
-        composedOf: ["text", "buttons"],
-      },
-      {
-        slug: "metric-cards",
-        title: "Metric cards",
-        status: "ready",
-        summary: "A number, its change and its trend.",
-        composedOf: ["text", "charts"],
-      },
-      { slug: "tabs", title: "Tabs", status: "planned", summary: "Switch between related views.", composedOf: ["text", "buttons"] },
-      { slug: "cards", title: "Cards", status: "planned", summary: "Grouped content surfaces.", composedOf: ["text", "buttons", "links"] },
-      { slug: "alerts", title: "Alerts", status: "planned", summary: "Inline status messages.", composedOf: ["text", "buttons", "links"] },
-      { slug: "toasts", title: "Toasts", status: "planned", summary: "Transient, non-blocking notifications.", composedOf: ["text", "buttons"] },
+      { slug: "deployment-console", title: "Deployment console", status: "planned", summary: "Where each model runs and whether it is healthy.", brief: ["Location: your cloud, region or on-premises", "Encryption and attestation status", "Versions, traffic and rollback", "Live logs and errors"] },
+      { slug: "fine-tune-job", title: "Fine-tune job", status: "planned", summary: "Teach a model the client's own data.", brief: ["Dataset, base model and settings", "Training curve while it runs", "Scores before and after", "Promote to production"] },
+      { slug: "model-catalog", title: "Model catalog and playground", status: "planned", summary: "Pick and compare models.", brief: ["Size, licence and where it may run", "Side-by-side answers", "Cost and speed per model", "Copy as API call"] },
+      { slug: "security-access", title: "Security and access", status: "planned", summary: "The page a security reviewer opens first.", brief: ["Single sign-on and roles", "Data residency and key management", "Certifications with dates", "Audit log export"] },
     ],
   },
   {
-    title: "Pages",
-    base: "/pages",
-    description: "Full screens assembled from molecules and atoms, ready to adapt.",
+    title: "Testing and monitoring",
+    base: "/evals",
+    description: "Knowing the AI works, before and after launch.",
+    audience: "Engineering and AI platform leads, who want regressions caught, every step explained and spend kept in check.",
     items: [
-      {
-        slug: "dashboard",
-        title: "Dashboard",
-        status: "ready",
-        summary: "Metric cards, a revenue chart and a customer table on one screen.",
-        composedOf: ["metric-cards", "data-tables", "charts", "search", "buttons", "links", "text"],
-      },
-      {
-        slug: "settings",
-        title: "Settings",
-        status: "planned",
-        summary: "Account and billing settings with forms and confirmation dialogs.",
-        composedOf: ["modals", "tabs", "inputs", "checkboxes", "buttons"],
-      },
-      {
-        slug: "customer-detail",
-        title: "Customer detail",
-        status: "planned",
-        summary: "One customer: their plan, usage chart and invoices.",
-        composedOf: ["metric-cards", "charts", "data-tables", "tabs", "links"],
-      },
+      { slug: "eval-results", title: "Evaluation results", status: "planned", summary: "Did the new version get better or worse?", brief: ["Scores per test set and version", "Regressions marked", "Drill into one failing example", "Compare two runs"] },
+      { slug: "trace-view", title: "Trace view", status: "planned", summary: "Every step an AI took, with time and cost.", brief: ["Nested steps and tool calls", "Latency and cost per step", "Inputs and outputs per step", "Jump to the slow or failed step"] },
+      { slug: "usage-cost", title: "Usage and cost", status: "planned", summary: "Spend by model, team and feature.", brief: ["Spend against limits", "Breakdown by model", "Trend and forecast", "Alerts"] },
+    ],
+  },
+  {
+    title: "Agents and decisions",
+    base: "/agents",
+    description: "AI that does work and helps leaders decide.",
+    audience: "Executives and operators, who need reasoning, sources and impact in business terms, with a person approving what matters.",
+    items: [
+      { slug: "what-if-planner", title: "What-if planner", status: "planned", summary: "Change a driver and see what happens.", brief: ["Drivers as sliders or inputs", "Baseline against scenario", "The chain of causes, in words", "Save and compare scenarios"] },
+      { slug: "executive-brief", title: "Executive brief", status: "planned", summary: "What changed, why, and what to do.", brief: ["AI-written summary at the top", "Key figures with their change", "Likely causes", "Recommended actions with owners"] },
+      { slug: "answer-with-sources", title: "Answer with sources", status: "planned", summary: "An answer leaders can check.", brief: ["Inline citations", "Source panel with the passage highlighted", "Confidence or coverage", "Share or export"] },
+      { slug: "document-review", title: "Document review grid", status: "planned", summary: "Ask the same questions of many documents.", brief: ["Rows of documents, columns of questions", "Filled cells with citations", "Flags for risk", "Bulk export"] },
+      { slug: "agent-builder", title: "Agent builder", status: "planned", summary: "Set up an agent without code.", brief: ["Instructions, tools and knowledge", "Guardrails", "Test chat beside the setup", "Versions and publish"] },
+      { slug: "agent-run", title: "Agent run", status: "planned", summary: "Watch an agent work, step by step.", brief: ["Live steps and tool calls", "Short reasoning per step", "Time and cost", "Pause, stop or take over"] },
+      { slug: "human-approval", title: "Human approval", status: "planned", summary: "A person signs off before the AI acts.", brief: ["Proposed action and evidence", "Confidence", "Approve, edit or reject", "Recorded for audit"] },
+      { slug: "workflow-canvas", title: "Workflow canvas", status: "planned", summary: "Chain data, models, tools and people.", brief: ["Nodes for data, model, tool and human", "Run status on each node", "Branching and retries", "Test one node"] },
+      { slug: "workspace-setup", title: "Workspace setup", status: "planned", summary: "First useful result in minutes.", brief: ["Connect data sources", "Set permissions", "Show a first answer early", "Clear progress"] },
     ],
   },
 ];
@@ -132,14 +128,18 @@ export function findNavItem(base: NavSection["base"], slug: string) {
   return NAVIGATION.find((s) => s.base === base)?.items.find((i) => i.slug === slug);
 }
 
-/** Atom, molecule and page sections, in order. */
-export function levelSections() {
+/** The four AI layers, in order (everything except Foundations). */
+export function layerSections() {
   return NAVIGATION.filter((s) => s.base !== "/foundations");
 }
 
-/** Finds a component or page by slug across the atoms, molecules and pages. */
+export function findLayer(id: string) {
+  return layerSections().find((s) => s.base === `/${id}`);
+}
+
+/** Finds a screen by slug across the layers. */
 export function findAnyItem(slug: string): { item: NavItem; section: NavSection } | undefined {
-  for (const section of levelSections()) {
+  for (const section of layerSections()) {
     const item = section.items.find((i) => i.slug === slug);
     if (item) return { item, section };
   }
@@ -151,17 +151,17 @@ export function hrefFor(slug: string): string | undefined {
   return found ? `${found.section.base}/${slug}` : undefined;
 }
 
-/** Molecules and pages that list `slug` in their composedOf. */
+/** Items that list `slug` in their composedOf. */
 export function usedIn(slug: string): { item: NavItem; section: NavSection }[] {
-  return levelSections().flatMap((section) => section.items.filter((i) => i.composedOf?.includes(slug)).map((item) => ({ item, section })));
+  return layerSections().flatMap((section) => section.items.filter((i) => i.composedOf?.includes(slug)).map((item) => ({ item, section })));
 }
 
-/** Previous and next ready items within the same level, for page-to-page navigation. */
+/** Previous and next screens within the same layer, ready ones first. */
 export function siblingsOf(slug: string) {
   const found = findAnyItem(slug);
   if (!found) return { prev: undefined, next: undefined };
-  const ready = found.section.items.filter((i) => i.status === "ready" || i.slug === slug);
-  const i = ready.findIndex((x) => x.slug === slug);
+  const items = found.section.items;
+  const i = items.findIndex((x) => x.slug === slug);
   const wrap = (x?: NavItem) => (x ? { item: x, href: `${found.section.base}/${x.slug}` } : undefined);
-  return { prev: wrap(ready[i - 1]), next: wrap(ready[i + 1]) };
+  return { prev: wrap(items[i - 1]), next: wrap(items[i + 1]) };
 }

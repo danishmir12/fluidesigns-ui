@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The archived atomic library is kept for reference, not built.
+    "archive/**",
   ]),
 ]);
 

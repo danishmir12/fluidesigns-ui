@@ -2,26 +2,16 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Sidebar } from "@/components/shell/sidebar";
 import "./globals.css";
-// Component and page stylesheets load with the shell, so links that prefetch
-// another route never leave a preloaded stylesheet unused.
-import "@/library/button/button.css";
-import "@/library/chart/chart.css";
-import "@/library/checkbox/checkbox.css";
-import "@/library/data-table/data-table.css";
-import "@/library/link/link.css";
-import "@/library/metric-card/metric-card.css";
-import "@/library/modal/modal.css";
-import "@/library/pagination/pagination.css";
-import "@/library/search/search.css";
-import "@/library/text/text.css";
-import "@/templates/dashboard/dashboard.css";
+// Component stylesheets load with the shell, so links that prefetch another
+// route never leave a preloaded stylesheet unused.
+import "@/library/annotation-review/annotation-review.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Fluidesigns UI", template: "%s · Fluidesigns UI" },
-  description: "The Fluidesigns component library: explore, customise and export production-ready UI components.",
+  description: "The Fluidesigns AI screen library: the product screens AI companies need, ready to customise and export.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

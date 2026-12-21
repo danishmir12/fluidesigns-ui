@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Atom, ChevronDown, Component, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, Play, Search, X } from "lucide-react";
-import { levelSections } from "@/registry/navigation";
+import { Activity, Bot, ChevronDown, Database, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, ShieldCheck, X } from "lucide-react";
+import { LAYER_COLOR, layerSections } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 import { WipTag } from "@/components/shell/wip-tag";
@@ -49,7 +49,6 @@ export function Logo() {
 
 const SHORTCUT_HINT = "Ctrl/⌘ + \\";
 
-const LEVEL_DOT: Record<string, string> = { "/atoms": "bg-[#8ea2ff]", "/molecules": "bg-[#5fd4b8]", "/pages": "bg-[#f2b45a]" };
 
 function NavLink({ href, active, onNavigate, children, className }: { href: string; active: boolean; onNavigate?: () => void; children: React.ReactNode; className?: string }) {
   return (
@@ -117,7 +116,7 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             </NavLink>
           </li>
         </ul>
-        {levelSections().map((section) => {
+        {layerSections().map((section) => {
           const isClosed = closed[section.base];
           return (
             <div key={section.title} className="mt-5" data-nav-level={section.base.slice(1)}>
@@ -131,7 +130,7 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                     pathname === section.base ? "text-ink" : "text-subtle",
                   )}
                 >
-                  <span className={cn("h-1.5 w-1.5 rounded-full", LEVEL_DOT[section.base])} aria-hidden />
+                  <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: LAYER_COLOR[section.base] }} aria-hidden />
                   {section.title}
                 </Link>
                 <button
@@ -167,7 +166,7 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
           );
         })}
       </nav>
-      <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.2 · Atoms → Molecules → Pages</div>
+      <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.3 · AI screen library</div>
     </div>
   );
 }
@@ -177,9 +176,10 @@ function Rail({ onExpand }: { onExpand: () => void }) {
   const items = [
     { href: "/", label: "Overview", icon: LayoutGrid, active: pathname === "/" },
     { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
-    { href: "/atoms", label: "Atoms", icon: Atom, active: pathname.startsWith("/atoms") },
-    { href: "/molecules", label: "Molecules", icon: Component, active: pathname.startsWith("/molecules") },
-    { href: "/pages", label: "Pages", icon: PanelsTopLeft, active: pathname.startsWith("/pages") },
+    { href: "/data", label: "Data for AI", icon: Database, active: pathname.startsWith("/data") },
+    { href: "/private-ai", label: "Private AI and deployment", icon: ShieldCheck, active: pathname.startsWith("/private-ai") },
+    { href: "/evals", label: "Testing and monitoring", icon: Activity, active: pathname.startsWith("/evals") },
+    { href: "/agents", label: "Agents and decisions", icon: Bot, active: pathname.startsWith("/agents") },
   ];
   return (
     <div className="flex h-full flex-col items-center">

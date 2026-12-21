@@ -1,15 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { findAnyItem, hrefFor, siblingsOf, usedIn } from "@/registry/navigation";
+import { LAYER_COLOR, findAnyItem, hrefFor, siblingsOf, usedIn } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
-const LEVEL_DOT: Record<string, string> = {
-  "/atoms": "bg-[#8ea2ff]",
-  "/molecules": "bg-[#5fd4b8]",
-  "/pages": "bg-[#f2b45a]",
-};
 
-/** A pill that links to another component or page, with a dot for its level. */
+/** A pill that links to another component or page, with a dot for its layer. */
 export function ItemChip({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
   if (!found) return null;
@@ -23,14 +18,14 @@ export function ItemChip({ slug }: { slug: string }) {
         planned && "border-dashed text-subtle",
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", LEVEL_DOT[found.section.base])} aria-hidden />
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: LAYER_COLOR[found.section.base] }} aria-hidden />
       {found.item.title}
       {planned && <span className="text-[11px] text-faint">soon</span>}
     </Link>
   );
 }
 
-/** "Built from" and "Used in" rows: how this item connects to the levels above and below. */
+/** "Built from" and "Used in" rows: how this item connects to other screens. */
 export function Relations({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
   if (!found) return null;
@@ -59,14 +54,14 @@ export function Relations({ slug }: { slug: string }) {
   );
 }
 
-/** Breadcrumb: Level / Item, with the level linking to its index. */
+/** Breadcrumb: Layer / Item, with the layer linking to its index. */
 export function Breadcrumb({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
   if (!found) return null;
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12.5px] text-subtle">
       <Link href={found.section.base} className="inline-flex items-center gap-1.5 hover:text-ink">
-        <span className={cn("h-1.5 w-1.5 rounded-full", LEVEL_DOT[found.section.base])} aria-hidden />
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: LAYER_COLOR[found.section.base] }} aria-hidden />
         {found.section.title}
       </Link>
       <span aria-hidden>/</span>
@@ -77,7 +72,7 @@ export function Breadcrumb({ slug }: { slug: string }) {
   );
 }
 
-/** Previous / next within the same level, at the bottom of every page. */
+/** Previous / next within the same layer, at the bottom of every page. */
 export function PrevNext({ slug }: { slug: string }) {
   const { prev, next } = siblingsOf(slug);
   const found = findAnyItem(slug);
