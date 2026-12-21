@@ -14,7 +14,8 @@ execFileSync("node", [`${root}/scripts/gen-sources.mjs`], { stdio: "inherit" });
 await build({
   stdin: {
     contents: `
-      export { annotationReviewDefinition } from "${root}/src/library/annotation-review/definition.tsx";
+      export { ANNOTATION_REVIEW_KIT } from "${root}/src/registry/components.ts";
+      export { kitCode } from "${root}/src/lib/kit-code.ts";
     `,
     resolveDir: root,
     loader: "ts",
@@ -61,25 +62,36 @@ function emit(def, name, cfg) {
   // library files for @/components/fluidesigns/... imports
   for (const f of tabs.find((t) => t.id === "react").files) if (f.filename.includes("/")) write(`components/fluidesigns/${f.filename}`, f.code);
 }
-// Annotation review: every variant x size x state, across the three modalities,
-// with booleans flipped and tokens nudged on every other one so overrides are exported too.
-{
-  const D = mod.annotationReviewDefinition;
+// Every kit component: each variant x size x state, with booleans flipped and
+// tokens nudged on every other one so overrides are exported too.
+for (const D of mod.ANNOTATION_REVIEW_KIT) {
   const states = ["", ...D.axes.states.options.map((o) => o.value)];
-  const modalities = ["video", "audio", "scene"];
   let k = 0;
   for (const v of D.axes.variants.options.map((o) => o.value)) for (const sz of D.axes.sizes.options.map((o) => o.value)) for (const st of states) {
-    let cfg = { ...D.defaults, variant: v, size: sz, state: st, modality: modalities[k % 3] };
+    let cfg = { ...D.defaults, variant: v, size: sz, state: st };
     cfg = { ...cfg, ...(D.onChange?.("size", sz, cfg) ?? {}) };
     if (k % 2) {
       for (const [name, val] of Object.entries(D.defaults)) {
         if (typeof val === "boolean") cfg[name] = !val;
         else if (typeof val === "number") cfg[name] = val + 1;
       }
-      cfg.accent = "#0f766e";
+      if ("accent" in cfg) cfg.accent = "#0f766e";
     }
     emit(D, `${D.slug}-${k++}`, cfg);
   }
+}
+
+// The kit's example screen, for React and Next.js.
+{
+  const parts = mod.ANNOTATION_REVIEW_KIT.map((d) => d.slug);
+  const tabs = mod.kitCode("annotation-review", "AnnotationReviewScreen", parts);
+  for (const tab of tabs) for (const f of tab.files) {
+    if (!["tsx", "ts"].includes(f.language) && !f.filename.endsWith(".css")) continue;
+    write(tab.id === "react" ? `kit-react/annotation-review/${f.filename}` : `kit-next/${f.filename}`, f.code);
+    n++;
+  }
+  // The Next.js files import the components from @/components/fluidesigns, which the loop above wrote.
+  for (const f of tabs.find((t) => t.id === "next").files) if (f.filename.startsWith("components/") || f.filename.startsWith("app/")) write(f.filename.replace(/^app\//, "app/kit-"), f.code);
 }
 console.log(`wrote ${n} files`);
 

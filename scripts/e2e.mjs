@@ -18,7 +18,8 @@ page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
 const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const AR = "/data/annotation-review";
-const card = "[data-preview-card] .fdar";
+const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "annotator-votes", "review-decision", "guideline-card", "agreement-meter"];
+const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 async function openAxis(axis) {
@@ -44,150 +45,150 @@ async function resetAxis(axis) {
   await sleep(150);
   await closeAxis();
 }
-const panelState = () => page.$eval(card, (r) => ({
-  pill: r.querySelector(".fdar-seg-head .fdar-pill")?.textContent,
-  range: r.querySelector(".fdar-range")?.textContent,
-  outcome: r.querySelector(".fdar-outcome")?.textContent,
-  count: r.querySelector(".fdar-foot-count")?.textContent,
-  selected: [...r.querySelectorAll(".fdar-seg--consensus")].findIndex((s) => s.hasAttribute("data-selected")),
-  decisions: [...r.querySelectorAll(".fdar-seg--consensus")].map((s) => s.dataset.decision ?? "-").join(","),
-}));
-// A real pointer click, so focus lands inside the review and its shortcuts work.
-const clickSegment = async (i) => (await page.$$(`${card} .fdar-seg--consensus`))[i].click();
+const key = async (k, mod) => { if (mod) await page.keyboard.down(mod); await page.keyboard.press(k); if (mod) await page.keyboard.up(mod); await sleep(120); };
+const waitText = (sel, text, timeout = 4000) => page.waitForFunction((s, t) => document.querySelector(s)?.textContent.includes(t), { timeout }, sel, text).then(() => true, () => false);
 
-/* ----------------------------- Annotation review ----------------------------- */
+/* ------------------------- Annotation review: the kit ------------------------- */
 await page.setViewport({ width: 1440, height: 1000 });
 await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
-await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
+await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPage: true });
 {
-  const r = await page.$eval(card, (r) => ({
-    segs: r.querySelectorAll(".fdar-seg--consensus").length,
-    tracks: r.querySelectorAll(".fdar-row[data-annotator]").length,
-    agree: r.querySelector(".fdar-agree-copy strong")?.textContent,
-    split: r.querySelectorAll(".fdar-seg--consensus[data-split]").length,
-    differs: r.querySelectorAll(".fdar-seg[data-differs]").length,
-    skipped: r.querySelectorAll(".fdar-seg[data-skipped]").length,
-    title: r.querySelector(".fdar-title")?.textContent,
-    position: r.querySelector(".fdar-eyebrow")?.textContent,
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()));
+  ok(`kit page lists its 7 components (${cards.join(", ")})`, cards.join() === KIT.join());
+  const parts = await page.$eval(ex, (r) => [".fdrq", ".fdap", ".fdlt", ".fdav", ".fdrd", ".fdgc", ".fdam"].filter((c) => r.querySelector(c)).length);
+  ok(`the example screen is composed from all 7 (${parts})`, parts === 7);
+  const tl = await page.$eval(ex, (r) => ({
+    segs: r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg").length,
+    people: r.querySelectorAll(".fdlt-row[data-kind=person]").length,
+    flagged: r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg[data-flagged]").length,
+    settle: r.querySelector(".fdlt-chip--flag")?.textContent,
+    boxes: r.querySelectorAll(".fdap-box").length,
   }));
-  ok(`review renders 7 consensus segments, 3 annotator tracks and ${r.agree} agreement`, r.segs === 7 && r.tracks === 3 && r.agree === "76%");
-  ok(`disagreements are marked: ${r.split} split, ${r.differs} differing votes, ${r.skipped} skipped`, r.split === 1 && r.differs === 1 && r.skipped === 1);
-  ok(`header shows the clip and queue position (${r.title}, ${r.position})`, r.title === "kettle_pour_0142.mp4" && r.position.includes("Item 12 of 48"));
+  ok(`timeline: 7 consensus segments, 3 people, ${tl.flagged} to settle (${tl.settle})`, tl.segs === 7 && tl.people === 3 && tl.flagged === 3 && tl.settle === "3 to settle");
+  ok(`player shows the box for the selected span (${tl.boxes})`, tl.boxes === 1);
 
-  // Header and body edges line up: the title starts where the media starts.
-  const edges = await page.$eval(card, (r) => ({ title: Math.round(r.querySelector(".fdar-title").getBoundingClientRect().left), media: Math.round(r.querySelector(".fdar-media").getBoundingClientRect().left) }));
-  ok(`title and media share a left edge (${edges.title} vs ${edges.media})`, edges.title === edges.media);
+  const side = () => page.$eval(ex, (r) => ({
+    label: r.querySelector(".fdars-span-label")?.textContent,
+    time: r.querySelector(".fdars-span-time")?.textContent,
+    differs: r.querySelectorAll(".fdav-flag").length,
+    guide: r.querySelector(".fdgc-label")?.textContent,
+    progress: r.querySelector(".fdrq-progress-text strong")?.textContent,
+    outcome: r.querySelector(".fdrd-outcome")?.textContent,
+    statuses: [...r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg")].map((s) => s.dataset.status ?? "-").join(","),
+    submit: r.querySelector(".fdrq-submit")?.disabled,
+  }));
+  const consensusSeg = async (i) => (await page.$$(`${ex} .fdlt-row[data-kind=consensus] .fdlt-seg`))[i];
+  await (await consensusSeg(1)).click(); await sleep(150);
+  let s1 = await side();
+  ok(`selecting a segment updates the side panel (${s1.label} ${s1.time}, guideline ${s1.guide})`, s1.label === "Reach" && s1.time.startsWith("00:02.2") && s1.guide === "Reach" && s1.differs === 0);
+  await (await consensusSeg(2)).click(); await sleep(150);
+  s1 = await side();
+  ok(`a disputed span shows who differs (${s1.label}, ${s1.differs} differs)`, s1.label === "Grasp" && s1.differs === 1);
+  ok("Submit is disabled until every span is decided", s1.submit === true && s1.progress === "0 of 7");
 
-  // Accept the majority on a disputed segment; the panel moves to the next open one.
-  await clickSegment(2); await sleep(120);
-  const s2 = await panelState();
-  ok(`clicking a segment opens it in the panel (${s2.pill}, ${s2.range})`, s2.pill === "Grasp" && s2.range === "00:04.6–00:06.3" && s2.selected === 2);
-  const votes = await page.$$eval(`${card} .fdar-votes li`, (li) => li.map((l) => l.textContent));
-  ok(`the panel lists every vote and flags the one that differs (${votes.join(" | ")})`, votes.length === 3 && votes[1].includes("differs") && votes[1].includes("Reach"));
-  await page.keyboard.press("a"); await sleep(150);
-  const s3 = await panelState();
-  ok(`A accepts and moves on (${s3.decisions}, now on ${s3.pill})`, s3.decisions.split(",")[2] === "accepted" && s3.selected === 3 && s3.count.startsWith("1 of 7"));
+  await key("a"); await sleep(600);
+  s1 = await side();
+  ok(`A accepts, the queue counts it and review moves on (${s1.progress}, now ${s1.label})`, s1.statuses.split(",")[2] === "accepted" && s1.progress === "1 of 7" && s1.label === "Pour");
+  await key("f"); await key("1"); await sleep(600);
+  s1 = await side();
+  ok(`F then 1 fixes Pour to Reach (${s1.statuses})`, s1.statuses.split(",")[3] === "fixed" && s1.label === "Stir");
+  await key("r");
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrd-reason")].find((b) => b.textContent === "Wrong boundaries").click()); await sleep(80);
+  await page.click(`${ex} .fdrd-confirm`); await sleep(600);
+  s1 = await side();
+  ok(`R asks for a reason, then rejects (${s1.statuses})`, s1.statuses.split(",")[4] === "rejected" && s1.label === "No consensus");
+  await key("a"); await key("3"); await sleep(600); // no consensus: Accept opens the picker
+  for (let i = 0; i < 3; i++) { await key("a"); await sleep(600); }
+  s1 = await side();
+  ok(`every span decided unlocks Submit (${s1.progress}, ${s1.statuses})`, s1.progress === "7 of 7" && s1.submit === false && !s1.statuses.includes("-"));
+  await key("Enter", "Control");
+  ok("Ctrl+Enter submits", await waitText(`${ex} .fdrq-submit`, "Submitted"));
 
-  // Fix: F, then a number key picks the label.
-  await clickSegment(5); await sleep(120);
-  await page.keyboard.press("f"); await sleep(120);
-  const choices = await page.$$eval(`${card} .fdar-choice`, (c) => c.length);
-  await page.keyboard.press("1"); await sleep(150);
-  const s4 = await panelState();
-  ok(`F opens ${choices} labels and 1 fixes the split segment as Reach`, choices === 5 && s4.decisions.split(",")[5] === "fixed");
-  await clickSegment(5); await sleep(120);
-  ok(`the fixed segment reports its new label ("${(await panelState()).outcome}")`, (await panelState()).outcome?.includes("Fixed as Reach"));
-
-  // Reject needs a reason.
-  await clickSegment(6); await sleep(120);
-  await page.click(`${card} .fdar-btn[data-tone="reject"]`); await sleep(120);
-  const disabled = await page.$eval(`${card} .fdar-reject .fdar-btn`, (b) => b.disabled);
-  await page.click(`${card} .fdar-reason`); await sleep(80);
-  await page.click(`${card} .fdar-reject .fdar-btn`); await sleep(150);
-  const s5 = await panelState();
-  ok(`reject waits for a reason (${disabled ? "disabled" : "enabled"} until one is picked), then records it`, disabled && s5.decisions.split(",")[6] === "rejected");
-  const log = await page.$eval("[data-preview-info]", (e) => e.textContent);
-  ok(`onDecision fires for each decision ("${log.split("·").length} logged")`, log.includes("v3: accepted as Grasp") && log.includes("v6: fixed as Reach") && log.includes("v7: rejected (Wrong boundaries)"));
-
-  // Undo, J / K, Space.
-  await clickSegment(6); await sleep(120);
-  await page.click(`${card} .fdar-outcome .fdar-link-btn`); await sleep(120);
-  ok("Undo clears a decision", (await panelState()).decisions.split(",")[6] === "-");
-  await page.keyboard.press("j"); await sleep(120);
-  const j = (await panelState()).selected;
-  await page.keyboard.press("k"); await page.keyboard.press("k"); await sleep(120);
-  ok(`J and K move between segments (6 -> ${j} -> ${(await panelState()).selected})`, j === 5 && (await panelState()).selected === 6);
-  await page.$eval(`${card} .fdar-title`, (e) => { e.tabIndex = -1; e.focus(); });
-  const t0 = await page.$eval(`${card} .fdar-clock strong`, (e) => e.textContent);
-  await page.keyboard.press("Space"); await sleep(700);
-  await page.keyboard.press("Space");
-  const t1 = await page.$eval(`${card} .fdar-clock strong`, (e) => e.textContent);
-  ok(`Space plays and pauses the clock (${t0} -> ${t1})`, t1 > t0);
-
-  // Seek by clicking a track.
-  const lane = await page.$eval(`${card} .fdar-row[data-annotator="ao"] .fdar-lane`, (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height / 2 }; });
-  await page.mouse.click(lane.x, lane.y); await sleep(100);
-  const seek = await page.$eval(`${card} .fdar-clock strong`, (e) => e.textContent);
-  ok(`clicking a track seeks the playhead (${seek})`, seek.startsWith("00:08") || seek.startsWith("00:09"));
-
-  // Submit only when every segment has a decision.
-  const submitText = () => page.$eval(`${card} .fdar-foot .fdar-btn`, (b) => ({ text: b.textContent, disabled: b.disabled }));
-  const before = await submitText();
-  for (let i = 0; i < 7; i++) {
-    const st = await panelState();
-    const open = st.decisions.split(",").findIndex((d) => d === "-");
-    if (open < 0) break;
-    await clickSegment(open); await sleep(80);
-    await page.click(`${card} .fdar-btn[data-tone="accept"]`); await sleep(80);
-    if (await page.$(`${card} .fdar-fix`)) { await page.click(`${card} .fdar-choice`); await sleep(80); }
-  }
-  const after = await submitText();
-  await page.click(`${card} .fdar-foot .fdar-btn`); await sleep(150);
-  const banner = await page.$eval(`${card} .fdar-banner`, (b) => b.textContent).catch(() => "");
-  const locked = await page.$eval(`${card} .fdar-foot .fdar-btn`, (b) => b.disabled);
-  ok(`submit is held until all are decided ("${before.text}" -> "${after.text}"), then locks the review ("${banner}")`, before.disabled && !after.disabled && after.text === "Submit review" && banner.startsWith("Review submitted") && locked);
-  await page.screenshot({ path: SHOTS + "/annotation-review-submitted.png" });
+  // Player and timeline share one clock.
+  const clock = () => page.$eval(ex, (r) => [r.querySelector(".fdap-time strong").textContent, r.querySelector(".fdlt-clock").textContent]);
+  const before = await clock();
+  await page.click(`${ex} .fdap-play`); await sleep(900); await page.click(`${ex} .fdap-play`);
+  const after = await clock();
+  ok(`play advances the player and the timeline together (${before[0]} -> ${after[0]} / ${after[1]})`, after[0] !== before[0] && after[0] === after[1]);
+  const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
+  const code = await page.evaluate(() => document.body.textContent.includes("export function AnnotationReviewScreen"));
+  ok(`example code is offered for React and Next.js (${tabs})`, tabs === "React,Next.js" && code);
 }
 
-// Variants, sizes, states and modality.
-{
-  await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
-  const trackH = () => page.$eval(`${card} .fdar-row[data-annotator] .fdar-lane`, (e) => e.getBoundingClientRect().height);
-  const h0 = await trackH();
-  await pick("size", "Compact"); const h1 = await trackH();
-  await pick("size", "Roomy"); const h2 = await trackH();
-  ok(`size changes track height (${h1} < ${h0} < ${h2})`, h1 < h0 && h2 > h0);
-  await pick("size", "Default");
-  await pick("variant", "Timeline only");
-  ok("Timeline only drops the media surface", !(await page.$(`${card} .fdar-media`)) && (await page.$$(`${card} .fdar-seg--consensus`)).length === 7);
-  await pick("variant", "Stacked");
-  const stacked = await page.$eval(card, (r) => r.querySelector(".fdar-panel").getBoundingClientRect().top > r.querySelector(".fdar-timeline").getBoundingClientRect().bottom);
-  ok("Stacked puts the panel under the timeline", stacked);
-  await pick("variant", "Split");
-  const split = await page.$eval(card, (r) => Math.abs(r.querySelector(".fdar-panel").getBoundingClientRect().top - r.querySelector(".fdar-work").getBoundingClientRect().top) < 1);
-  ok("Split puts the panel beside the work", split);
-  await pick("state", "Loading");
-  ok("Loading shows skeletons and marks the review busy", await page.$eval(card, (r) => r.getAttribute("aria-busy") === "true" && r.querySelectorAll(".fdar-skel").length >= 3 && !r.querySelector(".fdar-seg--consensus")));
-  await pick("state", "Save failed");
-  ok("Save failed shows an alert with Retry", (await page.$eval(`${card} [role="alert"]`, (e) => e.textContent)).includes("Retry"));
-  await page.click(`${card} [role="alert"] button`); await sleep(150);
-  ok("Retry returns to reviewing", !(await page.$(`${card} [role="alert"]`)));
-  await pick("state", "Submitted");
-  const sub = await page.$eval(card, (r) => ({ banner: r.querySelector(".fdar-banner")?.textContent, buttons: r.querySelectorAll(".fdar-actions--main").length, decided: r.querySelectorAll(".fdar-seg--consensus[data-decision]").length }));
-  ok(`Submitted is read-only with every decision shown (${sub.banner})`, sub.banner?.startsWith("Review submitted") && sub.buttons === 0 && sub.decided === 7);
-  await pick("state", "Queue clear");
-  ok("Queue clear shows the empty state", (await page.$eval(card, (r) => r.textContent)).includes("Queue clear"));
+/* ------------------------- Each component's playground ------------------------ */
+const PLAYGROUNDS = {
+  "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
+  "annotation-player": { root: ".fdap", variants: [["Default", "default"], ["Overlay", "overlay"], ["Minimal", "minimal"]], states: ["Loading", "Couldn't load"] },
+  "label-timeline": { root: ".fdlt", variants: [["Tracks", "tracks"], ["Compact", "compact"]], states: ["Reviewed", "Loading", "No labels yet"] },
+  "annotator-votes": { root: ".fdav", variants: [["List", "list"], ["Grouped", "grouped"], ["Stack", "stack"]], states: ["Loading"] },
+  "review-decision": { root: ".fdrd", variants: [["Buttons", "buttons"], ["Segmented", "segmented"], ["Compact", "compact"]], states: ["Decided", "Saving", "Disabled"] },
+  "guideline-card": { root: ".fdgc", variants: [["Card", "card"], ["Inline", "inline"], ["Callout", "callout"]], states: ["Rule changed", "Loading"] },
+  "agreement-meter": { root: ".fdam", variants: [["Ring", "ring"], ["Bar", "bar"], ["Badge", "badge"]], states: ["Low agreement", "Loading"] },
+};
+for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
+  await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
+  const sel = `[data-preview-card] ${P.root}`;
+  const seen = [];
+  for (const [label, value] of P.variants) {
+    await pick("variant", label);
+    seen.push((await page.$eval(sel, (e) => e.dataset.variant)) === value);
+  }
+  await pick("variant", P.variants[0][0]);
+  const sizes = [];
+  for (const label of ["Compact", "Roomy", "Default"]) { await pick("size", label); sizes.push(await page.$eval(sel, (e) => e.dataset.size)); }
+  let states = 0;
+  for (const label of P.states) { await pick("state", label); if (await page.$(sel)) states++; }
   await resetAxis("state");
-  await page.evaluate(() => [...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent === "Audio").click()); await sleep(200);
-  const audio = await page.$eval(card, (r) => ({ wave: r.querySelectorAll(".fdar-wave rect").length, title: r.querySelector(".fdar-title").textContent }));
-  ok(`Audio draws a waveform (${audio.wave} bars, ${audio.title})`, audio.wave > 100 && audio.title === "support_call_0388.wav");
-  await page.evaluate(() => [...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent === "Scene").click()); await sleep(200);
-  ok("Scene shows a region for every segment", (await page.$$(`${card} .fdar-box`)).length === 5);
-  await page.screenshot({ path: SHOTS + "/annotation-review-scene.png" });
   const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
-  ok(`code is offered for tested formats only (${tabs})`, tabs === "React,Next.js,CSS,TypeScript");
-  const url = new URL(page.url());
-  ok(`the configuration is shared through the URL (${url.search.slice(0, 24)}…)`, url.searchParams.has("config"));
+  const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith("DataforAI/Annotationreview/"));
+}
+
+// Component behaviour.
+{
+  await page.goto(`${BASE}/data/review-decision`, { waitUntil: "networkidle0" });
+  const out = () => page.$eval("[data-preview-card] .fdrd", (r) => r.querySelector(".fdrd-outcome")?.textContent ?? "");
+  await key("a"); const a = await out();
+  await key("u"); const u = await out();
+  await key("f"); await key("1"); const f = await out();
+  await key("u"); await key("r");
+  await page.evaluate(() => [...document.querySelectorAll("[data-preview-card] .fdrd-reason")].find((b) => b.textContent === "Privacy issue").click());
+  await page.click("[data-preview-card] .fdrd-confirm"); await sleep(100);
+  const r = await out();
+  ok(`decision keys: A "${a.slice(0, 17)}", U undoes, F 1 "${f.slice(0, 14)}", R "${r.slice(0, 23)}"`, a.startsWith("Accepted as Grasp") && u === "" && f.startsWith("Fixed to Reach") && r.startsWith("Rejected: Privacy issue"));
+  await key("u");
+  await page.click("[data-preview-card] .fdrd-btn[data-tone=fixed]");
+  await page.type("[data-preview-card] .fdrd-note", "fa");
+  const typed = await page.$eval("[data-preview-card] .fdrd-note", (t) => t.value);
+  ok(`shortcuts don't fire while typing a note (${typed})`, typed === "fa" && (await out()) === "");
+
+  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  const clockT = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
+  const c0 = await clockT();
+  const ruler = await (await page.$("[data-preview-card] .fdlt-ruler")).boundingBox();
+  await page.mouse.click(ruler.x + ruler.width * 0.9, ruler.y + 4); await sleep(100);
+  const c1 = await clockT();
+  ok(`clicking the ruler seeks (${c0} -> ${c1})`, c1.startsWith("00:16"));
+  await (await page.$$("[data-preview-card] .fdlt-row[data-kind=consensus] .fdlt-seg"))[5].click(); await sleep(100);
+  const sel = await page.$$eval("[data-preview-card] .fdlt-row[data-kind=consensus] .fdlt-seg", (s) => s.findIndex((x) => x.getAttribute("aria-pressed") === "true"));
+  await page.keyboard.press("ArrowLeft");
+  const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
+  ok(`segments select, arrows move along a track (${sel}; ${focused.slice(0, 30)})`, sel === 5 && focused.startsWith("Consensus: Stir"));
+
+  await page.goto(`${BASE}/data/annotation-player`, { waitUntil: "networkidle0" });
+  const t0 = await page.$eval("[data-preview-card] .fdap-time strong", (e) => e.textContent);
+  await page.click("[data-preview-card] .fdap-play"); await sleep(800); await page.click("[data-preview-card] .fdap-play");
+  const t1 = await page.$eval("[data-preview-card] .fdap-time strong", (e) => e.textContent);
+  await page.focus("[data-preview-card] .fdap-scrub"); await page.keyboard.press("ArrowRight");
+  const frames = await page.$eval("[data-preview-card] .fdap-frame", (e) => e.textContent);
+  const boxes = await page.$$eval("[data-preview-card] .fdap-box-tag", (b) => b.map((x) => x.textContent).join());
+  ok(`player plays (${t0} -> ${t1}), steps frames (${frames}), labels boxes (${boxes})`, t0 !== t1 && /^F\d+$/.test(frames) && boxes.length > 0);
+
+  await page.goto(`${BASE}/data/review-queue-bar`, { waitUntil: "networkidle0" });
+  const dis = await page.$eval("[data-preview-card] .fdrq-submit", (b) => b.disabled);
+  await pick("state", "Ready to submit");
+  await page.click("[data-preview-card] .fdrq-submit");
+  ok("queue bar: Submit unlocks when complete and submits", dis && (await waitText("[data-preview-card] .fdrq-submit", "Submitted")));
 }
 
 /* ------------------------------- Site structure ------------------------------ */
@@ -198,9 +199,12 @@ await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
   ok(`sidebar groups screens by layer (${layers})`, layers === "data,private-ai,evals,agents" && navText.includes("Annotation review") && !/Data Tables|Atoms|Molecules/.test(navText));
+  const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
   await page.goto(`${BASE}/data`, { waitUntil: "networkidle0" });
   const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.map((a) => a.textContent));
-  ok(`/data lists its screens, the built one first (${cards.join(", ")})`, cards[0] === "Annotation review" && cards.length === 4);
+  const chips = await page.$$eval("[data-kit-parts] a", (as) => as.length);
+  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards[0] === "Annotation review" && cards.length === 4 && chips === 7);
   await page.goto(`${BASE}/agents/human-approval`, { waitUntil: "networkidle0" });
   const brief = await page.$$eval("[data-brief] li", (li) => li.map((l) => l.textContent));
   ok(`planned screens show their brief (${brief.join("; ")})`, brief.length === 4 && brief.includes("Recorded for audit"));
@@ -216,7 +220,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   await page.keyboard.down("Control"); await page.keyboard.press("k"); await page.keyboard.up("Control");
   await page.waitForSelector("[data-command-palette]");
-  await page.keyboard.type("annotation"); await sleep(150);
+  await page.keyboard.type("annotation review"); await sleep(150);
   const first = await page.$eval('[data-command-palette] [role="option"][aria-selected="true"]', (e) => e.textContent);
   await page.keyboard.press("Enter"); await page.waitForFunction((p) => location.pathname === p, {}, AR);
   ok(`Ctrl+K finds and opens a screen ("${first}")`, first.startsWith("Annotation review"));
@@ -224,6 +228,11 @@ await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
   ok(`breadcrumb names the layer (${crumbs})`, crumbs === "DataforAI/Annotationreview");
   const pn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
   ok(`next stays within the layer (${pn})`, pn === "/data/dataset-catalog");
+  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  const kidCrumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
+  const kidPn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
+  const usedIn = await page.$$eval("[data-relations] [data-chip]", (c) => c.map((x) => x.dataset.chip).join());
+  ok(`a component links back to its kit (${kidCrumbs}; ${kidPn}; used in ${usedIn})`, kidCrumbs === "DataforAI/Annotationreview/Labeltimeline" && kidPn === "/data/annotation-player,/data/annotator-votes" && usedIn === "annotation-review");
 
   // Collapsible sidebar.
   const asideWidth = () => page.$eval("aside", (a) => Math.round(a.getBoundingClientRect().width));
@@ -247,21 +256,18 @@ await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per built screen (${tabs})`, tabs === "annotation-review");
-  await page.waitForFunction(() => document.querySelectorAll('[data-demo="annotation-review"] .fdar-seg--consensus[data-decision]').length > 0, { timeout: 15000 }).catch(() => {});
-  const demo = await page.$eval('[data-demo="annotation-review"]', (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, decided: e.querySelectorAll(".fdar-seg--consensus[data-decision]").length }));
-  ok(`the review demo autoplays (${demo.step}, ${demo.decided} decided)`, demo.playing && demo.decided >= 1);
-  await page.click('[data-demo="annotation-review"] button[aria-label="Pause"]');
+  ok(`previews has a tab per component (${tabs})`, tabs === KIT.join());
+  await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => document.querySelector('[data-demo="review-decision"] .fdrd-outcome'), { timeout: 15000 }).catch(() => {});
+  const demo = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, outcome: !!e.querySelector(".fdrd-outcome") }));
+  ok(`the decision demo autoplays (${demo.step})`, demo.playing && demo.outcome);
+  await page.click('[data-demo="review-decision"] button[aria-label="Pause"]');
   const clips = await page.$$eval("[data-clip]", (els) => els.map((e) => `${e.dataset.clip}(${e.dataset.trigger})`));
-  ok(`interaction clips are listed (${clips.join(", ")})`, clips.length === 2);
-  await page.$eval('[data-clip="review-reject"]', (e) => e.scrollIntoView({ block: "center" }));
-  await page.waitForFunction(() => document.querySelectorAll('[data-clip="review-reject"] .fdar-seg--consensus[data-decision="rejected"]').length > 0, { timeout: 15000 }).catch(() => {});
-  const rejected = await page.$$eval('[data-clip="review-reject"] .fdar-seg--consensus[data-decision="rejected"]', (s) => s.length);
-  ok(`the reject clip plays in view (${rejected} rejected)`, rejected === 1);
+  ok(`interaction clips are listed (${clips.join(", ")})`, clips.length === 1);
   await page.evaluate(() => [...document.querySelectorAll("[data-get-code]")].find((e) => e.checkVisibility()).click());
   await page.waitForSelector("[data-code-dialog]"); await sleep(800);
-  const dlg = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, tabs: [...d.querySelectorAll('[aria-label="Code format"] [role=tab]')].map((t) => t.textContent).join(","), hasCode: d.textContent.includes("AnnotationReview") }));
-  ok(`Get code opens the code (${dlg.title}: ${dlg.tabs})`, dlg.title === "Annotation review code" && dlg.tabs === "React,Next.js,CSS,TypeScript" && dlg.hasCode);
+  const dlg = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, tabs: [...d.querySelectorAll('[aria-label="Code format"] [role=tab]')].map((t) => t.textContent).join(","), hasCode: d.textContent.includes("ReviewDecision") }));
+  ok(`Get code opens the code (${dlg.title}: ${dlg.tabs})`, dlg.title === "Review decision code" && dlg.tabs === "React,Next.js,CSS,TypeScript" && dlg.hasCode);
   await page.keyboard.press("Escape"); await sleep(300);
   ok("Escape closes the code modal", !(await page.$("[data-code-dialog]")));
 }
@@ -270,9 +276,19 @@ await page.screenshot({ path: SHOTS + "/annotation-review-1440.png" });
 for (const [w, h] of [[768, 1024], [390, 844]]) {
   await page.setViewport({ width: w, height: h });
   await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
-  await page.screenshot({ path: `${SHOTS}/annotation-review-${w}.png` });
-  const r = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth > window.innerWidth, stacked: (() => { const a = document.querySelector("[data-preview-card] .fdar-panel").getBoundingClientRect(); const t = document.querySelector("[data-preview-card] .fdar-timeline").getBoundingClientRect(); return a.top >= t.bottom; })() }));
-  ok(`${w}px: no page overflow, the split layout stacks itself`, !r.overflow && r.stacked);
+  await page.screenshot({ path: `${SHOTS}/annotation-review-kit-${w}.png`, fullPage: true });
+  const r = await page.evaluate(() => {
+    const side = document.querySelector("[data-kit-example] .fdars-side").getBoundingClientRect();
+    const work = document.querySelector("[data-kit-example] .fdars-work").getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth > window.innerWidth, stacked: side.top >= work.bottom };
+  });
+  ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
+  const wide = [];
+  for (const slug of KIT) {
+    await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
+  }
+  ok(`${w}px: no component page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);
 }
 
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");

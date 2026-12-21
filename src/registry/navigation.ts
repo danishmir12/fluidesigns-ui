@@ -8,10 +8,12 @@
  *   Testing and monitoring      knowing the AI works, before and after launch
  *   Agents and decisions        AI that does work and helps leaders decide
  *
- * To add a screen:
- *   1. Build it in src/library/<name>/ (component, types, css, definition.tsx).
- *   2. Register its definition in src/registry/components.ts.
- *   3. Flip its item here to status "ready" (the slug must match the definition's).
+ * A built screen type is a kit: components in src/library/<name>/, each listed
+ * here with `parent` set to the kit, and the kit item naming them in
+ * `composedOf`. The kit page shows an example screen from src/templates/<kit>/.
+ * To add a component: build it (component, types, css, definition.tsx),
+ * register its definition in src/registry/components.ts, and list it here as
+ * "ready" (the slug must match the definition's).
  *
  * The earlier atoms / molecules / pages library is kept in archive/atomic-library.
  */
@@ -30,6 +32,8 @@ export interface NavItem {
   tag?: string;
   /** Slugs of other library items this one is built from. */
   composedOf?: string[];
+  /** Slug of the kit this component belongs to; shown nested under it. */
+  parent?: string;
 }
 
 export interface NavSection {
@@ -74,9 +78,18 @@ export const NAVIGATION: NavSection[] = [
         slug: "annotation-review",
         title: "Annotation review",
         status: "ready",
-        summary: "Check labels on video, audio and scenes, settle disagreements, accept, fix or reject.",
+        tag: "Kit",
+        summary: "Seven components to build a label review screen: check video and audio labels, settle disagreements, accept, fix or reject.",
         brief: ["Timeline with labelled segments", "Reviewer agreement score", "Accept, fix or reject", "Guidelines beside the work"],
+        composedOf: ["review-queue-bar", "annotation-player", "label-timeline", "annotator-votes", "review-decision", "guideline-card", "agreement-meter"],
       },
+      { slug: "review-queue-bar", parent: "annotation-review", title: "Review queue bar", status: "ready", summary: "Position in the queue, progress by outcome, requeue and submit." },
+      { slug: "annotation-player", parent: "annotation-review", title: "Annotation player", status: "ready", summary: "The clip with labelled boxes, frame stepping and a tinted scrubber." },
+      { slug: "label-timeline", parent: "annotation-review", title: "Label timeline", status: "ready", summary: "A track per annotator under the consensus, on one clock." },
+      { slug: "annotator-votes", parent: "annotation-review", title: "Annotator votes", status: "ready", summary: "Who said what on a span, how sure they were, who differs." },
+      { slug: "review-decision", parent: "annotation-review", title: "Review decision", status: "ready", summary: "Accept, fix or reject from the keyboard, with reasons and undo." },
+      { slug: "guideline-card", parent: "annotation-review", title: "Guideline card", status: "ready", summary: "The rule for the label in play, with a do and a don't." },
+      { slug: "agreement-meter", parent: "annotation-review", title: "Agreement meter", status: "ready", summary: "Agreement as a ring, bar or badge, with target and kappa." },
       { slug: "dataset-catalog", title: "Dataset catalog", status: "planned", summary: "Browse and buy data by modality and rights.", brief: ["Filters for modality, hours, language, scene", "Licence and consent status on every row", "Provenance link per asset", "Inline preview of a sample clip"] },
       { slug: "pipeline-run", title: "Pipeline run", status: "planned", summary: "See data move from raw to training-ready.", brief: ["Stages: ingest, de-identify, annotate, QA", "Counts and pass rate per stage", "Flagged items with reasons", "Re-run one stage"] },
       { slug: "provenance-trail", title: "Provenance and licence trail", status: "planned", summary: "Prove where data came from, for legal teams.", brief: ["Supplier, consent version and terms", "Every transformation, in order", "Who accessed what, when", "Export for a buyer's lawyers"] },
@@ -156,11 +169,21 @@ export function usedIn(slug: string): { item: NavItem; section: NavSection }[] {
   return layerSections().flatMap((section) => section.items.filter((i) => i.composedOf?.includes(slug)).map((item) => ({ item, section })));
 }
 
-/** Previous and next screens within the same layer, ready ones first. */
+/** Top-level items of a section (kits and screens, not the components inside a kit). */
+export function topLevel(section: NavSection) {
+  return section.items.filter((i) => !i.parent);
+}
+
+/** Components inside a kit, in order. */
+export function childrenOf(section: NavSection, slug: string) {
+  return section.items.filter((i) => i.parent === slug);
+}
+
+/** Previous and next: other components of the same kit, or other screens in the layer. */
 export function siblingsOf(slug: string) {
   const found = findAnyItem(slug);
   if (!found) return { prev: undefined, next: undefined };
-  const items = found.section.items;
+  const items = found.item.parent ? childrenOf(found.section, found.item.parent) : topLevel(found.section);
   const i = items.findIndex((x) => x.slug === slug);
   const wrap = (x?: NavItem) => (x ? { item: x, href: `${found.section.base}/${x.slug}` } : undefined);
   return { prev: wrap(items[i - 1]), next: wrap(items[i + 1]) };

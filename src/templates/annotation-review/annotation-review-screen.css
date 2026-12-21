@@ -1,0 +1,35 @@
+/* Layout for the example Annotation review screen. The components bring their own styles. */
+.fdars {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e9e9eb;
+  border-radius: 18px;
+  background: #f7f7f8;
+  color: #181d27;
+  font-size: 13px;
+}
+.fdars *, .fdars *::before, .fdars *::after { box-sizing: border-box; }
+.fdars-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
+.fdars-work { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+.fdars-side { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+.fdars-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid #e9e9eb; border-radius: 12px; background: #fff; }
+.fdars-span { display: flex; align-items: center; gap: 8px; }
+.fdars-span-label { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.fdars-span-label i { width: 9px; height: 9px; border-radius: 3px; background: var(--seg); }
+.fdars-span-time { color: #717680; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.fdars-span-index { margin-left: auto; padding: 2px 7px; border-radius: 6px; background: #f2f3f5; color: #535862; font-size: 11.5px; font-weight: 550; }
+
+/* Below ~900px the review column moves under the work, in two columns while there's room. */
+@container (max-width: 900px) {
+  .fdars-main { grid-template-columns: minmax(0, 1fr); }
+  .fdars-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@container (max-width: 600px) {
+  .fdars { padding: 8px; }
+  .fdars-side { display: flex; align-items: stretch; }
+}

@@ -1,0 +1,143 @@
+/* Fluidesigns Annotator votes. Every value is a custom property set by annotatorVotesTokensToStyle(). */
+.fdav {
+  --fdav-radius: 12px;
+  --fdav-pad: 12px;
+  --fdav-font: 13px;
+  --fdav-avatar: 28px;
+  --fdav-bg: #ffffff;
+  --fdav-surface: #f5f6f8;
+  --fdav-border: #e9e9eb;
+  --fdav-text: #181d27;
+  --fdav-muted: #717680;
+  --fdav-flag: #e0612f;
+  --fdav-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--fdav-pad);
+  border: 1px solid var(--fdav-border);
+  border-radius: var(--fdav-radius);
+  background: var(--fdav-bg);
+  color: var(--fdav-text);
+  font-size: var(--fdav-font);
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+.fdav *, .fdav *::before, .fdav *::after { box-sizing: border-box; }
+.fdav svg { flex: none; }
+
+.fdav-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fdav-title { margin: 0; font-size: 1em; font-weight: 620; }
+.fdav-summary {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fdav-surface);
+  color: var(--fdav-muted);
+  font-size: 0.88em;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.fdav-summary[data-split] { background: color-mix(in srgb, var(--fdav-flag) 10%, var(--fdav-bg)); color: var(--fdav-flag); }
+
+.fdav-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--fdav-avatar);
+  height: var(--fdav-avatar);
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef0f6;
+  color: #3a4256;
+  font-size: calc(var(--fdav-avatar) * 0.36);
+  font-weight: 700;
+}
+.fdav-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fdav-avatar[data-kind="model"] { border-radius: 30%; background: linear-gradient(135deg, #eef1ff, #f6ecff); color: #5b4bd6; box-shadow: inset 0 0 0 1px #e0e3fb; }
+.fdav-avatar[data-kind="model"] svg { width: 55%; height: 55%; }
+
+.fdav-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--seg) 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--seg) 9%, var(--fdav-bg));
+  color: color-mix(in srgb, var(--seg) 78%, var(--fdav-text));
+  font-size: 0.92em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fdav-chip i { width: 7px; height: 7px; border-radius: 999px; background: var(--seg); }
+.fdav-chip[data-skipped] { border: 1px dashed var(--fdav-border); background: transparent; color: var(--fdav-muted); font-style: italic; font-weight: 450; }
+
+/* List */
+.fdav-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fdav-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.fdav-row + .fdav-row { border-top: 1px solid var(--fdav-border); }
+.fdav-who { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.fdav-name { overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.fdav-sub { display: flex; align-items: center; gap: 8px; overflow: hidden; color: var(--fdav-muted); font-size: 0.88em; white-space: nowrap; }
+.fdav-time { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.fdav-time svg { width: 11px; height: 11px; }
+.fdav-vote { display: flex; min-width: 76px; justify-content: flex-end; }
+.fdav-conf { display: inline-flex; width: 76px; justify-content: flex-end; align-items: center; gap: 6px; color: var(--fdav-muted); font-family: var(--fdav-mono); font-size: 0.85em; font-variant-numeric: tabular-nums; }
+.fdav-conf-bar { width: 32px; height: 4px; overflow: hidden; border-radius: 999px; background: var(--fdav-surface); }
+.fdav-conf-bar span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--fdav-text) 55%, transparent); }
+.fdav-flag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--fdav-flag) 11%, var(--fdav-bg));
+  color: var(--fdav-flag);
+  font-size: 0.8em;
+  font-weight: 650;
+}
+.fdav-row[data-differs] .fdav-chip { box-shadow: 0 0 0 1.5px var(--fdav-bg), 0 0 0 3px color-mix(in srgb, var(--fdav-flag) 55%, transparent); }
+
+/* Grouped */
+.fdav-groups { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fdav-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.fdav-avatars { display: inline-flex; }
+.fdav-avatars .fdav-avatar { box-shadow: 0 0 0 2px var(--fdav-bg); }
+.fdav-avatars .fdav-avatar + .fdav-avatar { margin-left: calc(var(--fdav-avatar) * -0.3); }
+.fdav-groups .fdav-avatar { --fdav-avatar: 22px; }
+.fdav-share { margin-left: auto; font-family: var(--fdav-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fdav-bar { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--fdav-surface); }
+.fdav-bar span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--seg) 55%, var(--fdav-bg)); }
+.fdav-groups li[data-consensus] .fdav-bar span { background: var(--seg); }
+.fdav-skipped { color: var(--fdav-muted); font-size: 0.9em; font-style: italic; }
+
+/* Stack */
+.fdav-stack { display: flex; flex-wrap: wrap; gap: 8px; }
+.fdav-stack-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 5px;
+  border: 1px solid var(--fdav-border);
+  border-radius: 999px;
+  background: var(--fdav-bg);
+}
+.fdav-stack-item[data-consensus] { border-color: color-mix(in srgb, var(--seg) 40%, var(--fdav-border)); box-shadow: 0 1px 3px rgb(16 24 40 / 0.08); }
+.fdav-stack .fdav-avatar { --fdav-avatar: 22px; }
+
+/* Narrow: drop the role and the confidence bar, keep the numbers */
+@container (max-width: 380px) {
+  .fdav .fdav-role, .fdav .fdav-conf-bar { display: none; }
+  .fdav .fdav-conf { width: auto; }
+}
+
+/* Loading */
+.fdav-skel {
+  background: linear-gradient(90deg, var(--fdav-surface), color-mix(in srgb, var(--fdav-border) 80%, var(--fdav-surface)), var(--fdav-surface));
+  background-size: 200% 100%;
+  animation: fdav-shimmer 1.4s ease-in-out infinite;
+}
+.fdav-skel--line { display: block; flex: 1; height: 12px; border-radius: 5px; }
+@keyframes fdav-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fdav-skel { animation: none; } }

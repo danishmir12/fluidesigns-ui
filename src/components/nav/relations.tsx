@@ -65,6 +65,14 @@ export function Breadcrumb({ slug }: { slug: string }) {
         {found.section.title}
       </Link>
       <span aria-hidden>/</span>
+      {found.item.parent && findAnyItem(found.item.parent) && (
+        <>
+          <Link href={hrefFor(found.item.parent)!} className="hover:text-ink">
+            {findAnyItem(found.item.parent)!.item.title}
+          </Link>
+          <span aria-hidden>/</span>
+        </>
+      )}
       <span className="text-muted" aria-current="page">
         {found.item.title}
       </span>

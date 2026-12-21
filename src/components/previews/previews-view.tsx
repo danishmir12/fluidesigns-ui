@@ -4,7 +4,7 @@ import { PreviewTabsBar } from "@/components/previews/preview-tabs-bar";
 
 /** Screens that have a live preview, in navigation order. */
 export function previewableComponents() {
-  return layerSections().flatMap((s) => s.items.filter((i) => i.status === "ready"));
+  return layerSections().flatMap((s) => s.items.filter((i) => i.status === "ready" && !i.composedOf));
 }
 
 /**

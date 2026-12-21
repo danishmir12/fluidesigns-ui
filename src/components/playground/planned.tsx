@@ -6,7 +6,7 @@ import { Breadcrumb, PrevNext, Relations } from "@/components/nav/relations";
 export function PlannedComponent({ slug }: { slug: string }) {
   const found = findAnyItem(slug)!;
   const { item, section } = found;
-  const ready = section.items.filter((i) => i.status === "ready").slice(0, 2);
+  const ready = section.items.filter((i) => i.status === "ready" && !i.parent).slice(0, 2);
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 py-8 md:px-8 lg:px-10">
       <header className="flex flex-col gap-3">

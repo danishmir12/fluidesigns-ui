@@ -2,13 +2,13 @@
 
 The Fluidesigns AI screen library: the product screens AI companies need and can't find anywhere else, each one ready to explore, customise and export.
 
-Each screen has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export that reflects the selected configuration. Exports are only offered for formats that are tested (the Annotation review offers React, Next.js, CSS and TypeScript). Configurations are encoded in the URL, so you can share an exact setup with the team.
+A screen type is built as a **kit**: a set of components you compose into the screen yourself, plus an example screen put together from them. Each component has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export that reflects the selected configuration. Exports are only offered for formats that are tested (kit components offer React, Next.js, CSS and TypeScript; the example screen React and Next.js). Configurations are encoded in the URL, so you can share an exact setup with the team.
 
 The site is grouped by the four layers of the AI stack:
 
 | Layer | Route | Built | To come |
 | --- | --- | --- | --- |
-| **Data for AI** | `/data` | Annotation review | Dataset catalog, Pipeline run, Provenance and licence trail |
+| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, annotator votes, review decision, guideline card, agreement meter) | Dataset catalog, Pipeline run, Provenance and licence trail |
 | **Private AI and deployment** | `/private-ai` | | Deployment console, Fine-tune job, Model catalog, Security and access |
 | **Testing and monitoring** | `/evals` | | Evaluation results, Trace view, Usage and cost |
 | **Agents and decisions** | `/agents` | | What-if planner, Executive brief, Answer with sources, Document review grid, Agent builder, Agent run, Human approval, Workflow canvas, Workspace setup |
@@ -36,8 +36,8 @@ npm run dev        # http://localhost:3000
 | `npm run build` | Production build (also regenerates `src/generated/sources.ts`) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
-| `npm run verify:exports` | Generates exported code for every variant × size × state combination (across modalities, with token overrides) and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: accept / fix / reject, keyboard shortcuts, playhead, submit, every variant, size and state, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and the kit's example screen, and type-checks all of it with `tsc --strict` |
+| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock), each component's variants, sizes, states and keys, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 
@@ -48,18 +48,22 @@ src/
                                /previews/[slug] (one tab per built screen), /foundations/[slug] (not in the sidebar).
                                Archived /atoms, /molecules, /pages and /components links redirect to /.
   library/                     The library itself
-    annotation-review/
-      annotation-review.tsx    Component (exported verbatim)
-      annotation-review.css    Styles, all values are CSS variables (exported verbatim)
+    label-timeline/            One kit component (same layout for each of the seven)
+      label-timeline.tsx       Component (exported verbatim)
+      label-timeline.css       Styles, all values are CSS variables (exported verbatim)
       types.ts                 Public types (exported verbatim)
-      sample-data.ts           Realistic video, audio and scene items for the playground
-      definition.tsx           Playground config: axes, controls, docs, demo, code generators
+      definition.tsx           Playground config via kitDefinition(): axes, controls, docs, demo, code
+  templates/
+    annotation-review/         Example screen composed from the kit, its layout CSS and sample data
+                               (exported verbatim on the kit page; also the playgrounds' sample data)
   registry/
-    navigation.ts              The four layers, their screens (ready / planned) and briefs
+    navigation.ts              The four layers, their screens (ready / planned), briefs, and kits
+                               (a kit lists its components in composedOf; each component names its parent)
     components.ts              Map of slug → component definition
     types.ts                   ComponentDefinition, controls, code tabs
   components/
     playground/                Generic playground, control panel, code viewer
+    kit/                       Kit page: component cards, the example screen, its code
     previews/                  Demo player for the /previews page (scripted interactions)
     foundations/               Foundation pages
     nav/                       Layer index, breadcrumb, prev / next
@@ -67,6 +71,8 @@ src/
   lib/
     tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
     codegen.ts                 Helpers for code generation
+    kit-definition.tsx         Builds a kit component's playground definition from its token tables
+    kit-code.ts                Code tabs for a kit's example screen
     demo.ts                    Target helpers for preview demo scripts
 archive/
   atomic-library/              The archived atoms / molecules / pages library (not built)
@@ -81,6 +87,9 @@ scripts/
 Every component definition declares three independent axes (`variants`, `sizes`, `states`) plus fine-grained tokens. Each axis is a dropdown in the playground and is either single-select or multi-select (`mode`). Multi-select axes can declare groups (e.g. interaction states that combine vs. system states that are one-at-a-time) and conflicting pairs (e.g. Bordered vs. Borderless); see `src/lib/axis.ts`. Size and variant are presets that set token values; tokens can then be overridden individually. The generated code emits the preset names plus only the tokens that differ from the preset, so it stays minimal.
 
 ### Adding a screen
+
+Build a screen type as a kit: its components in `src/library/`, each registered with `parent` set to the kit's slug, and the kit item listing them in `composedOf`. Put an example screen in `src/templates/<kit>/` and register it in `src/components/kit/kit-page.tsx`. For each component:
+
 
 1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.
 2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines). Optionally add a `demo` script (steps that click, type, open menus or change the config); the component then plays it on the Previews page. Without one it still appears there as a static preview.

@@ -4,7 +4,13 @@ import { Sidebar } from "@/components/shell/sidebar";
 import "./globals.css";
 // Component stylesheets load with the shell, so links that prefetch another
 // route never leave a preloaded stylesheet unused.
-import "@/library/annotation-review/annotation-review.css";
+import "@/library/review-queue-bar/review-queue-bar.css";
+import "@/library/annotation-player/annotation-player.css";
+import "@/library/label-timeline/label-timeline.css";
+import "@/library/annotator-votes/annotator-votes.css";
+import "@/library/review-decision/review-decision.css";
+import "@/library/guideline-card/guideline-card.css";
+import "@/library/agreement-meter/agreement-meter.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });

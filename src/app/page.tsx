@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
-import { LAYER_COLOR, layerSections } from "@/registry/navigation";
+import { LAYER_COLOR, layerSections, topLevel } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Overview" };
  */
 export default function Overview() {
   const sections = layerSections();
-  const total = sections.reduce((n, s) => n + s.items.length, 0);
-  const built = sections.flatMap((s) => s.items.filter((i) => i.status === "ready").map((i) => ({ ...i, href: `${s.base}/${i.slug}` })));
+  const total = sections.reduce((n, s) => n + topLevel(s).length, 0);
+  const built = sections.flatMap((s) => topLevel(s).filter((i) => i.status === "ready").map((i) => ({ ...i, href: `${s.base}/${i.slug}` })));
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-12 px-5 py-12 md:px-8 lg:px-10">
       <header className="max-w-2xl">
@@ -46,7 +46,7 @@ export default function Overview() {
       <section aria-label="Layers" data-system-map className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {sections.map((section, si) => {
           const color = LAYER_COLOR[section.base];
-          const ready = section.items.filter((i) => i.status === "ready");
+          const ready = topLevel(section).filter((i) => i.status === "ready");
           return (
             <div key={section.base} className="relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5">
               <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
@@ -55,7 +55,7 @@ export default function Overview() {
                   0{si + 1}
                 </span>
                 <span className="text-[12px] text-subtle">
-                  {ready.length} built · {section.items.length - ready.length} to come
+                  {ready.length} built · {topLevel(section).length - ready.length} to come
                 </span>
               </div>
               <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.015em]">
@@ -65,7 +65,7 @@ export default function Overview() {
               </h2>
               <p className="mt-1.5 text-[13px] leading-5 text-muted">{section.description}</p>
               <ul className="mt-5 flex flex-col gap-px">
-                {section.items.map((item) => (
+                {topLevel(section).map((item) => (
                   <li key={item.slug}>
                     <Link
                       href={`${section.base}/${item.slug}`}

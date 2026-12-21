@@ -1,0 +1,148 @@
+/* Fluidesigns Agreement meter. Every value is a custom property set by agreementMeterTokensToStyle(). */
+.fdam {
+  --fdam-radius: 14px;
+  --fdam-pad: 16px;
+  --fdam-font: 13px;
+  --fdam-ring: 76px;
+  --fdam-thick: 8px;
+  --fdam-bg: #ffffff;
+  --fdam-border: #e9e9eb;
+  --fdam-text: #181d27;
+  --fdam-muted: #717680;
+  --fdam-track: #eef0f3;
+  --fdam-good: #12805c;
+  --fdam-fair: #c27a0e;
+  --fdam-low: #d1452f;
+  --fdam-level: var(--fdam-good);
+  --fdam-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--fdam-pad);
+  border: 1px solid var(--fdam-border);
+  border-radius: var(--fdam-radius);
+  background: var(--fdam-bg);
+  color: var(--fdam-text);
+  font-size: var(--fdam-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdam *, .fdam *::before, .fdam *::after { box-sizing: border-box; }
+.fdam[data-level="fair"], .fdam li[data-level="fair"] { --fdam-level: var(--fdam-fair); }
+.fdam[data-level="low"], .fdam li[data-level="low"] { --fdam-level: var(--fdam-low); }
+.fdam li[data-level="good"] { --fdam-level: var(--fdam-good); }
+
+.fdam-main { display: flex; align-items: center; gap: 16px; }
+.fdam-score { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.fdam-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fdam-muted); font-size: 0.92em; font-weight: 500; }
+.fdam[data-variant="ring"] .fdam-label { justify-content: flex-start; color: var(--fdam-text); font-size: 1em; font-weight: 600; }
+.fdam-label .fdam-verdict { font-size: 0.86em; }
+.fdam-value-row { display: flex; align-items: baseline; gap: 8px; }
+.fdam-value { font-size: 2.3em; font-weight: 650; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.fdam-verdict {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fdam-level) 11%, var(--fdam-bg));
+  color: var(--fdam-level);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.fdam-caption { margin: 2px 0 0; color: var(--fdam-muted); }
+.fdam-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.fdam-metric, .fdam-target-chip, .fdam-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--fdam-border);
+  border-radius: 6px;
+  color: var(--fdam-muted);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+.fdam-metric b { color: var(--fdam-text); font-family: var(--fdam-mono); font-weight: 600; }
+.fdam-target-chip svg, .fdam-delta svg { width: 12px; height: 12px; }
+.fdam-target-chip[data-met] { color: var(--fdam-good); }
+.fdam-delta { border-color: transparent; font-weight: 600; }
+.fdam-delta[data-dir="up"] { background: color-mix(in srgb, var(--fdam-good) 9%, var(--fdam-bg)); color: var(--fdam-good); }
+.fdam-delta[data-dir="down"] { background: color-mix(in srgb, var(--fdam-low) 9%, var(--fdam-bg)); color: var(--fdam-low); }
+
+/* Ring */
+.fdam-dial { position: relative; flex: none; width: var(--fdam-ring); height: var(--fdam-ring); }
+.fdam-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.fdam svg circle { fill: none; }
+.fdam-ring-track { stroke: var(--fdam-track); }
+.fdam-ring-value { stroke: var(--fdam-level); stroke-linecap: round; transition: stroke-dasharray 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fdam-ring-target { stroke: var(--fdam-text); stroke-width: 1.4; stroke-linecap: round; }
+.fdam-dial-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--fdam-ring) * 0.22);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bar */
+.fdam-bar { position: relative; height: var(--fdam-thick); border-radius: 999px; background: var(--fdam-track); }
+.fdam-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fdam-level); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fdam-bar-target { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--fdam-text); box-shadow: 0 0 0 2px var(--fdam-bg); }
+
+/* People */
+.fdam-people { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--fdam-border); list-style: none; }
+.fdam-people li { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(48px, 0.8fr) 38px; align-items: center; gap: 8px; }
+.fdam-avatar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef0f6;
+  color: #3a4256;
+  font-size: 9px;
+  font-weight: 700;
+}
+.fdam-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fdam-person { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdam-person-bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--fdam-track); }
+.fdam-person-bar span { display: block; height: 100%; border-radius: inherit; background: var(--fdam-level); }
+.fdam-person-value { color: var(--fdam-muted); font-family: var(--fdam-mono); font-size: 0.9em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Badge */
+.fdam[data-variant="badge"] {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.fdam-mini { width: 16px; height: 16px; transform: rotate(-90deg); }
+.fdam-mini circle { stroke-width: 3; }
+.fdam[data-variant="badge"] strong { font-variant-numeric: tabular-nums; }
+.fdam-badge-label { color: var(--fdam-muted); }
+
+/* Loading */
+.fdam-skel {
+  display: inline-block;
+  width: 44px;
+  height: 12px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--fdam-track), color-mix(in srgb, var(--fdam-border) 80%, var(--fdam-track)), var(--fdam-track));
+  background-size: 200% 100%;
+  animation: fdam-shimmer 1.4s ease-in-out infinite;
+}
+.fdam-skel--num { width: 96px; height: 30px; margin: 4px 0; }
+@keyframes fdam-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fdam-skel { animation: none; }
+  .fdam-ring-value, .fdam-bar-fill { transition: none; }
+}
