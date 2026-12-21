@@ -1,0 +1,172 @@
+/* Fluidesigns Metric card
+ * A molecule: Text (label, value, caption), a change badge and a Chart
+ * (sparkline). Needs ../chart/chart.css, imported by chart.tsx.
+ */
+.fdmc {
+  --fdmc-pad: 18px;
+  --fdmc-radius: 12px;
+  --fdmc-value-size: 26px;
+  --fdmc-bg: #ffffff;
+  --fdmc-border: #e9e9eb;
+  --fdmc-label: #535862;
+  --fdmc-value: #181d27;
+  --fdmc-caption: #8a8f99;
+  --fdmc-accent: #2a4bd7;
+  --fdmc-positive: #157f3d;
+  --fdmc-negative: #c4302b;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--fdmc-pad);
+  border: 1px solid var(--fdmc-border);
+  border-radius: var(--fdmc-radius);
+  background: var(--fdmc-bg);
+  color: var(--fdmc-value);
+  font: inherit;
+  text-align: left;
+}
+button.fdmc {
+  cursor: pointer;
+  transition: border-color 140ms, background 140ms;
+}
+button.fdmc:hover {
+  border-color: color-mix(in srgb, var(--fdmc-accent) 28%, var(--fdmc-border));
+  background: color-mix(in srgb, var(--fdmc-accent) 2%, var(--fdmc-bg));
+}
+button.fdmc:focus-visible {
+  outline: 2px solid var(--fdmc-accent);
+  outline-offset: 2px;
+}
+.fdmc[data-variant="stacked"] {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.fdmc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--fdmc-label);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.fdmc[data-size="sm"] .fdmc-head {
+  font-size: 12.5px;
+}
+.fdmc-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fdmc-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--fdmc-border);
+  border-radius: 7px;
+  color: var(--fdmc-label);
+}
+.fdmc-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.fdmc-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.fdmc-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fdmc-value {
+  color: var(--fdmc-value);
+  font-size: var(--fdmc-value-size);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fdmc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  font-size: 12px;
+}
+.fdmc-delta {
+  --_c: var(--fdmc-caption);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 6px 0 4px;
+  border: 1px solid color-mix(in srgb, var(--_c) 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--_c) 7%, transparent);
+  color: var(--_c);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.fdmc-delta svg {
+  width: 13px;
+  height: 13px;
+}
+.fdmc-delta[data-tone="positive"] {
+  --_c: var(--fdmc-positive);
+}
+.fdmc-delta[data-tone="negative"] {
+  --_c: var(--fdmc-negative);
+}
+.fdmc-caption {
+  color: var(--fdmc-caption);
+}
+.fdmc-chart {
+  flex: none;
+  min-width: 0;
+}
+.fdmc[data-variant="inline"] .fdmc-chart {
+  width: 42%;
+  max-width: 140px;
+}
+.fdmc[data-variant="stacked"] .fdmc-chart {
+  margin: 2px calc(var(--fdmc-pad) * -1) 0;
+}
+.fdmc-skeleton {
+  display: block;
+  width: 7ch;
+  height: 0.8em;
+  margin: 0.2em 0;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #eef0f4 0%, #f6f7f9 50%, #eef0f4 100%) 0 0 / 200% 100%;
+  animation: fdmc-shimmer 1.4s ease-in-out infinite;
+}
+.fdmc-skeleton--meta {
+  width: 120px;
+  height: 12px;
+  margin: 4px 0;
+}
+@keyframes fdmc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdmc-skeleton {
+    animation: none;
+  }
+}

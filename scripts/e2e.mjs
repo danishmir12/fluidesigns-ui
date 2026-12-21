@@ -18,7 +18,7 @@ const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await page.setViewport({ width: 1440, height: 1000 });
-await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/table-1440.png" });
 
 const rowCount = () => page.$$eval(".fdt tbody tr.fdt-row", (r) => r.length);
@@ -82,7 +82,7 @@ const statuses = await page.$$eval(".fdt tbody tr.fdt-row .fdt-badge:not(:has(sv
 ok(`filter Status=Past due -> ${statuses}`, statuses.length === 1 && statuses[0] === "Past due");
 
 // keyboard roving
-await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" });
 await page.focus(".fdt tbody tr.fdt-row[tabindex='0']");
 await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
 const idx = await page.evaluate(() => document.activeElement?.getAttribute("data-row-index"));
@@ -319,7 +319,7 @@ ok("config persisted in URL", url.includes("config="));
 await page.screenshot({ path: SHOTS + "/table-configured.png", fullPage: false });
 
 // Modal page
-await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/modals`, { waitUntil: "networkidle0" });
 await sleep(300);
 await page.screenshot({ path: SHOTS + "/modal-1440.png" });
 ok("modal stage renders dialog", !!(await page.$('[role="dialog"] .fdm-title')));
@@ -389,7 +389,7 @@ ok("Escape closes live modal", !(await page.$('[role="dialog"][aria-modal="true"
 
 // tablet
 await page.setViewport({ width: 900, height: 1100 });
-await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/table-900.png" });
 for (const b of await page.$$("button")) if ((await b.evaluate((e) => e.textContent)).trim() === "Customise") { await b.click(); break; }
 await sleep(200);
@@ -397,21 +397,24 @@ await page.screenshot({ path: SHOTS + "/table-900-panel.png" });
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 ok("no horizontal page overflow at 900px", !overflow);
 await page.setViewport({ width: 768, height: 1024 });
-await page.goto(`${BASE}/components/modals`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/modals`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/modal-768.png" });
 ok("no horizontal page overflow at 768px", !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
 
-for (const p of ["/previews", "/previews/modals", "/components/buttons"]) {
+for (const p of ["/previews", "/previews/modals", "/atoms/inputs", "/atoms/buttons", "/pages/dashboard"]) {
   await page.setViewport({ width: 1440, height: 1000 });
   await page.goto(`${BASE}${p}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: `${SHOTS}/page${p.replace(/\//g, "_")}.png` });
 }
-// Sidebar lists Previews and components only; "/" opens Previews.
+// "/" is the Overview: the three levels side by side. The sidebar groups everything by level.
 await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-ok(`/ redirects to /previews (${new URL(page.url()).pathname})`, new URL(page.url()).pathname === "/previews");
+const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join());
+ok(`/ shows the system map (${map})`, new URL(page.url()).pathname === "/" && map === "Atoms,Molecules,Pages");
 const navText = await page.$eval("aside nav", (n) => n.textContent);
-ok("sidebar has no Overview or Foundations entries", !/Overview|Foundations|Colours|Typography/.test(navText) && navText.includes("Previews") && navText.includes("Data Tables"));
+const levels = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
+ok(`sidebar groups by level (${levels}) with no Foundations entries`, levels === "atoms,molecules,pages" && !/Foundations|Colours|Typography/.test(navText) && navText.includes("Previews") && navText.includes("Data Tables") && navText.includes("Dashboard"));
 
+await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
 const wip = await page.evaluate(() => ({
   nav: [...document.querySelectorAll("aside nav a")].find((a) => a.textContent.includes("Modals"))?.textContent,
   header: document.querySelector('[data-preview-tab="modals"]')?.textContent,
@@ -425,7 +428,7 @@ ok("preview cards hold only the component; hints sit below the card", infoOutsid
 
 // Collapsible sidebar: collapses to a rail, survives a reload, expands again.
 await page.setViewport({ width: 1440, height: 1000 });
-await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" });
+await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" });
 const asideWidth = () => page.$eval("aside", (a) => Math.round(a.getBoundingClientRect().width));
 const wOpen = await asideWidth();
 await page.click('button[aria-label="Collapse sidebar"]'); await sleep(350);
@@ -446,7 +449,7 @@ await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
 const demoState = (slug) => page.$eval(`[data-demo="${slug}"]`, (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, count: e.querySelector("[data-demo-step]").previousElementSibling.textContent }));
 const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab + (e.getAttribute("aria-current") ? "*" : "")));
 const cards = await page.$$eval("[data-demo]", (els) => els.map((e) => e.dataset.demo));
-ok(`previews has a tab per ready component (${tabs.join(", ")}) and shows one at a time (${cards.join(", ")})`, tabs.join() === "data-tables*,modals" && cards.join() === "data-tables");
+ok(`previews has a tab per ready component (${tabs.join(", ")}) and shows one at a time (${cards.join(", ")})`, tabs.join() === "data-tables*,modals,metric-cards,text,buttons,links,checkboxes,search,pagination,charts" && cards.join() === "data-tables");
 await sleep(3500);
 const s1 = await demoState("data-tables");
 ok(`table preview autoplays (${s1.count} ${s1.step})`, s1.playing && s1.count !== "0/24");
@@ -535,14 +538,14 @@ ok("modal auto clip reaches its success state", mc.includes("Published"));
   await page.$eval('[data-clip="modal-type-to-delete"]', (e) => e.scrollIntoView({ block: "center" })); await sleep(300);
   await page.click('[data-clip="modal-type-to-delete"] [data-code-button]');
   await page.waitForSelector("[data-code-dialog]"); await sleep(800);
-  const cd = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, code: d.querySelector("pre, code")?.textContent ?? d.textContent, link: d.querySelector('a[href^="/components/"]')?.getAttribute("href") }));
+  const cd = await page.$eval("[data-code-dialog]", (d) => ({ title: d.querySelector("h2")?.textContent, code: d.querySelector("pre, code")?.textContent ?? d.textContent, link: d.querySelector('a[href^="/molecules/"]')?.getAttribute("href") }));
   ok(`a clip's Code button opens code for that interaction (${cd.title}, ${cd.link})`, cd.title?.startsWith("Type to confirm a delete") && cd.code.includes('variant="destructive"') && cd.link?.includes("?config="));
   await page.keyboard.press("Escape"); await sleep(300);
 }
 
 // Personality cells and toolbar: avatar stacks, progress, ratings, primary button, Import / Export, filter count.
 {
-  await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" }); await sleep(800);
+  await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" }); await sleep(800);
   const rich = await page.evaluate(() => {
     const rows = [...document.querySelectorAll(".fdt tbody tr.fdt-row")];
     return {
@@ -572,6 +575,81 @@ ok("modal auto clip reaches its success state", mc.includes("Published"));
   await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.includes("Clear filters")).click()); await sleep(200);
   const cleared = await page.evaluate(() => ({ badge: !!document.querySelector(".fdt-tools .fdt-btn-count"), rows: document.querySelectorAll(".fdt tbody tr.fdt-row").length }));
   ok(`Filter button counts active filters and clears them (badge ${badge}; after clear ${JSON.stringify(cleared)})`, badge === "2" && !cleared.badge && cleared.rows === 8);
+}
+
+// Atomic structure: redirects, relations, prev/next, level indexes, command palette.
+{
+  await page.setViewport({ width: 1440, height: 1000 });
+  const redirect = await fetch(`${BASE}/components/data-tables?config=abc`, { redirect: "manual" });
+  const loc = redirect.headers.get("location") ?? "";
+  ok(`old /components links redirect to their level, keeping ?config (${redirect.status} ${loc})`, [301, 308].includes(redirect.status) && loc.endsWith("/molecules/data-tables?config=abc"));
+  await page.goto(`${BASE}/molecules/data-tables`, { waitUntil: "networkidle0" });
+  const rel = await page.$$eval("[data-relations] [data-chip]", (els) => els.map((e) => e.dataset.chip).join());
+  ok(`the table lists the atoms it's built from and where it's used (${rel})`, rel === "text,buttons,checkboxes,search,pagination,charts,dashboard");
+  await page.click('[data-relations] [data-chip="checkboxes"]'); await page.waitForFunction(() => location.pathname === "/atoms/checkboxes");
+  const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent);
+  ok(`chips navigate between levels (/atoms/checkboxes, breadcrumb "${crumbs}")`, crumbs === "Atoms/Checkbox" || crumbs.replace(/\s/g, "") === "Atoms/Checkboxes");
+  // Next keeps the previous route mounted but hidden, so only count what's visible.
+  const pn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
+  ok(`prev / next stay within the level (${pn})`, pn === "/atoms/links,/atoms/search");
+  for (const lvl of ["atoms", "molecules", "pages"]) {
+    await page.goto(`${BASE}/${lvl}`, { waitUntil: "networkidle0" });
+    const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.length);
+    ok(`/${lvl} lists its items (${cards})`, cards >= 3);
+  }
+  // ⌘K / Ctrl+K palette: filter, arrow, Enter.
+  await page.goto(`${BASE}/atoms/text`, { waitUntil: "networkidle0" });
+  await page.keyboard.down("Control"); await page.keyboard.press("k"); await page.keyboard.up("Control");
+  await page.waitForSelector("[data-command-palette]");
+  await page.keyboard.type("metric"); await sleep(150);
+  const first = await page.$eval('[data-command-palette] [role="option"][aria-selected="true"]', (e) => e.textContent);
+  await page.keyboard.press("Enter"); await page.waitForFunction(() => location.pathname === "/molecules/metric-cards");
+  ok(`Ctrl+K finds and opens a component ("${first}")`, first.startsWith("Metric cards") && !(await page.$("[data-command-palette]")));
+  // Dark site: canvas and sidebar are dark and blue-tinted, not neutral grey.
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [r, g, b] = bg.match(/\d+/g).map(Number);
+  ok(`site is dark and tinted (${bg})`, r + g + b < 120 && b > r && b > g);
+}
+
+// Atoms work on their own.
+{
+  await page.goto(`${BASE}/atoms/checkboxes`, { waitUntil: "networkidle0" });
+  const cb = '[data-preview-card] .fdcb-input';
+  const c0 = await page.$eval(cb, (e) => e.checked);
+  await page.click('[data-preview-card] .fdcb-label'); await sleep(100);
+  ok(`checkbox toggles from its label (${c0} -> ${await page.$eval(cb, (e) => e.checked)})`, c0 === true && (await page.$eval(cb, (e) => e.checked)) === false);
+  await page.goto(`${BASE}/atoms/search`, { waitUntil: "networkidle0" });
+  await page.click("[data-preview-card] .fdsearch-input"); await page.keyboard.type("glo"); await sleep(100);
+  const res = await page.$eval("[data-preview-info]", (e) => e.textContent);
+  await page.keyboard.press("Escape");
+  ok(`search filters and Escape clears ("${res}")`, res.includes("1 match") && (await page.$eval("[data-preview-card] .fdsearch-input", (e) => e.value)) === "");
+  await page.goto(`${BASE}/atoms/pagination`, { waitUntil: "networkidle0" });
+  await page.click('[data-preview-card] .fdpg-step:last-child'); await sleep(150);
+  const cur = await page.$eval('[data-preview-card] [aria-current="page"]', (e) => e.textContent);
+  ok(`pagination Next moves to page ${cur}`, cur === "6");
+  await page.goto(`${BASE}/atoms/charts`, { waitUntil: "networkidle0" });
+  await page.$eval("[data-preview-card] .fdchart-svg", (e) => e.focus()); await page.keyboard.press("ArrowRight"); await sleep(100);
+  const tip = await page.$eval("[data-preview-card] .fdchart-tip", (e) => e.textContent).catch(() => "");
+  ok(`chart tooltip follows the keyboard ("${tip}")`, tip.startsWith("Jan") && tip.includes("$18.4k"));
+  await page.goto(`${BASE}/atoms/buttons`, { waitUntil: "networkidle0" });
+  await page.click("[data-preview-card] .fdbtn"); await sleep(100);
+  ok("button click registers", (await page.$eval("[data-preview-info]", (e) => e.textContent)).includes("Clicked 1 time"));
+}
+
+// The dashboard page is assembled from the library and reacts as one page.
+{
+  await page.goto(`${BASE}/pages/dashboard`, { waitUntil: "networkidle0" });
+  const parts = await page.evaluate(() => ({ cards: document.querySelectorAll("[data-page-frame] .fdmc").length, charts: document.querySelectorAll("[data-page-frame] .fdchart").length, table: !!document.querySelector("[data-page-frame] .fdt"), rows: document.querySelectorAll("[data-page-frame] .fdt tbody tr.fdt-row").length }));
+  ok(`dashboard renders metric cards, charts and a table (${JSON.stringify(parts)})`, parts.cards === 4 && parts.charts >= 6 && parts.table && parts.rows === 5);
+  await page.click("[data-page-frame] .fdsearch-input"); await page.keyboard.type("globex"); await sleep(200);
+  const filtered = await page.$$eval("[data-page-frame] .fdt tbody tr.fdt-row", (r) => r.length);
+  ok(`header search filters the table (${filtered} row)`, filtered === 1);
+  await page.click('[data-viewport="mobile"]'); await sleep(450);
+  const w = await page.$eval("[data-page-frame]", (e) => Math.round(e.getBoundingClientRect().width));
+  const cols = await page.$eval("[data-page-frame] .fdpage-metrics", (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
+  ok(`mobile viewport narrows the page and stacks the cards (${w}px, ${cols} column)`, w === 390 && cols === 1);
+  const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
+  ok(`page code is offered for tested frameworks only (${tabs})`, tabs === "Next.js,React");
 }
 
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");

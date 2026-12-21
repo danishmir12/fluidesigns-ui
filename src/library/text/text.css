@@ -1,0 +1,208 @@
+/* Fluidesigns Text
+ * One component for every piece of type. The role (data-variant) picks the
+ * scale; tokens override size, weight, family and tone colours.
+ */
+.fdtext {
+  --fdtext-font: inherit;
+  --fdtext-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fdtext-color: #181d27;
+  --fdtext-muted: #535862;
+  --fdtext-subtle: #717680;
+  --fdtext-accent: #2a4bd7;
+  --fdtext-success: #157f3d;
+  --fdtext-warning: #a65a06;
+  --fdtext-danger: #c4302b;
+
+  --_fs: 14px;
+  --_lh: 22px;
+  --_weight: 400;
+  --_track: 0;
+  --_tone: var(--fdtext-color);
+
+  margin: 0;
+  color: var(--_tone);
+  font-family: var(--fdtext-font);
+  font-size: var(--fdtext-fs, var(--_fs));
+  font-weight: var(--fdtext-weight, var(--_weight));
+  line-height: var(--_lh);
+  letter-spacing: var(--_track);
+}
+
+.fdtext[data-variant="display"] {
+  --_fs: 28px;
+  --_lh: 34px;
+  --_weight: 600;
+  --_track: -0.02em;
+}
+.fdtext[data-variant="display"][data-size="sm"] {
+  --_fs: 24px;
+  --_lh: 30px;
+}
+.fdtext[data-variant="display"][data-size="lg"] {
+  --_fs: 36px;
+  --_lh: 42px;
+}
+.fdtext[data-variant="heading"] {
+  --_fs: 18px;
+  --_lh: 26px;
+  --_weight: 600;
+  --_track: -0.012em;
+}
+.fdtext[data-variant="heading"][data-size="sm"] {
+  --_fs: 15px;
+  --_lh: 22px;
+}
+.fdtext[data-variant="heading"][data-size="lg"] {
+  --_fs: 22px;
+  --_lh: 30px;
+}
+.fdtext[data-variant="body"] {
+  --_fs: 14px;
+  --_lh: 22px;
+  --_weight: 400;
+  --_track: 0;
+}
+.fdtext[data-variant="body"][data-size="sm"] {
+  --_fs: 13px;
+  --_lh: 20px;
+}
+.fdtext[data-variant="body"][data-size="lg"] {
+  --_fs: 16px;
+  --_lh: 26px;
+}
+.fdtext[data-variant="label"] {
+  --_fs: 13px;
+  --_lh: 18px;
+  --_weight: 500;
+  --_track: 0;
+}
+.fdtext[data-variant="label"][data-size="sm"] {
+  --_fs: 12px;
+  --_lh: 16px;
+}
+.fdtext[data-variant="label"][data-size="lg"] {
+  --_fs: 14px;
+  --_lh: 20px;
+}
+.fdtext[data-variant="caption"] {
+  --_fs: 12px;
+  --_lh: 18px;
+  --_weight: 400;
+  --_track: 0;
+}
+.fdtext[data-variant="caption"][data-size="sm"] {
+  --_fs: 11.5px;
+  --_lh: 16px;
+}
+.fdtext[data-variant="caption"][data-size="lg"] {
+  --_fs: 13px;
+  --_lh: 18px;
+}
+.fdtext[data-variant="overline"] {
+  --_fs: 11px;
+  --_lh: 16px;
+  --_weight: 600;
+  --_track: 0.06em;
+}
+.fdtext[data-variant="overline"][data-size="sm"] {
+  --_fs: 10.5px;
+  --_lh: 14px;
+}
+.fdtext[data-variant="overline"][data-size="lg"] {
+  --_fs: 12px;
+  --_lh: 16px;
+}
+.fdtext[data-variant="numeric"] {
+  --_fs: 28px;
+  --_lh: 34px;
+  --_weight: 600;
+  --_track: -0.02em;
+}
+.fdtext[data-variant="numeric"][data-size="sm"] {
+  --_fs: 20px;
+  --_lh: 26px;
+}
+.fdtext[data-variant="numeric"][data-size="lg"] {
+  --_fs: 36px;
+  --_lh: 42px;
+}
+.fdtext[data-variant="code"] {
+  --_fs: 13px;
+  --_lh: 20px;
+  --_weight: 400;
+  --_track: 0;
+}
+.fdtext[data-variant="code"][data-size="sm"] {
+  --_fs: 12px;
+  --_lh: 18px;
+}
+.fdtext[data-variant="code"][data-size="lg"] {
+  --_fs: 14px;
+  --_lh: 22px;
+}
+
+/* When the size is overridden, keep the line height proportional. */
+.fdtext[style*="--fdtext-fs"] {
+  line-height: 1.4;
+}
+.fdtext[data-variant="overline"] {
+  text-transform: uppercase;
+}
+.fdtext[data-variant="caption"] {
+  --_tone: var(--fdtext-muted);
+}
+.fdtext[data-variant="overline"] {
+  --_tone: var(--fdtext-subtle);
+}
+.fdtext[data-variant="numeric"] {
+  font-variant-numeric: tabular-nums;
+}
+.fdtext[data-variant="code"] {
+  padding: 0.1em 0.35em;
+  border: 1px solid #e9eaeb;
+  border-radius: 5px;
+  background: #f8f9fb;
+  font-family: var(--fdtext-mono);
+  font-size: calc(var(--fdtext-fs, var(--_fs)) * 0.95);
+}
+
+.fdtext[data-tone="muted"] { --_tone: var(--fdtext-muted); }
+.fdtext[data-tone="subtle"] { --_tone: var(--fdtext-subtle); }
+.fdtext[data-tone="accent"] { --_tone: var(--fdtext-accent); }
+.fdtext[data-tone="success"] { --_tone: var(--fdtext-success); }
+.fdtext[data-tone="warning"] { --_tone: var(--fdtext-warning); }
+.fdtext[data-tone="danger"] { --_tone: var(--fdtext-danger); }
+
+.fdtext[data-truncate] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fdtext[data-clamp] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+/* Skeleton: keeps the text's box so layout doesn't shift when it loads. */
+.fdtext[data-loading] {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eef0f4 0%, #f6f7f9 50%, #eef0f4 100%) 0 0 / 200% 100%;
+  color: transparent !important;
+  animation: fdtext-shimmer 1.4s ease-in-out infinite;
+  user-select: none;
+}
+.fdtext[data-loading] * {
+  visibility: hidden;
+}
+@keyframes fdtext-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdtext[data-loading] {
+    animation: none;
+  }
+}

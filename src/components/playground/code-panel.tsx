@@ -160,7 +160,7 @@ export function CodePanel({ tabs, componentSlug }: { tabs: CodeTab[]; componentS
         </div>
       </div>
 
-      <div className="scrollbar-thin max-h-[560px] overflow-auto bg-[#fcfcfb]">
+      <div className="scrollbar-thin max-h-[560px] overflow-auto bg-[#0c0f22]">
         <CodeBlock code={file.code} language={file.language} />
       </div>
     </div>

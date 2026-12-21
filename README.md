@@ -4,7 +4,15 @@ The Fluidesigns component library: an internal platform to explore, customise an
 
 Each component has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export to **React, Next.js, HTML, CSS, Tailwind and TypeScript** that reflects the selected configuration. Configurations are encoded in the URL, so you can share an exact setup with the team.
 
-**Status:** Data Table and Modal / Dialog are complete. Foundations (colours, typography, spacing, radius, shadows, icons) are documented. The other components are listed as planned.
+The site follows atomic design:
+
+| Level | What lives there | Ready |
+| --- | --- | --- |
+| **Atoms** (`/atoms`) | Single-purpose pieces | Text, Button, Link, Checkbox, Search field, Pagination, Chart |
+| **Molecules** (`/molecules`) | Components built from atoms | Data Table, Modal / Dialog (WIP), Metric card |
+| **Pages** (`/pages`) | Full screens built from molecules and atoms | Dashboard |
+
+Every item lists what it's **built from** and where it's **used in**, so you can move up and down the levels. `/` is the overview of all three levels; ⌘K / Ctrl+K jumps to anything. The platform UI is a dark, blue-tinted theme; the library components ship their own light theme and are shown on a light stage.
 
 ## Stack
 
@@ -32,7 +40,9 @@ npm run dev        # http://localhost:3000
 
 ```
 src/
-  app/                         Routes: / (redirects to /previews), /previews (first component), /previews/[slug] (one tab per ready component), /components/[slug], /foundations/[slug] (not in the sidebar)
+  app/                         Routes: / (overview), /atoms, /molecules, /pages (level indexes) and their /[slug] pages,
+                               /previews/[slug] (one tab per ready component), /foundations/[slug] (not in the sidebar).
+                               Old /components/[slug] links redirect (next.config.ts).
   library/                     The component library itself
     data-table/
       data-table.tsx           Component (exported verbatim)
@@ -41,8 +51,13 @@ src/
       sample-data.tsx          Realistic data for the playground
       definition.tsx           Playground config: axes, controls, docs, code generators
     modal/                     Same shape as data-table
+    button/ checkbox/ link/ text/ search/ pagination/ chart/   Atoms, same shape
+    metric-card/               Molecule: imports ../chart/chart
+  templates/
+    dashboard/                 Page template (dashboard.tsx + dashboard.css), composed from src/library
   registry/
-    navigation.ts              Sidebar entries (ready / planned)
+    navigation.ts              Levels (atoms / molecules / pages), items, composedOf relations
+    pages.ts                   Page templates and their code export
     components.ts              Map of slug → component definition
     types.ts                   ComponentDefinition, controls, code tabs
   components/
@@ -68,7 +83,8 @@ Every component definition declares three independent axes (`variants`, `sizes`,
 
 1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.
 2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines). Optionally add a `demo` script (steps that click, type, open menus or change the config); the component then plays it on the Previews page. Without one it still appears there as a static preview.
-3. Register it in `src/registry/components.ts` and set its status to `ready` in `src/registry/navigation.ts`.
+3. Register it in `src/registry/components.ts`, add it under its level in `src/registry/navigation.ts` with status `ready`, and list its parts in `composedOf`. Import its CSS in `src/app/layout.tsx`.
+   Small components can build their six code tabs with `buildSimpleCode` (`src/lib/atom-codegen.ts`).
 4. Run `npm run verify:exports` and `npm run test:e2e`.
 
 ## Deployment (Vercel)

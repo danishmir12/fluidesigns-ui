@@ -42,7 +42,7 @@ export function Segmented({
             onClick={() => onChange(o.value)}
             className={cn(
               "h-7 flex-1 rounded-[5px] px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors",
-              active ? "bg-surface text-ink shadow-[0_1px_2px_rgb(17_19_24/0.08),0_0_0_1px_rgb(17_19_24/0.04)]" : "text-muted hover:text-ink",
+              active ? "bg-surface-3 text-ink shadow-[0_1px_2px_rgb(3_4_12/0.4)]" : "text-muted hover:text-ink",
             )}
           >
             {o.label}
@@ -96,7 +96,7 @@ export function Toggle({ id, checked, onChange, label }: { id?: string; checked:
     >
       <span
         className={cn(
-          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-150 ease-out-quart",
+          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-ink shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-transform duration-150 ease-out-quart",
           checked && "translate-x-[12px]",
         )}
       />
@@ -182,7 +182,7 @@ function ColorInput({
           style={{
             background:
               value === "transparent"
-                ? "repeating-conic-gradient(#e5e5e1 0% 25%, #fff 0% 50%) 50% / 8px 8px"
+                ? "repeating-conic-gradient(#30375f 0% 25%, #161a35 0% 50%) 50% / 8px 8px"
                 : value,
           }}
         >
@@ -213,10 +213,10 @@ function ColorInput({
               onClick={() => onChange(s)}
               className={cn(
                 "h-5 w-5 rounded-[5px] border transition-transform hover:scale-110",
-                s.toLowerCase() === value.toLowerCase() ? "border-ink ring-2 ring-ink/15" : "border-line-strong",
+                s.toLowerCase() === value.toLowerCase() ? "border-ink ring-2 ring-accent/40" : "border-line-strong",
               )}
               style={{
-                background: s === "transparent" ? "repeating-conic-gradient(#e5e5e1 0% 25%, #fff 0% 50%) 50% / 6px 6px" : s,
+                background: s === "transparent" ? "repeating-conic-gradient(#30375f 0% 25%, #161a35 0% 50%) 50% / 6px 6px" : s,
               }}
             />
           ))}

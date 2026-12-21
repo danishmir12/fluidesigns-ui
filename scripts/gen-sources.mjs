@@ -18,6 +18,16 @@ for (const comp of readdirSync(libDir)) {
   }
 }
 
+// Page templates (src/templates/<page>/) are shown in the page code viewer.
+const tplDir = join(root, "src/templates");
+for (const page of readdirSync(tplDir)) {
+  const dir = join(tplDir, page);
+  if (!statSync(dir).isDirectory()) continue;
+  for (const file of readdirSync(dir)) {
+    if (/\.(tsx|css)$/.test(file)) sources[`templates/${page}/${file}`] = readFileSync(join(dir, file), "utf8");
+  }
+}
+
 mkdirSync(join(root, "src/generated"), { recursive: true });
 writeFileSync(
   join(root, "src/generated/sources.ts"),

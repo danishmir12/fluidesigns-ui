@@ -1,0 +1,121 @@
+/* Fluidesigns Button
+ * All visual values are CSS custom properties: theme per instance with the
+ * `tokens` prop or globally by overriding .fdbtn.
+ */
+.fdbtn {
+  --fdbtn-h: 32px;
+  --fdbtn-px: 12px;
+  --fdbtn-fs: 13px;
+  --fdbtn-weight: 500;
+  --fdbtn-radius: 8px;
+  --fdbtn-accent: #2a4bd7;
+  --fdbtn-on-accent: #ffffff;
+  --fdbtn-danger: #c4302b;
+  --fdbtn-fg: #181d27;
+  --fdbtn-bg: #ffffff;
+  --fdbtn-border: #e4e4e7;
+
+  /* Resolved per variant below. */
+  --_bg: var(--fdbtn-accent);
+  --_fg: var(--fdbtn-on-accent);
+  --_border: var(--fdbtn-accent);
+  --_hover: color-mix(in srgb, var(--fdbtn-accent) 86%, #000);
+
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--fdbtn-h);
+  padding: 0 var(--fdbtn-px);
+  border: 1px solid var(--_border);
+  border-radius: var(--fdbtn-radius);
+  background: var(--_bg);
+  color: var(--_fg);
+  font: inherit;
+  font-size: var(--fdbtn-fs);
+  font-weight: var(--fdbtn-weight);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background 120ms, border-color 120ms, color 120ms, transform 80ms;
+}
+.fdbtn > svg {
+  flex: none;
+  width: calc(var(--fdbtn-fs) + 2px);
+  height: calc(var(--fdbtn-fs) + 2px);
+}
+.fdbtn[data-variant="secondary"] {
+  --_bg: var(--fdbtn-bg);
+  --_fg: var(--fdbtn-fg);
+  --_border: var(--fdbtn-border);
+  --_hover: color-mix(in srgb, var(--fdbtn-fg) 4%, var(--fdbtn-bg));
+}
+.fdbtn[data-variant="secondary"] > svg {
+  color: color-mix(in srgb, var(--fdbtn-fg) 60%, transparent);
+}
+.fdbtn[data-variant="soft"] {
+  --_bg: color-mix(in srgb, var(--fdbtn-accent) 9%, #fff);
+  --_fg: var(--fdbtn-accent);
+  --_border: transparent;
+  --_hover: color-mix(in srgb, var(--fdbtn-accent) 15%, #fff);
+}
+.fdbtn[data-variant="ghost"] {
+  --_bg: transparent;
+  --_fg: color-mix(in srgb, var(--fdbtn-fg) 78%, transparent);
+  --_border: transparent;
+  --_hover: color-mix(in srgb, var(--fdbtn-fg) 6%, transparent);
+}
+.fdbtn[data-variant="destructive"] {
+  --_bg: var(--fdbtn-danger);
+  --_fg: var(--fdbtn-on-accent);
+  --_border: var(--fdbtn-danger);
+  --_hover: color-mix(in srgb, var(--fdbtn-danger) 86%, #000);
+}
+
+.fdbtn:hover:not(:disabled) {
+  background: var(--_hover);
+}
+.fdbtn[data-variant="ghost"]:hover:not(:disabled) {
+  color: var(--fdbtn-fg);
+}
+.fdbtn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+.fdbtn:focus-visible {
+  outline: 2px solid var(--fdbtn-accent);
+  outline-offset: 2px;
+}
+.fdbtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.fdbtn[data-loading] {
+  cursor: progress;
+  opacity: 0.8;
+}
+.fdbtn[data-icon-only] {
+  width: var(--fdbtn-h);
+  padding: 0;
+}
+.fdbtn[data-full] {
+  width: 100%;
+}
+.fdbtn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fdbtn-spinner {
+  animation: fdbtn-spin 800ms linear infinite;
+}
+@keyframes fdbtn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdbtn-spinner {
+    animation-duration: 2s;
+  }
+}
