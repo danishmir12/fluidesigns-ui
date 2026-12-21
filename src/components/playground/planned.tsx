@@ -23,9 +23,19 @@ export function PlannedComponent({ slug }: { slug: string }) {
       <div className="grid place-items-center rounded-xl border border-dashed border-line-strong bg-surface px-6 py-20 text-center">
         <div className="max-w-md">
           <div className="text-[15px] font-semibold">Not built yet</div>
-          <p className="mt-2 text-[13px] leading-5 text-muted">
-            This will get the same treatment as the rest of the {section.title.toLowerCase()}: variants, sizes and states, live
-            customisation, and exportable code. Share a design reference to get it started.
+          {item.brief && (
+            <ul data-brief className="mx-auto mt-3 flex max-w-xs flex-col gap-1 text-left text-[13px] text-muted">
+              {item.brief.map((b) => (
+                <li key={b} className="flex items-start gap-2">
+                  <span className="mt-[8px] h-1 w-1 flex-none rounded-full bg-accent" aria-hidden />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-[13px] leading-5 text-muted">
+            It will get the same treatment as every screen in the library: variants, sizes and states, live customisation,
+            and exportable code. Share a design reference to get it started.
           </p>
           <div className="mt-5 flex justify-center gap-2">
             {ready.map((r, i) => (

@@ -1,12 +1,10 @@
-import { NAVIGATION } from "@/registry/navigation";
+import { layerSections } from "@/registry/navigation";
 import { DemoPlayer } from "@/components/previews/demo-player";
 import { PreviewTabsBar } from "@/components/previews/preview-tabs-bar";
 
-/** Components that have a live preview: molecules first, then atoms, in navigation order. */
+/** Screens that have a live preview, in navigation order. */
 export function previewableComponents() {
-  return ["/molecules", "/atoms"].flatMap((base) =>
-    NAVIGATION.find((s) => s.base === base)!.items.filter((i) => i.status === "ready"),
-  );
+  return layerSections().flatMap((s) => s.items.filter((i) => i.status === "ready"));
 }
 
 /**
@@ -21,7 +19,7 @@ export function PreviewsView({ slug }: { slug: string }) {
       <header>
         <div className="max-w-2xl">
           <div className="text-[12.5px] font-medium text-subtle">Previews</div>
-          <h1 className="mt-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">Every component, in motion</h1>
+          <h1 className="mt-3 text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">Every screen, in motion</h1>
           <p className="mt-3 text-[15px] leading-7 text-muted">
             Pick a component to watch real interactions on the live component. The main preview plays a full script you
             can pause, speed up, jump through or restart; clicking inside it lets you take over. The clips below it each

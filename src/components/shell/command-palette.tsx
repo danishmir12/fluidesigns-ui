@@ -4,21 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
-import { NAVIGATION } from "@/registry/navigation";
+import { LAYER_COLOR, NAVIGATION } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
 type Entry = { href: string; title: string; group: string; summary?: string; planned?: boolean; keywords: string };
 
-const DOT: Record<string, string> = { Atoms: "bg-[#8ea2ff]", Molecules: "bg-[#5fd4b8]", Pages: "bg-[#f2b45a]" };
+const DOT: Record<string, string> = Object.fromEntries(NAVIGATION.map((s) => [s.title, LAYER_COLOR[s.base]]));
 
 function entries(): Entry[] {
   const out: Entry[] = [
-    { href: "/", title: "Overview", group: "Go to", keywords: "home system map levels" },
+    { href: "/", title: "Overview", group: "Go to", keywords: "home map layers" },
     { href: "/previews", title: "Previews", group: "Go to", keywords: "demos motion clips" },
-    { href: "/atoms", title: "All atoms", group: "Go to", keywords: "level index" },
-    { href: "/molecules", title: "All molecules", group: "Go to", keywords: "level index" },
-    { href: "/pages", title: "All pages", group: "Go to", keywords: "level index templates screens" },
   ];
+  for (const s of NAVIGATION) if (s.base !== "/foundations") out.push({ href: s.base, title: s.title, group: "Go to", keywords: `layer ${s.description}` });
   for (const s of NAVIGATION) {
     if (s.base === "/foundations") continue;
     for (const i of s.items)
@@ -33,7 +31,7 @@ export function openCommandPalette() {
   listeners.forEach((l) => l(true));
 }
 
-/** ⌘K / Ctrl+K: jump to any atom, molecule or page from anywhere. */
+/** ⌘K / Ctrl+K: jump to any layer or screen from anywhere. */
 export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -159,7 +157,7 @@ export function CommandPalette() {
                     )}
                   >
                     {DOT[e.group] ? (
-                      <span className={cn("h-1.5 w-1.5 flex-none rounded-full", e.planned ? "bg-line-strong" : DOT[e.group])} aria-hidden />
+                      <span className={cn("h-1.5 w-1.5 flex-none rounded-full", e.planned && "bg-line-strong")} style={e.planned ? undefined : { background: DOT[e.group] }} aria-hidden />
                     ) : (
                       <ArrowRight size={13} className="flex-none text-subtle" aria-hidden />
                     )}

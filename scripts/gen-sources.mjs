@@ -1,6 +1,6 @@
 // Collects the exportable library source files into src/generated/sources.ts
 // so the code viewer always shows exactly the code that runs in the playground.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -20,7 +20,7 @@ for (const comp of readdirSync(libDir)) {
 
 // Page templates (src/templates/<page>/) are shown in the page code viewer.
 const tplDir = join(root, "src/templates");
-for (const page of readdirSync(tplDir)) {
+for (const page of existsSync(tplDir) ? readdirSync(tplDir) : []) {
   const dir = join(tplDir, page);
   if (!statSync(dir).isDirectory()) continue;
   for (const file of readdirSync(dir)) {

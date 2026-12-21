@@ -1,16 +1,16 @@
 import type { NextConfig } from "next";
-import { levelSections } from "./src/registry/navigation";
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Components moved from /components/<slug> into /atoms, /molecules and /pages.
-  // Old links (including shared ?config= links) keep working.
+  // The atoms / molecules / pages library is archived (archive/atomic-library).
+  // Its old links land on the overview instead of a 404. Temporary, so the paths can be reused.
   async redirects() {
-    return levelSections().flatMap((section) =>
-      section.items.map((item) => ({ source: `/components/${item.slug}`, destination: `${section.base}/${item.slug}`, permanent: true })),
-    );
+    return ["/components", "/atoms", "/molecules", "/pages"].flatMap((p) => [
+      { source: p, destination: "/", permanent: false },
+      { source: `${p}/:path*`, destination: "/", permanent: false },
+    ]);
   },
   turbopack: {
     rules: {
