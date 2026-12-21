@@ -540,6 +540,40 @@ ok("modal auto clip reaches its success state", mc.includes("Published"));
   await page.keyboard.press("Escape"); await sleep(300);
 }
 
+// Personality cells and toolbar: avatar stacks, progress, ratings, primary button, Import / Export, filter count.
+{
+  await page.goto(`${BASE}/components/data-tables`, { waitUntil: "networkidle0" }); await sleep(800);
+  const rich = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll(".fdt tbody tr.fdt-row")];
+    return {
+      stacks: rows.filter((r) => r.querySelector(".fdt-avatars")).length,
+      photos: document.querySelectorAll(".fdt .fdt-avatar img").length,
+      photosLoaded: [...document.querySelectorAll(".fdt .fdt-avatar img")].filter((i) => i.complete && i.naturalWidth > 0).length,
+      letters: [...document.querySelectorAll(".fdt .fdt-avatar:not([data-photo]):not(.fdt-avatar--more)")].length,
+      more: document.querySelectorAll(".fdt .fdt-avatar--more").length,
+      progress: document.querySelectorAll('.fdt [role="progressbar"]').length,
+      ratings: document.querySelectorAll('.fdt .fdt-rating[aria-label$="out of 5"]').length,
+      primary: document.querySelector(".fdt-heading .fdt-btn--primary")?.textContent,
+      menu: document.querySelector("[data-toolbar-menu]")?.textContent,
+    };
+  });
+  ok(`table shows avatar stacks, progress and ratings (${JSON.stringify(rich)})`, rich.stacks === rich.progress && rich.stacks >= 8 && rich.photos > 0 && rich.photosLoaded === rich.photos && rich.letters > 0 && rich.more > 0 && rich.ratings > 0 && rich.primary === "Add customer" && rich.menu?.includes("Import / Export"));
+  await page.click("[data-toolbar-menu]"); await sleep(250);
+  const menuItems = await page.$$eval('[role="menuitem"]', (m) => m.map((x) => x.textContent));
+  ok(`Import / Export menu opens (${menuItems.join(", ")})`, menuItems.join() === "Import from CSV,Export as CSV,Export to Sheets");
+  await page.keyboard.press("Escape"); await sleep(150);
+  const filterBtnEl = await page.evaluateHandle(() => [...document.querySelectorAll(".fdt-tools .fdt-btn")].find((b) => b.textContent.startsWith("Filter")));
+  await filterBtnEl.click(); await sleep(250);
+  await page.evaluate(() => [...document.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent === "Past due").click()); await sleep(200);
+  await filterBtnEl.click(); await sleep(250);
+  await page.evaluate(() => [...document.querySelectorAll('[role="menuitemradio"]')].find((e) => e.textContent === "Enterprise").click()); await sleep(200);
+  const badge = await page.evaluate(() => document.querySelector(".fdt-tools .fdt-btn-count")?.textContent);
+  await filterBtnEl.click(); await sleep(250);
+  await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.includes("Clear filters")).click()); await sleep(200);
+  const cleared = await page.evaluate(() => ({ badge: !!document.querySelector(".fdt-tools .fdt-btn-count"), rows: document.querySelectorAll(".fdt tbody tr.fdt-row").length }));
+  ok(`Filter button counts active filters and clears them (badge ${badge}; after clear ${JSON.stringify(cleared)})`, badge === "2" && !cleared.badge && cleared.rows === 8);
+}
+
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");
 await browser.close();
 if (failures || errors.length) process.exit(1);

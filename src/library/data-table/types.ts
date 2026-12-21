@@ -69,6 +69,12 @@ export interface DataTableRowButton<T> {
   onSelect: (row: T) => void;
 }
 
+export interface DataTableToolbarAction {
+  label: string;
+  icon?: ReactNode;
+  onSelect: () => void;
+}
+
 export interface DataTableBulkAction {
   label: string;
   icon?: ReactNode;
@@ -137,6 +143,12 @@ export interface DataTableProps<T> {
   searchable?: boolean;
   searchPlaceholder?: string;
   filters?: DataTableFilter<T>[];
+  /** "separate": one dropdown per filter. "combined": a single Filter button with an active-count badge. Default "separate". */
+  filterLayout?: "separate" | "combined";
+  /** Primary button at the end of the toolbar, e.g. "Add customer". */
+  primaryAction?: DataTableToolbarAction;
+  /** A toolbar dropdown for secondary actions, e.g. "Import / Export". */
+  toolbarMenu?: { label: string; icon?: ReactNode; items: DataTableToolbarAction[] };
   selectable?: boolean;
   /** Initially selected row ids (uncontrolled). */
   defaultSelectedIds?: string[];

@@ -26,6 +26,8 @@ import {
   ListFilter,
   RefreshCw,
   Search,
+  SlidersHorizontal,
+  Star,
   X,
 } from "lucide-react";
 import type {
@@ -181,7 +183,7 @@ const MIN_COLUMN_WIDTH = 64;
  * badges, tags, buttons, icons, avatars and other graphics. Text around them
  * truncates with an ellipsis instead. Mark custom ones with `data-fdt-keep`.
  */
-const KEEP_SELECTOR = ".fdt-badge, .fdt-tag, .fdt-trend, .fdt-btn, .fdt-icon-btn, svg, img, [aria-hidden='true'], [data-fdt-keep]";
+const KEEP_SELECTOR = ".fdt-badge, .fdt-tag, .fdt-trend, .fdt-avatars, .fdt-progress, .fdt-rating, .fdt-btn, .fdt-icon-btn, svg, img, [aria-hidden='true'], [data-fdt-keep]";
 
 /**
  * Width limits for a column, measured from what it currently shows:
@@ -336,6 +338,70 @@ export function Tag({ hue = "slate", children }: { hue?: TagHue; children: React
   );
 }
 
+export interface AvatarPerson {
+  name: string;
+  /** Photo URL. Without one the avatar shows the person's first initial. */
+  src?: string;
+}
+
+/**
+ * Overlapping avatars for the people on a record (a team, assignees, watchers).
+ * Photos and letter avatars mix freely; past `max` the rest collapse into "+N".
+ */
+export function AvatarStack({ people, max = 4 }: { people: AvatarPerson[]; max?: number }) {
+  const shown = people.length > max ? people.slice(0, max - 1) : people;
+  const rest = people.length - shown.length;
+  const label =
+    people.length <= 2
+      ? people.map((p) => p.name).join(" and ")
+      : `${people.slice(0, 2).map((p) => p.name).join(", ")} and ${people.length - 2} more`;
+  return (
+    <span className="fdt-avatars" role="img" aria-label={label} title={people.map((p) => p.name).join(", ")}>
+      {shown.map((p) => (
+        <span key={p.name} className="fdt-avatar" data-photo={p.src ? "" : undefined}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> keeps the component framework-agnostic */}
+          {p.src ? <img src={p.src} alt="" loading="lazy" decoding="async" /> : p.name.trim()[0]?.toUpperCase()}
+        </span>
+      ))}
+      {rest > 0 && <span className="fdt-avatar fdt-avatar--more">+{rest}</span>}
+    </span>
+  );
+}
+
+/** "3/5" with a thin bar, for steps completed, tasks done or quota used. */
+export function Progress({ value, max, label }: { value: number; max: number; label?: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <span className="fdt-progress" data-complete={value >= max || undefined}>
+      <span className="fdt-progress-value">
+        {value}/{max}
+      </span>
+      <span
+        className="fdt-progress-track"
+        role="progressbar"
+        aria-label={label ?? "Progress"}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={value}
+      >
+        <span className="fdt-progress-fill" style={{ width: `${pct}%` }} />
+      </span>
+    </span>
+  );
+}
+
+/** Read-only star rating, e.g. a satisfaction score. Rounds to whole stars. */
+export function Rating({ value, max = 5 }: { value: number; max?: number }) {
+  const filled = Math.round(value);
+  return (
+    <span className="fdt-rating" role="img" aria-label={`${value} out of ${max}`}>
+      {Array.from({ length: max }, (_, i) => (
+        <Star key={i} size={14} aria-hidden data-on={i < filled || undefined} />
+      ))}
+    </span>
+  );
+}
+
 /** Page numbers with ellipses, e.g. [1, 2, 3, "…", 12]. */
 function pageItems(current: number, count: number): (number | "…")[] {
   if (count <= 7) return Array.from({ length: count }, (_, i) => i);
@@ -406,6 +472,9 @@ export function DataTable<T>({
   searchable = true,
   searchPlaceholder = "Search…",
   filters = [],
+  filterLayout = "separate",
+  primaryAction,
+  toolbarMenu,
   selectable = true,
   defaultSelectedIds = [],
   selectedIds: controlledSelected,
@@ -612,7 +681,10 @@ export function DataTable<T>({
     (renderExpanded ? 1 : 0) +
     (showRowNumbers ? 1 : 0) +
     (hasActions ? 1 : 0);
-  const showToolbar = Boolean(title || description || searchable || filters.length || columnVisibility);
+  const showToolbar = Boolean(
+    title || description || searchable || filters.length || columnVisibility || toolbarMenu || primaryAction,
+  );
+  const activeFilters = filters.filter((f) => filterValues[f.id]).length;
   const hasSelection = selectable && selected.length > 0;
 
   const rootClass = [
@@ -634,7 +706,7 @@ export function DataTable<T>({
     <div className={rootClass} style={dataTableTokensToStyle(tokens)} data-size={size} data-variant={variantKey || "default"}>
       <div className="fdt-frame">
       {showToolbar && (
-        <div className="fdt-toolbar">
+        <div className="fdt-toolbar" data-stacked={(title || description) && primaryAction ? "" : undefined}>
           {(title || description) && (
             <div className="fdt-heading">
               {title && (
@@ -644,6 +716,12 @@ export function DataTable<T>({
                 </div>
               )}
               {description && <div className="fdt-description">{description}</div>}
+              {primaryAction && (
+                <button type="button" className="fdt-btn fdt-btn--primary fdt-heading-action" onClick={primaryAction.onSelect}>
+                  {primaryAction.icon}
+                  {primaryAction.label}
+                </button>
+              )}
             </div>
           )}
           <div className="fdt-tools">
@@ -670,7 +748,65 @@ export function DataTable<T>({
                 )}
               </label>
             )}
-            {filters.map((f) => (
+            {filterLayout === "combined" && filters.length > 0 && (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button type="button" className="fdt-btn" data-active={activeFilters > 0 || undefined}>
+                    <SlidersHorizontal size={14} aria-hidden />
+                    Filter
+                    {activeFilters > 0 && (
+                      <span className="fdt-btn-count" aria-label={`${activeFilters} active`}>
+                        {activeFilters}
+                      </span>
+                    )}
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content className="fdt-menu" align="end" sideOffset={6}>
+                    {filters.map((f, i) => (
+                      <Fragment key={f.id}>
+                        {i > 0 && <DropdownMenu.Separator className="fdt-menu-sep" />}
+                        <DropdownMenu.Label className="fdt-menu-label">{f.label}</DropdownMenu.Label>
+                        <DropdownMenu.RadioGroup
+                          value={filterValues[f.id] ?? ""}
+                          onValueChange={(v) => {
+                            setFilterValues((p) => ({ ...p, [f.id]: v }));
+                            setPage(0);
+                          }}
+                        >
+                          <DropdownMenu.RadioItem className="fdt-menu-item" value="">
+                            <DropdownMenu.ItemIndicator className="fdt-menu-indicator">●</DropdownMenu.ItemIndicator>
+                            All
+                          </DropdownMenu.RadioItem>
+                          {f.options.map((o) => (
+                            <DropdownMenu.RadioItem key={o.value} className="fdt-menu-item" value={o.value}>
+                              <DropdownMenu.ItemIndicator className="fdt-menu-indicator">●</DropdownMenu.ItemIndicator>
+                              {o.label}
+                            </DropdownMenu.RadioItem>
+                          ))}
+                        </DropdownMenu.RadioGroup>
+                      </Fragment>
+                    ))}
+                    {activeFilters > 0 && (
+                      <>
+                        <DropdownMenu.Separator className="fdt-menu-sep" />
+                        <DropdownMenu.Item
+                          className="fdt-menu-item"
+                          onSelect={() => {
+                            setFilterValues({});
+                            setPage(0);
+                          }}
+                        >
+                          <X size={14} aria-hidden />
+                          Clear filters
+                        </DropdownMenu.Item>
+                      </>
+                    )}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            )}
+            {filterLayout === "separate" && filters.map((f) => (
               <DropdownMenu.Root key={f.id}>
                 <DropdownMenu.Trigger asChild>
                   <button type="button" className="fdt-btn" data-active={Boolean(filterValues[f.id]) || undefined}>
@@ -744,6 +880,33 @@ export function DataTable<T>({
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
+            )}
+            {toolbarMenu && (
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button type="button" className="fdt-btn" data-toolbar-menu>
+                    {toolbarMenu.icon}
+                    {toolbarMenu.label}
+                    <ChevronDown size={13} aria-hidden className="fdt-btn-caret" />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content className="fdt-menu" align="end" sideOffset={6}>
+                    {toolbarMenu.items.map((item) => (
+                      <DropdownMenu.Item key={item.label} className="fdt-menu-item" onSelect={item.onSelect}>
+                        {item.icon}
+                        {item.label}
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            )}
+            {primaryAction && !(title || description) && (
+              <button type="button" className="fdt-btn fdt-btn--primary" onClick={primaryAction.onSelect}>
+                {primaryAction.icon}
+                {primaryAction.label}
+              </button>
             )}
           </div>
         </div>

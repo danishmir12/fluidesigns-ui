@@ -1,11 +1,13 @@
-import { Archive, Copy, Download, Eye, Pencil, Trash2 } from "lucide-react";
-import { StatusBadge, Tag, type StatusTone, type TagHue } from "./data-table";
+import { Archive, ArrowDownUp, Copy, Download, Eye, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { AvatarStack, Progress, Rating, StatusBadge, Tag, type AvatarPerson, type StatusTone, type TagHue } from "./data-table";
 import type {
   DataTableBulkAction,
   DataTableColumn,
   DataTableFilter,
   DataTableRowAction,
   DataTableRowButton,
+  DataTableToolbarAction,
+  DataTableProps,
 } from "./types";
 
 export type AccountStatus = "Active" | "Trial" | "Past due" | "Paused" | "Churned";
@@ -75,14 +77,6 @@ function tileColour(name: string): string {
   return TILE_COLOURS[h % TILE_COLOURS.length];
 }
 
-const OWNER_TINTS: Record<string, string> = {
-  "Priya Raman": "#e8edfd",
-  "Marcus Lee": "#e6f4f1",
-  "Aiko Tan": "#fdf0e6",
-  "Daniel Okafor": "#f3ecfd",
-  "Lena Fischer": "#fbe9f1",
-};
-
 /** Month-over-month MRR change in percent, derived from the id so it is stable. */
 export function mrrChange(row: Account): number | null {
   if (!row.mrr) return null;
@@ -141,6 +135,59 @@ function Trend({ row }: { row: Account }) {
       </span>
     </span>
   );
+}
+
+/* People on each account. Some have photos, some fall back to their initial,
+   which is how real teams look. Photos: Unsplash (free to use). */
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=64&h=64&fit=crop&crop=faces&q=80`;
+export const PEOPLE: Record<string, AvatarPerson> = {
+  "Priya Raman": { name: "Priya Raman", src: photo("1494790108377-be9c29b29330") },
+  "Marcus Lee": { name: "Marcus Lee", src: photo("1507003211169-0a1dd7228f2d") },
+  "Aiko Tan": { name: "Aiko Tan", src: photo("1544005313-94ddf0286df2") },
+  "Daniel Okafor": { name: "Daniel Okafor", src: photo("1500648767791-00dcc994a43e") },
+  "Lena Fischer": { name: "Lena Fischer" },
+  "Omar Haddad": { name: "Omar Haddad", src: photo("1506794778202-cad84cf45f1d") },
+  "Sofia Marin": { name: "Sofia Marin" },
+  "Jonas Berg": { name: "Jonas Berg", src: photo("1599566150163-29194dcaad36") },
+  "Chen Wei": { name: "Chen Wei" },
+  "Ruth Adler": { name: "Ruth Adler", src: photo("1438761681033-6461ffad8d80") },
+  "Ben Carter": { name: "Ben Carter" },
+  "Elif Kaya": { name: "Elif Kaya", src: photo("1534528741775-53994a69daeb") },
+  "Theo Martin": { name: "Theo Martin", src: photo("1539571696357-5a69c17a67c6") },
+  "Maya Singh": { name: "Maya Singh" },
+};
+const HELPERS = Object.keys(PEOPLE).slice(5);
+
+const seed = (row: Account) => Number(row.id.slice(-2));
+
+/** The account team: the owner first, then up to five others. Stable per account. */
+export function accountTeam(row: Account): AvatarPerson[] {
+  const n = seed(row);
+  const size = row.status === "Churned" ? 1 : 1 + ((n * 7) % 6);
+  const names = [row.owner];
+  for (let i = 0; names.length < size; i++) {
+    const name = HELPERS[(n * 3 + i * 5) % HELPERS.length];
+    if (!names.includes(name)) names.push(name);
+  }
+  return names.map((name) => PEOPLE[name] ?? { name });
+}
+
+/** Onboarding steps done, out of 5. */
+export function onboardingSteps(row: Account): number {
+  const n = seed(row);
+  if (row.status === "Churned") return n % 3;
+  if (row.status === "Trial") return 1 + (n % 3);
+  if (row.status === "Paused" || row.status === "Past due") return 2 + (n % 3);
+  return n % 4 === 0 ? 4 : 5;
+}
+
+/** Latest customer-satisfaction score, 1 to 5. Trials have none yet. */
+export function csatScore(row: Account): number | null {
+  if (row.status === "Trial") return null;
+  const n = seed(row);
+  if (row.status === "Churned") return 2;
+  if (row.status === "Past due" || row.status === "Paused") return 3 + (n % 2);
+  return n % 3 === 0 ? 4 : 5;
 }
 
 /** Text that shortens with an ellipsis when its column is narrowed. */
@@ -203,6 +250,15 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     cell: (r) => <Tag hue={PLAN_HUE[r.plan]}>{r.plan}</Tag>,
   },
   {
+    id: "team",
+    header: "Team",
+    accessor: (r) => accountTeam(r).length,
+    sortable: true,
+    width: 150,
+    searchable: false,
+    cell: (r) => <AvatarStack people={accountTeam(r)} max={5} />,
+  },
+  {
     id: "status",
     header: "Status",
     accessor: (r) => r.status,
@@ -233,37 +289,29 @@ export const ACCOUNT_COLUMNS: DataTableColumn<Account>[] = [
     searchable: false,
     cell: (r) => <Trend row={r} />,
   },
+  {
+    id: "onboarding",
+    header: "Onboarding",
+    accessor: (r) => onboardingSteps(r),
+    sortable: true,
+    width: 140,
+    searchable: false,
+    cell: (r) => <Progress value={onboardingSteps(r)} max={5} label={`Onboarding steps done for ${r.name}`} />,
+  },
+  {
+    id: "csat",
+    header: "CSAT",
+    accessor: (r) => csatScore(r),
+    sortable: true,
+    width: 120,
+    searchable: false,
+    cell: (r) => {
+      const v = csatScore(r);
+      return v === null ? <span style={{ color: "#a4a7ae" }}>—</span> : <Rating value={v} />;
+    },
+  },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
   { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },
-  {
-    id: "owner",
-    header: "Account owner",
-    accessor: (r) => r.owner,
-    sortable: true,
-    width: 170,
-    cell: (r) => (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
-        <span
-          aria-hidden
-          style={{
-            display: "grid",
-            placeItems: "center",
-            width: 20,
-            height: 20,
-            flex: "none",
-            borderRadius: 999,
-            background: OWNER_TINTS[r.owner] ?? "#f0f0f1",
-            color: "#414651",
-            fontSize: 9,
-            fontWeight: 600,
-          }}
-        >
-          {initials(r.owner)}
-        </span>
-        <span style={TRUNCATE}>{r.owner}</span>
-      </span>
-    ),
-  },
   {
     id: "lastActive",
     header: "Last active",
@@ -315,6 +363,22 @@ export function accountBulkActions(onAction: (label: string, ids: string[]) => v
     { label: "Archive", icon: <Archive size={14} />, onSelect: (ids) => onAction("Archive", ids) },
     { label: "Delete", icon: <Trash2 size={14} />, destructive: true, onSelect: (ids) => onAction("Delete", ids) },
   ];
+}
+
+export function accountPrimaryAction(onAction: (label: string) => void): DataTableToolbarAction {
+  return { label: "Add customer", icon: <Plus size={14} aria-hidden />, onSelect: () => onAction("Add customer") };
+}
+
+export function accountToolbarMenu(onAction: (label: string) => void): DataTableProps<Account>["toolbarMenu"] {
+  return {
+    label: "Import / Export",
+    icon: <ArrowDownUp size={14} aria-hidden />,
+    items: [
+      { label: "Import from CSV", icon: <Upload size={14} />, onSelect: () => onAction("Import from CSV") },
+      { label: "Export as CSV", icon: <Download size={14} />, onSelect: () => onAction("Export as CSV") },
+      { label: "Export to Sheets", icon: <FileSpreadsheet size={14} />, onSelect: () => onAction("Export to Sheets") },
+    ],
+  };
 }
 
 export function AccountDetails({ row }: { row: Account }) {

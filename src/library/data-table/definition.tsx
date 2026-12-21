@@ -24,6 +24,11 @@ import {
   ACCOUNT_FILTERS,
   AccountDetails,
   accountBulkActions,
+  accountPrimaryAction,
+  accountTeam,
+  accountToolbarMenu,
+  csatScore,
+  onboardingSteps,
   accountRowActions,
   accountRowButton,
   PLAN_HUE,
@@ -54,6 +59,9 @@ export type TableConfig = {
   showHeader: boolean;
   searchable: boolean;
   filters: boolean;
+  filterLayout: "separate" | "combined";
+  primaryAction: boolean;
+  toolbarMenu: boolean;
   selectable: boolean;
   expandable: boolean;
   rowActions: boolean;
@@ -77,6 +85,8 @@ const CLIP_TABLE: Partial<TableConfig> = {
   searchable: false,
   filters: false,
   columnVisibility: false,
+  primaryAction: false,
+  toolbarMenu: false,
 };
 
 export const TABLE_DEFAULTS: TableConfig = {
@@ -87,6 +97,9 @@ export const TABLE_DEFAULTS: TableConfig = {
   showHeader: true,
   searchable: true,
   filters: true,
+  filterLayout: "combined",
+  primaryAction: true,
+  toolbarMenu: true,
   selectable: true,
   expandable: true,
   rowActions: true,
@@ -154,6 +167,8 @@ function TablePreview({ config: c, infoSlot }: { config: TableConfig; infoSlot?:
     () => accountBulkActions((a, ids) => setLog(`${a}: ${ids.length} account${ids.length === 1 ? "" : "s"}`)),
     [],
   );
+  const primaryAction = useMemo(() => accountPrimaryAction((a) => setLog(a)), []);
+  const toolbarMenu = useMemo(() => accountToolbarMenu((a) => setLog(a)), []);
   const status = systemState(c) ?? "ready";
 
   const table = (
@@ -173,6 +188,9 @@ function TablePreview({ config: c, infoSlot }: { config: TableConfig; infoSlot?:
         searchable={c.searchable}
         searchPlaceholder="Search customers…"
         filters={c.filters ? ACCOUNT_FILTERS : []}
+        filterLayout={c.filterLayout}
+        primaryAction={c.primaryAction ? primaryAction : undefined}
+        toolbarMenu={c.toolbarMenu ? toolbarMenu : undefined}
         selectable={c.selectable}
         defaultSelectedIds={has(c.state, "selected") ? ["ACC-1043", "ACC-1046"] : []}
         isRowDisabled={has(c.state, "disabled") ? (r) => r.status === "Churned" || r.status === "Paused" : undefined}
@@ -241,6 +259,9 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
     searchable: c.searchable ? undefined : false,
     searchPlaceholder: c.searchable ? "Search customers…" : undefined,
     filters: c.filters ? raw("filters") : undefined,
+    filterLayout: c.filters && c.filterLayout === "combined" ? "combined" : undefined,
+    toolbarMenu: c.toolbarMenu ? raw("toolbarMenu") : undefined,
+    primaryAction: c.primaryAction ? raw("primaryAction") : undefined,
     selectable: c.selectable ? undefined : false,
     defaultSelectedIds: has(c.state, "selected") ? raw(`["ACC-1043", "ACC-1046"]`) : undefined,
     isRowDisabled: has(c.state, "disabled") ? raw(`(row) => row.status === "Churned" || row.status === "Paused"`) : undefined,
@@ -263,7 +284,7 @@ function usageProps(c: TableConfig): Record<string, PropValue> {
 function usageFile(c: TableConfig, importPath: string): string {
   const rowsLiteral = SAMPLE.map(
     (a) =>
-      `  { id: ${JSON.stringify(a.id)}, name: ${JSON.stringify(a.name)}, email: ${JSON.stringify(a.email)}, plan: ${JSON.stringify(a.plan)}, status: ${JSON.stringify(a.status)}, mrr: ${a.mrr}, seats: ${a.seats}, region: ${JSON.stringify(a.region)}, lastActive: ${JSON.stringify(a.lastActive)} },`,
+      `  {\n    id: ${JSON.stringify(a.id)}, name: ${JSON.stringify(a.name)}, email: ${JSON.stringify(a.email)}, plan: ${JSON.stringify(a.plan)}, status: ${JSON.stringify(a.status)},\n    mrr: ${a.mrr}, seats: ${a.seats}, region: ${JSON.stringify(a.region)}, lastActive: ${JSON.stringify(a.lastActive)}, onboarding: ${onboardingSteps(a)}, csat: ${csatScore(a)},\n    team: [\n${accountTeam(a).map((p) => `      { name: ${JSON.stringify(p.name)}${p.src ? `, src: ${JSON.stringify(p.src)}` : ""} },`).join("\n")}\n    ],\n  },`,
   ).join("\n");
   const cssStates = [has(c.state, "hover") && "Row hover", has(c.state, "focus") && "Focus"].filter(Boolean);
   const stateNote = cssStates.length
@@ -271,13 +292,23 @@ function usageFile(c: TableConfig, importPath: string): string {
     : "";
   return `"use client";
 
-import { Archive, Download, Eye, Pencil, Trash2 } from "lucide-react";
-import { DataTable, StatusBadge, Tag, type StatusTone, type TagHue } from "${importPath}/data-table";
+import { Archive, ${c.toolbarMenu ? "ArrowDownUp, " : ""}Download, Eye, Pencil, ${c.primaryAction ? "Plus, " : ""}Trash2${c.toolbarMenu ? ", Upload" : ""} } from "lucide-react";
+import {
+  AvatarStack,
+  DataTable,
+  Progress,
+  Rating,
+  StatusBadge,
+  Tag,
+  type AvatarPerson,
+  type StatusTone,
+  type TagHue,
+} from "${importPath}/data-table";
 import type {
   DataTableBulkAction,
   DataTableColumn,
   DataTableFilter,
-  DataTableRowAction,${c.rowButton ? "\n  DataTableRowButton," : ""}
+  DataTableRowAction,${c.rowButton ? "\n  DataTableRowButton," : ""}${c.primaryAction ? "\n  DataTableToolbarAction," : ""}${c.toolbarMenu ? "\n  DataTableProps," : ""}
 } from "${importPath}/types";
 
 type Status = "Active" | "Trial" | "Past due" | "Paused" | "Churned";
@@ -292,6 +323,12 @@ interface Account {
   seats: number;
   region: string;
   lastActive: string;
+  /** Onboarding steps done, out of 5. */
+  onboarding: number;
+  /** Customer satisfaction, 1 to 5; null before the first survey. */
+  csat: number | null;
+  /** Account team, owner first. Photos are optional: without one the avatar shows an initial. */
+  team: AvatarPerson[];
 }
 
 const accounts: Account[] = [
@@ -339,6 +376,16 @@ const columns: DataTableColumn<Account>[] = [
     ),
   },
   { id: "mrr", header: "MRR", accessor: (r) => r.mrr, sortable: true, align: "right", width: 110, cell: (r) => usd.format(r.mrr) },
+  { id: "team", header: "Team", accessor: (r) => r.team.length, sortable: true, width: 150, searchable: false, cell: (r) => <AvatarStack people={r.team} max={5} /> },
+  {
+    id: "onboarding",
+    header: "Onboarding",
+    accessor: (r) => r.onboarding,
+    sortable: true,
+    width: 140,
+    cell: (r) => <Progress value={r.onboarding} max={5} label={\`Onboarding steps done for \${r.name}\`} />,
+  },
+  { id: "csat", header: "CSAT", accessor: (r) => r.csat, sortable: true, width: 120, cell: (r) => (r.csat === null ? "—" : <Rating value={r.csat} />) },
   { id: "seats", header: "Seats", accessor: (r) => r.seats, sortable: true, align: "right", width: 90 },
   { id: "region", header: "Region", accessor: (r) => r.region, sortable: true, width: 120 },
   { id: "lastActive", header: "Last active", accessor: (r) => r.lastActive, sortable: true, width: 130 },
@@ -351,6 +398,12 @@ const filters: DataTableFilter<Account>[] = [
     options: (["Active", "Trial", "Past due", "Paused", "Churned"] as const).map((s) => ({ label: s, value: s })),
     predicate: (row, value) => row.status === value,
   },
+  {
+    id: "plan",
+    label: "Plan",
+    options: ["Starter", "Growth", "Scale", "Enterprise"].map((p) => ({ label: p, value: p })),
+    predicate: (row, value) => row.plan === value,
+  },
 ];
 
 const rowActions = (row: Account): DataTableRowAction<Account>[] => [
@@ -359,7 +412,18 @@ const rowActions = (row: Account): DataTableRowAction<Account>[] => [
   { label: "Delete account", icon: <Trash2 size={14} />, destructive: true, disabled: row.status === "Active", onSelect: (r) => console.log("delete", r.id) },
 ];
 
-${c.rowButton ? `const rowButton: DataTableRowButton<Account> = { label: "View", onSelect: (r) => console.log("open", r.id) };
+${c.primaryAction ? `const primaryAction: DataTableToolbarAction = { label: "Add customer", icon: <Plus size={14} />, onSelect: () => console.log("add customer") };
+
+` : ""}${c.toolbarMenu ? `const toolbarMenu: DataTableProps<Account>["toolbarMenu"] = {
+  label: "Import / Export",
+  icon: <ArrowDownUp size={14} />,
+  items: [
+    { label: "Import from CSV", icon: <Upload size={14} />, onSelect: () => console.log("import") },
+    { label: "Export as CSV", icon: <Download size={14} />, onSelect: () => console.log("export") },
+  ],
+};
+
+` : ""}${c.rowButton ? `const rowButton: DataTableRowButton<Account> = { label: "View", onSelect: (r) => console.log("open", r.id) };
 
 ` : ""}const bulkActions: DataTableBulkAction[] = [
   { label: "Export", icon: <Download size={14} />, onSelect: (ids) => console.log("export", ids) },
@@ -392,6 +456,26 @@ function themeVars(c: TableConfig): Record<string, string | number> {
   return style;
 }
 
+const STAR_PATH = "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z";
+
+/** Static markup for the avatar stack, progress and rating cells (HTML export). */
+function avatarsHtml(r: (typeof SAMPLE)[number]): string {
+  const team = accountTeam(r);
+  const shown = team.length > 5 ? team.slice(0, 4) : team;
+  const label = team.length <= 2 ? team.map((p) => p.name).join(" and ") : `${team.slice(0, 2).map((p) => p.name).join(", ")} and ${team.length - 2} more`;
+  return `<span class="fdt-avatars" role="img" aria-label="${escapeHtml(label)}">${shown
+    .map((p) => (p.src ? `<span class="fdt-avatar" data-photo><img src="${p.src}" alt="" loading="lazy"></span>` : `<span class="fdt-avatar">${p.name[0]}</span>`))
+    .join("")}${team.length > shown.length ? `<span class="fdt-avatar fdt-avatar--more">+${team.length - shown.length}</span>` : ""}</span>`;
+}
+function progressHtml(value: number, max = 5): string {
+  return `<span class="fdt-progress"${value >= max ? " data-complete" : ""}><span class="fdt-progress-value">${value}/${max}</span><span class="fdt-progress-track" role="progressbar" aria-label="Onboarding" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}"><span class="fdt-progress-fill" style="width:${(value / max) * 100}%"></span></span></span>`;
+}
+function ratingHtml(value: number | null, max = 5): string {
+  if (value === null) return "—";
+  const star = (on: boolean) => `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"${on ? " data-on" : ""}><path d="${STAR_PATH}"/></svg>`;
+  return `<span class="fdt-rating" role="img" aria-label="${value} out of ${max}">${Array.from({ length: max }, (_, i) => star(i < value)).join("")}</span>`;
+}
+
 function htmlFile(c: TableConfig): string {
   const t = tokensOf(c);
   const classes = [
@@ -411,7 +495,7 @@ function htmlFile(c: TableConfig): string {
   const a = c.align;
   const th = (label: string, key: string, align: string = a) =>
     `          <th class="fdt-th" data-align="${align}" aria-sort="none"><button type="button" class="fdt-sort" data-key="${key}">${label}</button></th>`;
-  const colCount = 6 + (c.selectable ? 1 : 0) + (c.showRowNumbers ? 1 : 0) + (c.rowButton ? 1 : 0);
+  const colCount = 9 + (c.selectable ? 1 : 0) + (c.showRowNumbers ? 1 : 0) + (c.rowButton ? 1 : 0);
   const rows = SAMPLE.map((r, i) => {
     const disabled = has(c.state, "disabled") && (r.status === "Churned" || r.status === "Paused");
     const selected = has(c.state, "selected") && (r.id === "ACC-1043" || r.id === "ACC-1046");
@@ -420,6 +504,9 @@ ${c.selectable ? `          <td class="fdt-td fdt-td--icon"><input type="checkbo
           <td class="fdt-td" data-align="${a}" data-value="${r.plan}"><span class="fdt-tag" data-hue="${PLAN_HUE[r.plan]}">${r.plan}</span></td>
           <td class="fdt-td" data-align="${a}" data-value="${r.status}"><span class="fdt-badge" data-tone="${toneOf[r.status]}" data-soft><span class="fdt-badge-dot" aria-hidden="true"></span>${r.status}</span></td>
           <td class="fdt-td" data-align="right" data-value="${r.mrr}">${formatCurrency(r.mrr)}</td>
+          <td class="fdt-td" data-align="${a}" data-value="${accountTeam(r).length}">${avatarsHtml(r)}</td>
+          <td class="fdt-td" data-align="${a}" data-value="${onboardingSteps(r)}">${progressHtml(onboardingSteps(r))}</td>
+          <td class="fdt-td" data-align="${a}" data-value="${csatScore(r) ?? 0}">${ratingHtml(csatScore(r))}</td>
           <td class="fdt-td" data-align="right" data-value="${r.seats}">${r.seats}</td>
           <td class="fdt-td" data-align="${a}" data-value="${r.lastActive}">${formatDate(r.lastActive)}</td>
 ${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><div class="fdt-actions"><button type="button" class="fdt-btn fdt-row-btn"${disabled ? " disabled" : ""}>View</button></div></td>\n` : ""}        </tr>`;
@@ -449,7 +536,7 @@ ${c.rowButton ? `          <td class="fdt-td fdt-td--actions"><div class="fdt-ac
     <div class="fdt-frame">
     <div class="fdt-toolbar">
 ${c.showHeader ? `      <div class="fdt-heading">\n        <div class="fdt-title">Customers<span class="fdt-count">${SAMPLE.length}</span></div>\n        <div class="fdt-description">Accounts billed this cycle across all regions.</div>\n      </div>\n` : ""}      <div class="fdt-tools">
-${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}      </div>
+${c.searchable ? `        <label class="fdt-search"><input type="search" placeholder="Search customers…" aria-label="Search rows" /></label>\n` : ""}${c.filters ? `        <button type="button" class="fdt-btn">Filter</button>\n` : ""}${c.toolbarMenu ? `        <button type="button" class="fdt-btn">Import / Export</button>\n` : ""}${c.primaryAction ? `        <button type="button" class="fdt-btn fdt-btn--primary">Add customer</button>\n` : ""}      </div>
     </div>
       <div class="fdt-scroll-wrap">
       <div class="fdt-scroll"${c.scrollHeight > 0 ? ` style="max-height:${c.scrollHeight}px"` : ""}>
@@ -460,6 +547,9 @@ ${c.selectable ? `          <th class="fdt-th fdt-th--icon"><input type="checkbo
 ${th("Plan", "plan")}
 ${th("Status", "status")}
 ${th("MRR", "mrr", "right")}
+${th("Team", "team")}
+${th("Onboarding", "onboarding")}
+${th("CSAT", "csat")}
 ${th("Seats", "seats", "right")}
 ${th("Last active", "lastActive")}
 ${c.rowButton ? `          <th class="fdt-th fdt-th--actions" scope="col">Actions</th>\n` : ""}          </tr>
@@ -570,6 +660,16 @@ function tailwindFile(c: TableConfig): string {
     rose: "bg-[#fdeef3] text-[#a3204f]",
   };
   const tagCls = "inline-flex h-[22px] items-center rounded-[6px] px-[8px] text-[12px] font-medium leading-none";
+  const avatarCls = "-ml-[6px] grid size-[26px] place-items-center overflow-hidden rounded-full bg-white text-[11px] font-medium shadow-[0_0_0_2px_#fff]";
+  const avatars = (r: (typeof SAMPLE)[number]) => {
+    const team = accountTeam(r);
+    const shown = team.length > 5 ? team.slice(0, 4) : team;
+    return `<span className="inline-flex items-center pl-[6px] align-middle">${shown
+      .map((p) => (p.src ? `<span className="${avatarCls}"><img src="${p.src}" alt="" className="size-full object-cover" /></span>` : `<span className="${avatarCls} ring-1 ring-inset ring-[#e4e4e7]">${p.name[0]}</span>`))
+      .join("")}${team.length > shown.length ? `<span className="${avatarCls} bg-[#f4f4f5] text-[#717680]">+${team.length - shown.length}</span>` : ""}</span>`;
+  };
+  const progress = (v: number) =>
+    `<span className="inline-flex items-center gap-[10px] align-middle"><span className="min-w-[24px] tabular-nums text-[#717680]">${v}/5</span><span className="relative h-[4px] w-[64px] overflow-hidden rounded-full bg-[#ebebec]"><span className="absolute inset-y-0 left-0 rounded-full bg-[${t.textColor}]" style={{ width: "${(v / 5) * 100}%" }} /></span></span>`;
   const numCls = `h-[${t.rowHeight}px] pl-[${t.cellPaddingX}px] text-left text-[#a3a3a3] tabular-nums`;
   const rows = SAMPLE.slice(0, 4)
     .map((r, i) => {
@@ -580,6 +680,8 @@ ${c.showRowNumbers ? `            <td className="${numCls}">${i + 1}</td>\n` : "
             <td className="${tdCls} ${align}"><span className="${tagCls} ${tag[PLAN_HUE[r.plan]]}">${r.plan}</span></td>
             <td className="${tdCls} ${align}"><span className="${badgeCls} ${badge[r.status]}"><span aria-hidden className="${dotCls}" />${r.status}</span></td>
             <td className="${tdCls} text-right tabular-nums">${formatCurrency(r.mrr)}</td>
+            <td className="${tdCls} ${align}">${avatars(r)}</td>
+            <td className="${tdCls} ${align}">${progress(onboardingSteps(r))}</td>
 ${c.rowButton ? `            <td className="${tdCls} text-right${c.stickyActions ? ` sticky right-0 bg-[${t.rowBackground}] shadow-[inset_1px_0_0_${t.borderColor}]` : ""}"><button type="button" className="h-[28px] rounded-[7px] border border-[#e5e5e5] bg-white px-[10px] text-[12.5px] font-medium hover:bg-[#fafafa]">View</button></td>\n` : ""}          </tr>`;
     })
     .join("\n");
@@ -596,6 +698,8 @@ ${c.showRowNumbers ? `              <th scope="col" className="${thCls.replace(p
               <th scope="col" className="${thCls}">Plan</th>
               <th scope="col" className="${thCls}">Status</th>
               <th scope="col" className="${thCls.replace(align, "text-right")}">MRR</th>
+              <th scope="col" className="${thCls}">Team</th>
+              <th scope="col" className="${thCls}">Onboarding</th>
 ${c.rowButton ? `              <th scope="col" className="${thCls.replace(align, "text-right")}${c.stickyActions ? ` right-0 shadow-[inset_1px_0_0_${t.borderColor}]${c.stickyHeader ? "" : " sticky"}` : ""}">Actions</th>\n` : ""}            </tr>
           </thead>
           <tbody>
@@ -625,6 +729,7 @@ export const tableConfig = {
   align: ${JSON.stringify(c.align)},
   tokens,
   searchable: ${c.searchable},
+  filterLayout: ${JSON.stringify(c.filterLayout)},
   selectable: ${c.selectable},
   showRowNumbers: ${c.showRowNumbers},
   stickyActions: ${c.stickyActions},
@@ -856,6 +961,9 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
         { type: "toggle", key: "showHeader", label: "Title & description" },
         { type: "toggle", key: "searchable", label: "Search" },
         { type: "toggle", key: "filters", label: "Filters" },
+        { type: "segmented", key: "filterLayout", label: "Filter button", options: [{ value: "combined", label: "One, with count" }, { value: "separate", label: "One per filter" }], when: (c) => c.filters },
+        { type: "toggle", key: "toolbarMenu", label: "Import / Export menu" },
+        { type: "toggle", key: "primaryAction", label: "Primary button", hint: "\"Add customer\" at the end of the toolbar" },
         { type: "toggle", key: "columnVisibility", label: "Column visibility" },
         { type: "toggle", key: "selectable", label: "Row selection & bulk actions" },
         { type: "toggle", key: "expandable", label: "Expandable rows" },
@@ -895,6 +1003,10 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
     { name: "align", type: `"left" | "center" | "right"`, default: `"left"`, description: "Default text alignment for columns that do not set their own." },
     { name: "searchable", type: "boolean", default: "true", description: "Shows the search field. Searches every column with searchable !== false." },
     { name: "filters", type: "DataTableFilter<T>[]", default: "[]", description: "Single-choice filter menus in the toolbar." },
+    { name: "filterLayout", type: `"separate" | "combined"`, default: `"separate"`, description: "\"combined\" puts every filter in one Filter menu whose button shows how many are active." },
+    { name: "toolbarMenu", type: "{ label, icon?, items: DataTableToolbarAction[] }", description: "A dropdown of secondary actions in the toolbar, e.g. Import / Export." },
+    { name: "primaryAction", type: "DataTableToolbarAction", description: "Primary (accent) button at the end of the toolbar, e.g. \"Add customer\"." },
+    { name: "AvatarStack / Progress / Rating", type: "cell components", description: "Exported helpers for column cells: overlapping photo or initial avatars with a +N overflow, a \"3/5\" fraction with a bar, and a read-only star rating." },
     { name: "selectable", type: "boolean", default: "true", description: "Checkbox selection with select-all for the current page." },
     { name: "selectedIds / onSelectedIdsChange", type: "string[] / (ids) => void", description: "Controlled selection. Use defaultSelectedIds for uncontrolled." },
     { name: "isRowDisabled", type: "(row: T) => boolean", description: "Disabled rows cannot be selected, expanded or opened." },
@@ -943,10 +1055,10 @@ export const dataTableDefinition: ComponentDefinition<TableConfig> = {
       { action: "click", target: ".fdt-bulk .fdt-btn--ghost", label: "Clear the selection" },
       { action: "click", target: nth(".fdt-expand", 0), label: "Expand a row for details", hold: 1400 },
       { action: "click", target: nth(".fdt-expand", 0), label: "Collapse it" },
-      { action: "press", target: byText(".fdt-tools .fdt-btn", "Status"), label: "Open the Status filter" },
+      { action: "press", target: byText(".fdt-tools .fdt-btn", "Filter"), label: "Open the filters" },
       { action: "click", target: byText('[role="menuitemradio"]', "Past due", "document"), label: "Filter to Past due", hold: 1400 },
-      { action: "press", target: byText(".fdt-tools .fdt-btn", "Status"), label: "Open the filter again" },
-      { action: "click", target: byText('[role="menuitemradio"]', "All", "document"), label: "Show every status" },
+      { action: "press", target: byText(".fdt-tools .fdt-btn", "Filter"), label: "The Filter button counts active filters" },
+      { action: "click", target: byText('[role="menuitem"]', "Clear filters", "document"), label: "Clear the filters" },
       { action: "type", target: ".fdt-search input", text: "north", label: "Search customers", hold: 1200 },
       { action: "click", target: '.fdt-search button[aria-label="Clear search"]', label: "Clear the search" },
       { action: "click", target: 'button[aria-label="Page 2"]', label: "Go to page 2" },
