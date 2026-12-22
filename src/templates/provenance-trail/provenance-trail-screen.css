@@ -1,0 +1,18 @@
+/* Layout for the example Provenance and licence trail screen. The components bring their own styles. */
+.fdpt { container-type: inline-size; box-sizing: border-box; width: 100%; padding: 14px; border: 1px solid #e6e7ec; border-radius: 20px; background: #f4f5f7; color: #1b1f2a; font-size: 13px; }
+.fdpt *, .fdpt *::before, .fdpt *::after { box-sizing: border-box; }
+.fdpt-head { display: flex; align-items: center; gap: 13px; padding: 4px 4px 16px; }
+.fdpt-head img { width: 60px; height: 45px; border-radius: 9px; object-fit: cover; }
+.fdpt-head h2 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.018em; }
+.fdpt-head p { margin: 1px 0 0; color: #6a7080; }
+.fdpt-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 14px; align-items: start; margin-bottom: 14px; }
+.fdpt-side { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+
+/* Below ~900px the licence and the pack move under the trail, side by side while there's room. */
+@container (max-width: 900px) {
+  .fdpt-main { grid-template-columns: minmax(0, 1fr); }
+  .fdpt-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@container (max-width: 640px) {
+  .fdpt-side { display: flex; align-items: stretch; }
+}

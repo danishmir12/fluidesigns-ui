@@ -14,7 +14,7 @@ execFileSync("node", [`${root}/scripts/gen-sources.mjs`], { stdio: "inherit" });
 await build({
   stdin: {
     contents: `
-      export { ANNOTATION_REVIEW_KIT } from "${root}/src/registry/components.ts";
+      export { ANNOTATION_REVIEW_KIT, PROVENANCE_TRAIL_KIT } from "${root}/src/registry/components.ts";
       export { kitCode } from "${root}/src/lib/kit-code.ts";
     `,
     resolveDir: root,
@@ -64,7 +64,7 @@ function emit(def, name, cfg) {
 }
 // Every kit component: each variant x size x state, with booleans flipped and
 // tokens nudged on every other one so overrides are exported too.
-for (const D of mod.ANNOTATION_REVIEW_KIT) {
+for (const D of [...mod.ANNOTATION_REVIEW_KIT, ...mod.PROVENANCE_TRAIL_KIT]) {
   const states = ["", ...D.axes.states.options.map((o) => o.value)];
   let k = 0;
   for (const v of D.axes.variants.options.map((o) => o.value)) for (const sz of D.axes.sizes.options.map((o) => o.value)) for (const st of states) {
@@ -81,13 +81,15 @@ for (const D of mod.ANNOTATION_REVIEW_KIT) {
   }
 }
 
-// The kit's example screen, for React and Next.js.
-{
-  const parts = mod.ANNOTATION_REVIEW_KIT.map((d) => d.slug);
-  const tabs = mod.kitCode("annotation-review", "AnnotationReviewScreen", parts);
+// Each kit's example screen, for React and Next.js.
+for (const [kit, screen, defs] of [
+  ["annotation-review", "AnnotationReviewScreen", mod.ANNOTATION_REVIEW_KIT],
+  ["provenance-trail", "ProvenanceTrailScreen", mod.PROVENANCE_TRAIL_KIT],
+]) {
+  const tabs = mod.kitCode(kit, screen, defs.map((d) => d.slug));
   for (const tab of tabs) for (const f of tab.files) {
     if (!["tsx", "ts"].includes(f.language) && !f.filename.endsWith(".css")) continue;
-    write(tab.id === "react" ? `kit-react/annotation-review/${f.filename}` : `kit-next/${f.filename}`, f.code);
+    write(tab.id === "react" ? `kit-react/${kit}/${f.filename}` : `kit-next/${f.filename}`, f.code);
     n++;
   }
   // The Next.js files import the components from @/components/fluidesigns, which the loop above wrote.

@@ -9,6 +9,7 @@ import { CodePanel } from "@/components/playground/code-panel";
 import { WipTag } from "@/components/shell/wip-tag";
 import { kitCode } from "@/lib/kit-code";
 import { AnnotationReviewScreen } from "@/templates/annotation-review/annotation-review-screen";
+import { ProvenanceTrailScreen } from "@/templates/provenance-trail/provenance-trail-screen";
 
 /** Example screens per kit. */
 const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: string; note: string }> = {
@@ -16,6 +17,11 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
     Screen: AnnotationReviewScreen,
     component: "AnnotationReviewScreen",
     note: "One clip, three annotators, seven spans. Click a segment on the timeline, then Accept, Fix or Reject it. Zoom the timeline to check short spans. Turn on auto-advance in the queue bar to jump to the next open span after each decision.",
+  },
+  "provenance-trail": {
+    Screen: ProvenanceTrailScreen,
+    component: "ProvenanceTrailScreen",
+    note: "One licensed dataset, start to finish. Step through the consent versions, open a step to see why clips were left out, drag across the days in the ledger. Build an evidence pack and it appears in the ledger as a new entry.",
   },
 };
 
@@ -94,7 +100,7 @@ export function KitPage({ slug }: { slug: string }) {
             <h2 id="kit-code" className="text-[16px] font-semibold tracking-[-0.01em]">
               Code for the example
             </h2>
-            <p className="mt-1 text-[13.5px] text-muted">The screen above is about 200 lines of layout and state on top of the components.</p>
+            <p className="mt-1 text-[13.5px] text-muted">The screen above is only layout and shared state on top of the components.</p>
           </div>
           <CodePanel tabs={tabs} componentSlug={slug} />
         </section>
