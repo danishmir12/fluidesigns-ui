@@ -1,0 +1,15 @@
+/* Layout for the example Deployment console. The components bring their own styles. */
+.fddc { container-type: inline-size; box-sizing: border-box; width: 100%; padding: 14px; border: 1px solid #e2e6f3; border-radius: 20px; background: #f3f5fc; color: #161d38; font-size: 13px; }
+.fddc *, .fddc *::before, .fddc *::after { box-sizing: border-box; }
+.fddc-head { padding: 4px 4px 14px; }
+.fddc h2, .fddc-head p, .fddc-model { margin: 0; }
+.fddc h2 { font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.018em; }
+.fddc-head p { margin-top: 1px; color: #5d6685; }
+.fddc-model { padding: 22px 4px 11px; font-size: 16px; font-weight: 650; letter-spacing: -0.012em; }
+.fddc-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 350px); gap: 14px; align-items: start; }
+.fddc-logs { min-width: 0; grid-column: 1 / -1; }
+
+/* Below ~900px the check moves under the versions. */
+@container (max-width: 900px) {
+  .fddc-main { grid-template-columns: minmax(0, 1fr); }
+}

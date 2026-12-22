@@ -101,7 +101,19 @@ export const NAVIGATION: NavSection[] = [
     base: "/private-ai",
     description: "Running and tuning models inside the client's walls.",
     audience: "CIOs and security leads in regulated industries, who need to see where the model runs, who can reach it and what it costs.",
-    items: [],
+    items: [
+      {
+        slug: "deployment-console",
+        title: "Deployment console",
+        tag: "Kit",
+        summary: "Four components that show where each model runs and whether it is healthy: a floor plan, proof of the build, versions and traffic, and live logs.",
+        composedOf: ["model-placement", "trust-check", "traffic-split", "live-logs"],
+      },
+      { slug: "model-placement", parent: "deployment-console", title: "Model placement", summary: "A floor plan of your walls, the models inside and what sits outside." },
+      { slug: "trust-check", parent: "deployment-console", title: "Trust check", summary: "Proof the machine runs the build you approved, and where data is encrypted." },
+      { slug: "traffic-split", parent: "deployment-console", title: "Traffic split", summary: "Versions with their share of traffic. Drag to move it, roll back in two clicks." },
+      { slug: "live-logs", parent: "deployment-console", title: "Live logs", summary: "Lines as they arrive, on demand, with repeated errors gathered together." },
+    ],
   },
   {
     title: "Testing and monitoring",
