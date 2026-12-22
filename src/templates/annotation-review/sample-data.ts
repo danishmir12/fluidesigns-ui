@@ -93,3 +93,43 @@ export const GUIDELINES: Record<string, { rule: string; body: string; do: string
   stir: { rule: "§2.5", body: "A utensil moves in a loop inside a container for at least one full turn.", do: "Spoon circles twice in the pot.", dont: "Spoon taps the rim once." },
   idle: { rule: "§1.3", body: "No hand is interacting with an object. Only use it for gaps longer than half a second.", do: "Hands rest on the counter.", dont: "A 0.2 s pause between two actions." },
 };
+
+/* ------------------------------ A support call ------------------------------ */
+
+/** A 48-second support call, labelled by intent, for the audio mode of the Label timeline. */
+export const CALL = { title: "call_7731_billing.wav", dataset: "Support calls v2", duration: 48 };
+
+export const CALL_LABELS: SampleLabel[] = [
+  { id: "greeting", name: "Greeting", color: "#0f9d8a", key: "1" },
+  { id: "verify", name: "Verify identity", color: "#3b5bdb", key: "2" },
+  { id: "issue", name: "Issue", color: "#d9480f", key: "3" },
+  { id: "hold", name: "Hold", color: "#868e96", key: "4" },
+  { id: "overtalk", name: "Overtalk", color: "#c2255c", key: "5" },
+  { id: "resolution", name: "Resolution", color: "#7048e8", key: "6" },
+];
+
+/** Spans with each annotator's label and what was said. Two are under a second long. */
+export const CALL_SPANS: { id: string; start: number; end: number; votes: Record<string, string | null>; note: string }[] = [
+  { id: "c1", start: 0, end: 4.6, votes: { ao: "greeting", kw: "greeting", lr: "greeting" }, note: "Thanks for calling Northwind, this is Sam." },
+  { id: "c2", start: 4.6, end: 11.8, votes: { ao: "verify", kw: "verify", lr: "verify" }, note: "Can I take the last four digits on the account?" },
+  { id: "c3", start: 11.8, end: 12.4, votes: { ao: "overtalk", kw: "issue", lr: "overtalk" }, note: "[both speak] I just – sorry, go on." },
+  { id: "c4", start: 12.4, end: 23.5, votes: { ao: "issue", kw: "issue", lr: "issue" }, note: "I was charged twice for March and nobody emailed me back." },
+  { id: "c5", start: 23.5, end: 31.2, votes: { ao: "hold", kw: "hold", lr: "issue" }, note: "Let me pull that up, one moment please." },
+  { id: "c6", start: 31.2, end: 31.5, votes: { ao: "overtalk", kw: null, lr: "overtalk" }, note: "[cross-talk]" },
+  { id: "c7", start: 31.5, end: 44.2, votes: { ao: "resolution", kw: "resolution", lr: "issue" }, note: "I've refunded the second charge, you'll see it in three to five days." },
+  { id: "c8", start: 44.2, end: 48, votes: { ao: "greeting", kw: "resolution", lr: "greeting" }, note: "Anything else I can help with today?" },
+];
+
+/** Speech peaks for the call: quiet on hold, busy when both speak. */
+export function callPeaks(n = 960, seed = 7) {
+  let s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * CALL.duration;
+    const hold = t > 24.2 && t < 30.8;
+    const words = Math.abs(Math.sin(t * 5.3)) * 0.55 + Math.abs(Math.sin(t * 1.7)) * 0.35;
+    const breath = Math.sin(t * 0.9) > 0.92 ? 0.15 : 1;
+    const v = hold ? 0.05 + rnd() * 0.05 : (words * 0.8 + rnd() * 0.35) * breath;
+    return Math.round(Math.min(1, Math.max(0.04, v)) * 100) / 100;
+  });
+}

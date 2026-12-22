@@ -1,4 +1,4 @@
-/** "buttons": three outlined buttons. "segmented": one joined control, like a rating bar. "compact": icon buttons for tight rows. */
+/** "buttons": Accept on its own row, Fix and Reject under it. "segmented": one joined control, like a rating bar. "compact": icon buttons for tight rows. */
 export type ReviewDecisionVariant = "buttons" | "segmented" | "compact";
 export type ReviewDecisionSize = "sm" | "md" | "lg";
 /** "saving" while the decision is sent; "disabled" until something is selected. */
@@ -20,8 +20,6 @@ export interface DecisionLabel {
   id: string;
   name: string;
   color: string;
-  /** Key that picks it while fixing, e.g. "1". */
-  key?: string;
 }
 
 export interface ReviewDecisionTokens {
@@ -49,10 +47,8 @@ export interface ReviewDecisionProps {
   rejectReasons?: string[];
   /** Show a note field for the annotators. */
   showNote?: boolean;
-  /** Show key hints (A, F, R, 1–9, U). */
-  showShortcuts?: boolean;
-  /** Listen for A, F, R and U on the whole page (ignored while typing). */
-  hotkeys?: boolean;
+  /** Who decides, shown on the outcome ("Priya Nair · just now"). Without it the outcome says "You". */
+  reviewer?: { name: string; avatarUrl?: string };
   variant?: ReviewDecisionVariant;
   size?: ReviewDecisionSize;
   status?: ReviewDecisionStatus;

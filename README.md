@@ -37,7 +37,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and the kit's example screen, and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock), each component's variants, sizes, states and keys, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 

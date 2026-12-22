@@ -63,9 +63,9 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const auto = await page.$eval(`${ex} .fdrq-switch input`, (i) => i.checked);
   ok("auto-advance starts off", auto === false);
   const tl = await page.$eval(ex, (r) => ({
-    segs: r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg").length,
-    people: r.querySelectorAll(".fdlt-row[data-kind=person]").length,
-    flagged: r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg[data-flagged]").length,
+    segs: r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg").length,
+    people: r.querySelectorAll(".fdlt-lane[data-kind=person]").length,
+    flagged: r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg[data-flagged]").length,
     settle: r.querySelector(".fdlt-chip--flag")?.textContent,
     boxes: r.querySelectorAll(".fdap-box").length,
   }));
@@ -78,16 +78,16 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
     guide: r.querySelector(".fdgc-label")?.textContent,
     progress: r.querySelector(".fdrq-progress-text strong")?.textContent,
     outcome: r.querySelector(".fdrd-outcome")?.textContent,
-    statuses: [...r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg")].map((s) => s.dataset.status ?? "-").join(","),
+    statuses: [...r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg")].map((s) => s.dataset.status ?? "-").join(","),
     submit: r.querySelector(".fdrq-submit")?.disabled,
   }));
-  const consensusSeg = async (i) => (await page.$$(`${ex} .fdlt-row[data-kind=consensus] .fdlt-seg`))[i];
+  const consensusSeg = async (i) => (await page.$$(`${ex} .fdlt-lane[data-kind=consensus] .fdlt-seg`))[i];
   await (await consensusSeg(1)).click(); await sleep(150);
   let s1 = await side();
   ok(`selecting a segment updates the side panel (${s1.label} ${s1.time}, guideline ${s1.guide})`, s1.label === "Reach" && s1.time.startsWith("00:02.2") && s1.guide === "Reach");
   await (await consensusSeg(2)).click(); await sleep(150);
   s1 = await side();
-  ok(`a disputed span is flagged on the timeline (${s1.label})`, s1.label === "Grasp" && (await page.$eval(ex, (r) => r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg")[2].hasAttribute("data-flagged"))));
+  ok(`a disputed span is flagged on the timeline (${s1.label})`, s1.label === "Grasp" && (await page.$eval(ex, (r) => r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg")[2].hasAttribute("data-flagged"))));
   const people = await page.$$(`${ex} .fdam-person-row`);
   await people[1].click(); await sleep(100);
   const note = await page.$eval(ex, (r) => ({ open: r.querySelectorAll(".fdam-people li[data-open]").length, text: r.querySelector(".fdam-person-note")?.textContent ?? "" }));
@@ -97,19 +97,21 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   await page.click(`${ex} .fdrq-switch input`); await sleep(50);
   ok("Submit is disabled until every span is decided", s1.submit === true && s1.progress === "0 of 7");
 
-  await key("a"); await sleep(600);
+  const act = async (tone) => { await page.click(`${ex} .fdrd-btn[data-tone=${tone}]`); await sleep(120); };
+  const pick = async (name) => { await page.evaluate((n) => [...document.querySelectorAll("[data-kit-example] .fdrd-label")].find((b) => b.textContent.startsWith(n)).click(), name); };
+  await act("accepted"); await sleep(600);
   s1 = await side();
-  ok(`A accepts, the queue counts it and review moves on (${s1.progress}, now ${s1.label})`, s1.statuses.split(",")[2] === "accepted" && s1.progress === "1 of 7" && s1.label === "Pour");
-  await key("f"); await key("1"); await sleep(600);
+  ok(`Accept counts in the queue and review moves on the queue counts it and review moves on (${s1.progress}, now ${s1.label})`, s1.statuses.split(",")[2] === "accepted" && s1.progress === "1 of 7" && s1.label === "Pour");
+  await act("fixed"); await pick("Reach"); await sleep(600);
   s1 = await side();
-  ok(`F then 1 fixes Pour to Reach (${s1.statuses})`, s1.statuses.split(",")[3] === "fixed" && s1.label === "Stir");
-  await key("r");
+  ok(`Fix, then Reach, fixes Pour to Reach (${s1.statuses})`, s1.statuses.split(",")[3] === "fixed" && s1.label === "Stir");
+  await act("rejected");
   await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrd-reason")].find((b) => b.textContent === "Wrong boundaries").click()); await sleep(80);
   await page.click(`${ex} .fdrd-confirm`); await sleep(600);
   s1 = await side();
-  ok(`R asks for a reason, then rejects (${s1.statuses})`, s1.statuses.split(",")[4] === "rejected" && s1.label === "No consensus");
-  await key("a"); await key("3"); await sleep(600); // no consensus: Accept opens the picker
-  for (let i = 0; i < 3; i++) { await key("a"); await sleep(600); }
+  ok(`Reject asks for a reason, then rejects (${s1.statuses})`, s1.statuses.split(",")[4] === "rejected" && s1.label === "No consensus");
+  await act("accepted"); await pick("Pour"); await sleep(600); // no consensus: Accept opens the picker
+  for (let i = 0; i < 3; i++) { await act("accepted"); await sleep(600); }
   s1 = await side();
   ok(`every span decided unlocks Submit (${s1.progress}, ${s1.statuses})`, s1.progress === "7 of 7" && s1.submit === false && !s1.statuses.includes("-"));
   await key("Enter", "Control");
@@ -157,20 +159,26 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 // Component behaviour.
 {
   await page.goto(`${BASE}/data/review-decision`, { waitUntil: "networkidle0" });
-  const out = () => page.$eval("[data-preview-card] .fdrd", (r) => r.querySelector(".fdrd-outcome")?.textContent ?? "");
-  await key("a"); const a = await out();
-  await key("u"); const u = await out();
-  await key("f"); await key("1"); const f = await out();
-  await key("u"); await key("r");
+  const card = "[data-preview-card]";
+  const out = () => page.$eval(`${card} .fdrd`, (r) => r.querySelector(".fdrd-outcome-line")?.textContent ?? "");
+  const by = () => page.$eval(`${card} .fdrd`, (r) => r.querySelector(".fdrd-by")?.textContent ?? "");
+  const undoBtn = async () => { await page.click(`${card} .fdrd-undo`); await sleep(80); };
+  const hints = await page.$$eval(`${card} .fdrd kbd`, (k) => k.length);
+  await page.click(`${card} .fdrd-btn[data-tone=accepted]`); await sleep(80);
+  const a = await out(); const who = await by();
+  await undoBtn(); const u = await out();
+  await page.click(`${card} .fdrd-btn[data-tone=fixed]`);
+  await page.evaluate(() => [...document.querySelectorAll("[data-preview-card] .fdrd-label")].find((b) => b.textContent.startsWith("Reach")).click()); await sleep(80);
+  const f = await out();
+  await undoBtn();
+  await page.click(`${card} .fdrd-btn[data-tone=rejected]`);
   await page.evaluate(() => [...document.querySelectorAll("[data-preview-card] .fdrd-reason")].find((b) => b.textContent === "Privacy issue").click());
-  await page.click("[data-preview-card] .fdrd-confirm"); await sleep(100);
+  await page.click(`${card} .fdrd-confirm`); await sleep(100);
   const r = await out();
-  ok(`decision keys: A "${a.slice(0, 17)}", U undoes, F 1 "${f.slice(0, 14)}", R "${r.slice(0, 23)}"`, a.startsWith("Accepted as Grasp") && u === "" && f.startsWith("Fixed to Reach") && r.startsWith("Rejected: Privacy issue"));
-  await key("u");
-  await page.click("[data-preview-card] .fdrd-btn[data-tone=fixed]");
-  await page.type("[data-preview-card] .fdrd-note", "fa");
-  const typed = await page.$eval("[data-preview-card] .fdrd-note", (t) => t.value);
-  ok(`shortcuts don't fire while typing a note (${typed})`, typed === "fa" && (await out()) === "");
+  ok(`decision by click: "${a}" (${who}), Undo, "${f}", "${r}"`, a === "Accepted asGrasp" && who.startsWith("Priya Nair") && u === "" && f === "Fixed toReach" && r === "RejectedPrivacy issue");
+  await undoBtn();
+  await page.keyboard.press("a"); await page.keyboard.press("r"); await sleep(80);
+  ok(`no key hints and no letter shortcuts (${hints} hints)`, hints === 0 && (await out()) === "" && !(await page.$(`${card} .fdrd-drawer`)));
 
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   const clockT = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
@@ -179,8 +187,29 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.mouse.click(ruler.x + ruler.width * 0.9, ruler.y + 4); await sleep(100);
   const c1 = await clockT();
   ok(`clicking the ruler seeks (${c0} -> ${c1})`, c1.startsWith("00:16"));
-  await (await page.$$("[data-preview-card] .fdlt-row[data-kind=consensus] .fdlt-seg"))[5].click(); await sleep(100);
-  const sel = await page.$$eval("[data-preview-card] .fdlt-row[data-kind=consensus] .fdlt-seg", (s) => s.findIndex((x) => x.getAttribute("aria-pressed") === "true"));
+  // Zoom: the ruler step shrinks, the lanes scroll, Fit comes back.
+  const zstate = () => page.$eval(`${card} .fdlt`, (r) => ({ step: r.querySelector(".fdlt-step").textContent, canvas: r.querySelector(".fdlt-canvas").getBoundingClientRect().width, view: r.querySelector(".fdlt-scroll").clientWidth }));
+  const z0 = await zstate();
+  for (let i = 0; i < 4; i++) { await page.click(`${card} .fdlt-zbtn[aria-label="Zoom in"]`); await sleep(60); }
+  const z1 = await zstate();
+  ok(`zooming in shrinks the ruler step (${z0.step} -> ${z1.step}) and widens the lanes (${Math.round(z1.canvas / z1.view)}x)`, z0.step !== z1.step && z1.canvas > z0.canvas * 5);
+  await page.$eval(`${card} .fdlt-zrange`, (el) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, "100"); el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await sleep(100);
+  const zMax = await zstate();
+  ok(`at full zoom the ruler reaches milliseconds (${zMax.step})`, /^\d ms$/.test(zMax.step));
+  await page.click(`${card} .fdlt-zbtn[aria-label="Fit whole clip"]`); await sleep(100);
+  const zFit = await zstate();
+  ok(`Fit shows the whole clip again (${zFit.step})`, Math.abs(zFit.canvas - zFit.view) < 2);
+  // Call recording: waveform, colour-only short spans, readout on hover.
+  await page.evaluate(() => [...document.querySelectorAll("button, [role=radio]")].find((b) => b.checkVisibility() && b.textContent.trim() === "Support call").click()); await sleep(250);
+  const call = await page.$eval(`${card} .fdlt`, (r) => ({ bars: r.querySelectorAll(".fdlt-wave rect").length, colorOnly: [...r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg")].filter((s) => s.dataset.fit !== "full").length, clipped: [...r.querySelectorAll(".fdlt-seg-name")].filter((n) => n.scrollWidth > n.clientWidth + 1).length }));
+  ok(`a call shows its waveform (${call.bars} bars), ${call.colorOnly} short spans colour-only, ${call.clipped} names clipped`, call.bars > 40 && call.colorOnly >= 2 && call.clipped === 0);
+  await (await page.$$(`${card} .fdlt-lane[data-kind=consensus] .fdlt-seg[data-fit=color]`))[0].hover(); await sleep(100);
+  const read = await page.$eval(`${card} .fdlt-readout`, (e) => e.textContent);
+  ok(`hovering a colour-only span names it in the readout (${read.slice(0, 40)})`, read.includes("Overtalk") || read.includes("Greeting"));
+  await page.evaluate(() => [...document.querySelectorAll("button, [role=radio]")].find((b) => b.checkVisibility() && b.textContent.trim() === "Video clip").click()); await sleep(250);
+  await (await page.$$("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg"))[5].click(); await sleep(100);
+  const sel = await page.$$eval("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg", (s) => s.findIndex((x) => x.getAttribute("aria-pressed") === "true"));
   await page.keyboard.press("ArrowLeft");
   const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
   ok(`segments select, arrows move along a track (${sel}; ${focused.slice(0, 30)})`, sel === 5 && focused.startsWith("Consensus: Stir"));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Check, LoaderCircle, PencilLine, Undo2, X } from "lucide-react";
 import type {
   ReviewDecisionProps,
@@ -13,27 +13,27 @@ import type {
 import "./review-decision.css";
 
 export const REVIEW_DECISION_BASE_TOKENS: ReviewDecisionTokens = {
-  radius: 10,
-  height: 38,
+  radius: 11,
+  height: 40,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f5f6f8",
-  borderColor: "#e4e5e9",
-  textColor: "#181d27",
-  mutedColor: "#717680",
-  acceptColor: "#12805c",
-  fixColor: "#b86e00",
-  rejectColor: "#cf3b2c",
+  surface: "#f8f8fa",
+  borderColor: "#e8e8ed",
+  textColor: "#1b1f2a",
+  mutedColor: "#7a7f8c",
+  acceptColor: "#2f855a",
+  fixColor: "#b7791f",
+  rejectColor: "#c53030",
 };
 
 export const REVIEW_DECISION_SIZES: Record<ReviewDecisionSize, Partial<ReviewDecisionTokens>> = {
-  sm: { height: 32, fontSize: 12, radius: 8 },
-  md: { height: 38, fontSize: 13, radius: 10 },
-  lg: { height: 44, fontSize: 14, radius: 12 },
+  sm: { height: 34, fontSize: 12, radius: 9 },
+  md: { height: 40, fontSize: 13, radius: 11 },
+  lg: { height: 46, fontSize: 14, radius: 13 },
 };
 
 export const REVIEW_DECISION_VARIANTS: Record<ReviewDecisionVariant, { label: string; description: string }> = {
-  buttons: { label: "Buttons", description: "Three outlined buttons with key hints" },
+  buttons: { label: "Buttons", description: "Accept on its own row, Fix and Reject under it" },
   segmented: { label: "Segmented", description: "One joined control, like a rating bar" },
   compact: { label: "Compact", description: "Icon buttons for rows and toolbars" },
 };
@@ -63,24 +63,19 @@ export function reviewDecisionTokensToStyle(t: Partial<ReviewDecisionTokens>): C
   return style as CSSProperties;
 }
 
-const ACTIONS: { type: ReviewVerdict; verb: string; key: string; Icon: typeof Check }[] = [
-  { type: "accepted", verb: "Accept", key: "A", Icon: Check },
-  { type: "fixed", verb: "Fix", key: "F", Icon: PencilLine },
-  { type: "rejected", verb: "Reject", key: "R", Icon: X },
+const ACTIONS: { type: ReviewVerdict; verb: string; Icon: typeof Check }[] = [
+  { type: "accepted", verb: "Accept", Icon: Check },
+  { type: "fixed", verb: "Fix", Icon: PencilLine },
+  { type: "rejected", verb: "Reject", Icon: X },
 ];
 
-/** True while the person is typing: text fields, selects and editable regions. Checkboxes, switches and buttons don't count. */
-const typing = (el: EventTarget | null) =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|reset|range)$/.test(el.type)));
-
-function KeyHint({ show, k }: { show: boolean; k: string }) {
-  return show ? (
-    <kbd className="fdrd-kbd" aria-hidden>
-      {k}
-    </kbd>
-  ) : null;
-}
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
 export function ReviewDecision({
   labels,
@@ -90,8 +85,7 @@ export function ReviewDecision({
   onUndo,
   rejectReasons = DEFAULT_REJECT_REASONS,
   showNote = true,
-  showShortcuts = true,
-  hotkeys = true,
+  reviewer,
   variant = "buttons",
   size = "md",
   status = "ready",
@@ -104,7 +98,6 @@ export function ReviewDecision({
   const [mode, setMode] = useState<"idle" | "fix" | "reject">("idle");
   const [reason, setReason] = useState<string>();
   const [note, setNote] = useState("");
-  const root = useRef<HTMLDivElement>(null);
   const current = labels.find((l) => l.id === currentLabel);
   const busy = status !== "ready";
 
@@ -128,47 +121,12 @@ export function ReviewDecision({
     } else setMode(type === "fixed" ? "fix" : "reject");
   };
 
-  // A / F / R decide, 1–9 pick a label while fixing, U undoes, Esc backs out.
-  const keys = useRef({ start, decide, undo, mode, decision, busy, labels });
-  useEffect(() => {
-    keys.current = { start, decide, undo, mode, decision, busy, labels };
-  });
-  useEffect(() => {
-    if (!hotkeys) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      const k = keys.current;
-      if (k.busy) return;
-      const key = e.key.toLowerCase();
-      if (k.decision) {
-        if (key === "u") k.undo();
-        return;
-      }
-      if (key === "escape" && k.mode !== "idle") setMode("idle");
-      else if (k.mode === "fix" && /^[1-9]$/.test(key)) {
-        const l = k.labels.find((x) => x.key === key) ?? k.labels[Number(key) - 1];
-        if (l) k.decide({ type: "fixed", label: l.id });
-      } else if (key === "a") k.start("accepted");
-      else if (key === "f") k.start("fixed");
-      else if (key === "r") k.start("rejected");
-      else return;
-      e.preventDefault();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [hotkeys]);
-
-
   const labelName = (id?: string) => labels.find((l) => l.id === id)?.name ?? id;
-  const outcome = decision && {
-    accepted: `Accepted as ${labelName(decision.label)}`,
-    fixed: `Fixed to ${labelName(decision.label)}`,
-    rejected: `Rejected${decision.reason ? `: ${decision.reason}` : ""}`,
-  }[decision.type];
+  const decidedLabel = labels.find((l) => l.id === decision?.label);
+  const verb = decision && { accepted: "Accepted as", fixed: "Fixed to", rejected: "Rejected" }[decision.type];
 
   return (
     <div
-      ref={root}
       className={className ? `fdrd ${className}` : "fdrd"}
       data-variant={variant}
       data-size={size}
@@ -180,21 +138,43 @@ export function ReviewDecision({
     >
       {decision ? (
         <div className="fdrd-outcome" data-decision={decision.type} role="status">
-          {decision.type === "accepted" ? <Check aria-hidden /> : decision.type === "fixed" ? <PencilLine aria-hidden /> : <X aria-hidden />}
+          <span className="fdrd-stamp" aria-hidden>
+            {decision.type === "accepted" ? <Check /> : decision.type === "fixed" ? <PencilLine /> : <X />}
+          </span>
           <span className="fdrd-outcome-text">
-            {outcome}
-            {decision.note && <em>“{decision.note}”</em>}
+            <span className="fdrd-outcome-line">
+              {verb}
+              {decision.type === "rejected"
+                ? decision.reason && <span className="fdrd-outcome-reason">{decision.reason}</span>
+                : decidedLabel && (
+                    <span className="fdrd-pill" style={{ ["--seg" as string]: decidedLabel.color }}>
+                      <i aria-hidden />
+                      {decidedLabel.name}
+                    </span>
+                  )}
+              {decision.type !== "rejected" && !decidedLabel && labelName(decision.label)}
+            </span>
+            <span className="fdrd-by">
+              {reviewer && (
+                <span className="fdrd-avatar" aria-hidden>
+                  {/* Plain <img>: the library stays framework-free. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {reviewer.avatarUrl ? <img src={reviewer.avatarUrl} alt="" /> : initials(reviewer.name)}
+                </span>
+              )}
+              {reviewer ? reviewer.name : "You"} · just now
+            </span>
+            {decision.note && <em className="fdrd-outcome-note">“{decision.note}”</em>}
           </span>
           <button type="button" className="fdrd-undo" onClick={undo} disabled={status === "saving"}>
             {status === "saving" ? <LoaderCircle className="fdrd-spin" aria-hidden /> : <Undo2 aria-hidden />}
             {status === "saving" ? "Saving" : "Undo"}
-            {status !== "saving" && <KeyHint show={showShortcuts} k="U" />}
           </button>
         </div>
       ) : (
         <>
           <div className="fdrd-actions">
-            {ACTIONS.map(({ type, verb, key, Icon }) => (
+            {ACTIONS.map(({ type, verb, Icon }) => (
               <button
                 key={type}
                 type="button"
@@ -205,16 +185,18 @@ export function ReviewDecision({
                 onClick={() => (mode !== "idle" && ((mode === "fix" && type === "fixed") || (mode === "reject" && type === "rejected")) ? setMode("idle") : start(type))}
                 aria-label={variant === "compact" ? `${verb}${type === "accepted" && current ? ` as ${current.name}` : ""}` : undefined}
                 aria-expanded={type === "accepted" ? undefined : (type === "fixed" ? mode === "fix" : mode === "reject")}
-                title={variant === "compact" ? `${verb} (${key})` : undefined}
+                title={variant === "compact" ? verb : undefined}
               >
-                {status === "saving" && type === "accepted" ? <LoaderCircle className="fdrd-spin" aria-hidden /> : <Icon aria-hidden />}
-                {variant !== "compact" && (
-                  <span className="fdrd-btn-text">
-                    {verb}
-                    {type === "accepted" && current && variant === "buttons" && <span className="fdrd-btn-sub"> {current.name}</span>}
+                <span className="fdrd-btn-icon" aria-hidden>
+                  {status === "saving" && type === "accepted" ? <LoaderCircle className="fdrd-spin" /> : <Icon />}
+                </span>
+                {variant !== "compact" && <span className="fdrd-btn-text">{verb}</span>}
+                {type === "accepted" && current && variant === "buttons" && (
+                  <span className="fdrd-pill" style={{ ["--seg" as string]: current.color }}>
+                    <i aria-hidden />
+                    {current.name}
                   </span>
                 )}
-                {variant !== "compact" && <KeyHint show={showShortcuts} k={key} />}
               </button>
             ))}
           </div>
@@ -224,14 +206,19 @@ export function ReviewDecision({
               <div className="fdrd-drawer-head">
                 {current ? (
                   <>
-                    Change <b style={{ ["--seg" as string]: current.color }}>{current.name}</b> to
+                    Change
+                    <span className="fdrd-pill" style={{ ["--seg" as string]: current.color }}>
+                      <i aria-hidden />
+                      {current.name}
+                    </span>
+                    to…
                   </>
                 ) : (
                   "People split. Pick the right label"
                 )}
               </div>
               <div className="fdrd-labels">
-                {labels.map((l, i) => (
+                {labels.map((l) => (
                   <button
                     key={l.id}
                     type="button"
@@ -242,7 +229,7 @@ export function ReviewDecision({
                   >
                     <i aria-hidden />
                     {l.name}
-                    <KeyHint show={showShortcuts} k={l.key ?? String(i + 1)} />
+                    {l.id === currentLabel && <span className="fdrd-label-now">now</span>}
                   </button>
                 ))}
               </div>
@@ -251,7 +238,7 @@ export function ReviewDecision({
 
           {mode === "reject" && (
             <div className="fdrd-drawer">
-              <div className="fdrd-drawer-head">Why is it wrong?</div>
+              <div className="fdrd-drawer-head">What’s wrong with it?</div>
               <div className="fdrd-reasons">
                 {rejectReasons.map((r) => (
                   <button key={r} type="button" className="fdrd-reason" aria-pressed={reason === r} onClick={() => setReason(r)}>
@@ -260,13 +247,14 @@ export function ReviewDecision({
                 ))}
               </div>
               <button type="button" className="fdrd-confirm" disabled={!reason} onClick={() => decide({ type: "rejected", reason })}>
+                <X aria-hidden />
                 Reject segment
               </button>
             </div>
           )}
 
           {showNote && mode !== "idle" && (
-            <textarea className="fdrd-note" rows={2} placeholder="Note for the annotators (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <textarea className="fdrd-note" rows={2} placeholder="A word for the annotators (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
           )}
         </>
       )}

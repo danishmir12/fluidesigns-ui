@@ -180,6 +180,7 @@ export function AnnotationReviewScreen() {
               value={decided ?? null}
               onDecide={decide}
               onUndo={undo}
+              reviewer={{ name: REVIEWER.name, avatarUrl: REVIEWER.avatarUrl }}
               status={status === "ready" ? "ready" : "disabled"}
             />
           </div>

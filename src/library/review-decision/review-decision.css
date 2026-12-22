@@ -1,17 +1,16 @@
 /* Fluidesigns Review decision. Every value is a custom property set by reviewDecisionTokensToStyle(). */
 .fdrd {
-  --fdrd-radius: 10px;
-  --fdrd-h: 38px;
+  --fdrd-radius: 11px;
+  --fdrd-h: 40px;
   --fdrd-font: 13px;
   --fdrd-bg: #ffffff;
-  --fdrd-surface: #f5f6f8;
-  --fdrd-border: #e4e5e9;
-  --fdrd-text: #181d27;
-  --fdrd-muted: #717680;
-  --fdrd-accept: #12805c;
-  --fdrd-fix: #b86e00;
-  --fdrd-reject: #cf3b2c;
-  --fdrd-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --fdrd-surface: #f8f8fa;
+  --fdrd-border: #e8e8ed;
+  --fdrd-text: #1b1f2a;
+  --fdrd-muted: #7a7f8c;
+  --fdrd-accept: #2f855a;
+  --fdrd-fix: #b7791f;
+  --fdrd-reject: #c53030;
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -27,56 +26,74 @@
 .fdrd *, .fdrd *::before, .fdrd *::after { box-sizing: border-box; }
 .fdrd button { font: inherit; cursor: pointer; }
 .fdrd button:disabled { cursor: default; }
-.fdrd :focus-visible { outline: 2px solid color-mix(in srgb, var(--fdrd-text) 70%, transparent); outline-offset: 2px; }
+.fdrd :focus-visible { outline: 2px solid color-mix(in srgb, var(--fdrd-text) 55%, transparent); outline-offset: 2px; }
 .fdrd svg { width: 15px; height: 15px; flex: none; }
 
-.fdrd-kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: color-mix(in srgb, currentColor 5%, transparent);
-  font-family: var(--fdrd-mono);
-  font-size: 10px;
+/* A label as a small pill with its colour */
+.fdrd-pill {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--seg) 12%, var(--fdrd-bg));
+  color: color-mix(in srgb, var(--seg) 78%, var(--fdrd-text));
+  font-size: 0.92em;
   font-weight: 600;
-  line-height: 1;
+  white-space: nowrap;
 }
+.fdrd-pill i { width: 7px; height: 7px; flex: none; border-radius: 999px; background: var(--seg); }
 
-/* Main actions */
-.fdrd-actions { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; }
+/* Main actions: soft surfaces, colour only in the icon chip */
+.fdrd-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .fdrd-btn {
   --tone: var(--fdrd-text);
   display: inline-flex;
   min-width: 0;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   height: var(--fdrd-h);
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--tone) 24%, var(--fdrd-border));
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--fdrd-border);
   border-radius: var(--fdrd-radius);
   background: var(--fdrd-bg);
-  color: var(--tone);
+  color: var(--fdrd-text);
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 1px 0 rgb(16 24 40 / 0.04);
-  transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  box-shadow: 0 1px 1px rgb(16 24 40 / 0.03);
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
-.fdrd-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--tone) 50%, var(--fdrd-border)); background: color-mix(in srgb, var(--tone) 7%, var(--fdrd-bg)); }
-.fdrd-btn:active:not(:disabled) { transform: translateY(1px); }
-.fdrd-btn:disabled { opacity: 0.5; }
-.fdrd-btn[data-tone="accepted"] { --tone: var(--fdrd-accept); border-color: var(--fdrd-accept); background: var(--fdrd-accept); color: #fff; }
-.fdrd-btn[data-tone="accepted"]:hover:not(:disabled) { background: color-mix(in srgb, var(--fdrd-accept) 88%, #000); }
+.fdrd-btn[data-tone="accepted"] { --tone: var(--fdrd-accept); grid-column: 1 / -1; }
 .fdrd-btn[data-tone="fixed"] { --tone: var(--fdrd-fix); }
 .fdrd-btn[data-tone="rejected"] { --tone: var(--fdrd-reject); }
-.fdrd-btn[data-active] { background: color-mix(in srgb, var(--tone) 10%, var(--fdrd-bg)); border-color: var(--tone); }
+.fdrd-btn-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 12%, var(--fdrd-bg));
+  color: var(--tone);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.fdrd-btn-icon svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.fdrd-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--tone) 35%, var(--fdrd-border)); background: color-mix(in srgb, var(--tone) 4%, var(--fdrd-bg)); }
+.fdrd-btn:hover:not(:disabled) .fdrd-btn-icon { background: var(--tone); color: #fff; }
+.fdrd-btn:disabled { opacity: 0.5; }
+/* Accept reads as the likely answer: a soft tinted surface, not a loud fill. */
+.fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] {
+  justify-content: flex-start;
+  border-color: color-mix(in srgb, var(--tone) 28%, var(--fdrd-border));
+  background: color-mix(in srgb, var(--tone) 6%, var(--fdrd-bg));
+  color: color-mix(in srgb, var(--tone) 70%, var(--fdrd-text));
+}
+.fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] .fdrd-pill { margin-left: auto; }
+.fdrd-btn[data-active] { border-color: color-mix(in srgb, var(--tone) 45%, var(--fdrd-border)); background: color-mix(in srgb, var(--tone) 7%, var(--fdrd-bg)); }
+.fdrd-btn[data-active] .fdrd-btn-icon { background: var(--tone); color: #fff; }
 .fdrd-btn-text { overflow: hidden; text-overflow: ellipsis; }
-.fdrd-btn-sub { font-weight: 500; opacity: 0.85; }
-.fdrd-btn .fdrd-kbd { margin-left: 2px; opacity: 0.8; }
 
 /* Segmented: one joined control */
 .fdrd[data-variant="segmented"] .fdrd-actions {
@@ -87,18 +104,10 @@
   border-radius: calc(var(--fdrd-radius) + 3px);
   background: var(--fdrd-surface);
 }
-.fdrd[data-variant="segmented"] .fdrd-btn {
-  height: calc(var(--fdrd-h) - 6px);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--fdrd-text);
-  font-weight: 550;
-}
-.fdrd[data-variant="segmented"] .fdrd-btn svg { color: var(--tone); }
-.fdrd[data-variant="segmented"] .fdrd-btn[data-tone="accepted"] { --tone: var(--fdrd-accept); }
+.fdrd[data-variant="segmented"] .fdrd-btn { grid-column: auto; height: calc(var(--fdrd-h) - 6px); border-color: transparent; background: transparent; box-shadow: none; font-weight: 550; }
+.fdrd[data-variant="segmented"] .fdrd-btn-icon { width: 20px; height: 20px; }
 .fdrd[data-variant="segmented"] .fdrd-btn:hover:not(:disabled),
-.fdrd[data-variant="segmented"] .fdrd-btn[data-active] { background: var(--fdrd-bg); box-shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 0 0 1px var(--fdrd-border); }
+.fdrd[data-variant="segmented"] .fdrd-btn[data-active] { background: var(--fdrd-bg); box-shadow: 0 1px 2px rgb(16 24 40 / 0.07), 0 0 0 1px var(--fdrd-border); }
 
 /* Compact: icon buttons */
 .fdrd[data-variant="compact"] { width: auto; container-type: normal; }
@@ -106,46 +115,35 @@
 .fdrd[data-variant="compact"] .fdrd-btn { width: var(--fdrd-h); padding: 0; border-radius: 999px; }
 .fdrd[data-variant="compact"] .fdrd-drawer { min-width: 260px; }
 
-/* Narrow: drop the label name from Accept, then the key hints */
-/* Narrow: Accept takes the first row, Fix and Reject share the second */
-@container (max-width: 400px) {
-  .fdrd[data-variant="buttons"] .fdrd-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] { grid-column: 1 / -1; }
-}
-@container (max-width: 340px) {
-  .fdrd[data-variant="segmented"] .fdrd-btn .fdrd-kbd { display: none; }
-}
-
 /* Drawers */
 .fdrd-drawer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 9px;
+  padding: 11px;
   border: 1px solid var(--fdrd-border);
   border-radius: var(--fdrd-radius);
   background: var(--fdrd-surface);
   animation: fdrd-in 0.16s ease-out;
 }
-.fdrd-drawer-head { color: var(--fdrd-muted); font-weight: 500; }
-.fdrd-drawer-head b { color: color-mix(in srgb, var(--seg) 80%, var(--fdrd-text)); }
+.fdrd-drawer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--fdrd-muted); font-weight: 500; }
 .fdrd-labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
 .fdrd-label {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: calc(var(--fdrd-h) - 4px);
-  padding: 0 8px 0 10px;
+  height: calc(var(--fdrd-h) - 6px);
+  padding: 0 9px 0 10px;
   border: 1px solid var(--fdrd-border);
   border-radius: calc(var(--fdrd-radius) - 2px);
   background: var(--fdrd-bg);
   color: var(--fdrd-text);
   text-align: left;
 }
-.fdrd-label i { width: 8px; height: 8px; flex: none; border-radius: 3px; background: var(--seg); }
-.fdrd-label .fdrd-kbd { margin-left: auto; color: var(--fdrd-muted); }
-.fdrd-label:hover { border-color: color-mix(in srgb, var(--seg) 55%, var(--fdrd-border)); background: color-mix(in srgb, var(--seg) 7%, var(--fdrd-bg)); }
-.fdrd-label[data-current] { border-style: dashed; }
+.fdrd-label i { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--seg); }
+.fdrd-label:hover { border-color: color-mix(in srgb, var(--seg) 45%, var(--fdrd-border)); background: color-mix(in srgb, var(--seg) 6%, var(--fdrd-bg)); }
+.fdrd-label[data-current] { color: var(--fdrd-muted); }
+.fdrd-label-now { margin-left: auto; padding: 0 6px; border-radius: 999px; background: var(--fdrd-surface); color: var(--fdrd-muted); font-size: 0.82em; font-weight: 600; }
 .fdrd-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .fdrd-reason {
   height: 28px;
@@ -155,19 +153,24 @@
   background: var(--fdrd-bg);
   color: var(--fdrd-text);
 }
-.fdrd-reason:hover { border-color: color-mix(in srgb, var(--fdrd-reject) 40%, var(--fdrd-border)); }
-.fdrd-reason[aria-pressed="true"] { border-color: var(--fdrd-reject); background: color-mix(in srgb, var(--fdrd-reject) 8%, var(--fdrd-bg)); color: var(--fdrd-reject); font-weight: 600; }
+.fdrd-reason:hover { border-color: color-mix(in srgb, var(--fdrd-reject) 35%, var(--fdrd-border)); }
+.fdrd-reason[aria-pressed="true"] { border-color: color-mix(in srgb, var(--fdrd-reject) 50%, var(--fdrd-border)); background: color-mix(in srgb, var(--fdrd-reject) 7%, var(--fdrd-bg)); color: var(--fdrd-reject); font-weight: 600; }
 .fdrd-confirm {
+  display: inline-flex;
   align-self: flex-start;
+  align-items: center;
+  gap: 6px;
   height: calc(var(--fdrd-h) - 6px);
-  padding: 0 14px;
-  border: 0;
+  padding: 0 13px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--fdrd-reject) 40%, var(--fdrd-border));
   border-radius: calc(var(--fdrd-radius) - 2px);
-  background: var(--fdrd-reject);
-  color: #fff;
+  background: color-mix(in srgb, var(--fdrd-reject) 8%, var(--fdrd-bg));
+  color: var(--fdrd-reject);
   font-weight: 600;
 }
-.fdrd-confirm:disabled { background: var(--fdrd-border); color: var(--fdrd-muted); }
+.fdrd-confirm svg { width: 14px; height: 14px; }
+.fdrd-confirm:hover:not(:disabled) { background: var(--fdrd-reject); color: #fff; }
+.fdrd-confirm:disabled { border-color: var(--fdrd-border); background: var(--fdrd-bg); color: var(--fdrd-muted); }
 .fdrd-note {
   width: 100%;
   min-height: 56px;
@@ -180,45 +183,54 @@
   resize: vertical;
 }
 .fdrd-note::placeholder { color: var(--fdrd-muted); }
-.fdrd-note:focus { outline: none; border-color: color-mix(in srgb, var(--fdrd-text) 40%, var(--fdrd-border)); }
+.fdrd-note:focus { outline: none; border-color: color-mix(in srgb, var(--fdrd-text) 35%, var(--fdrd-border)); }
 
-/* Outcome */
+/* Outcome: a quiet receipt of what was decided, by whom */
 .fdrd-outcome {
   --tone: var(--fdrd-accept);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-height: var(--fdrd-h);
-  padding: 4px 4px 4px 12px;
-  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+  padding: 8px 6px 8px 8px;
+  border: 1px solid var(--fdrd-border);
   border-radius: var(--fdrd-radius);
-  background: color-mix(in srgb, var(--tone) 8%, var(--fdrd-bg));
-  color: var(--tone);
-  font-weight: 600;
+  background: var(--fdrd-bg);
+  box-shadow: inset 3px 0 0 var(--tone);
   animation: fdrd-in 0.18s ease-out;
 }
 .fdrd-outcome[data-decision="fixed"] { --tone: var(--fdrd-fix); }
 .fdrd-outcome[data-decision="rejected"] { --tone: var(--fdrd-reject); }
-.fdrd-outcome-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-.fdrd-outcome-text em { overflow: hidden; color: var(--fdrd-muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.fdrd-stamp { display: grid; width: 28px; height: 28px; flex: none; place-items: center; margin-left: 4px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 12%, var(--fdrd-bg)); color: var(--tone); }
+.fdrd-stamp svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.fdrd-outcome-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.fdrd-outcome-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+.fdrd-outcome-reason { color: var(--fdrd-reject); font-weight: 600; }
+.fdrd-by { display: flex; align-items: center; gap: 5px; color: var(--fdrd-muted); font-size: 0.88em; }
+.fdrd-avatar { display: grid; width: 16px; height: 16px; place-items: center; overflow: hidden; border-radius: 999px; background: #eef0f6; color: #3a4256; font-size: 7px; font-weight: 700; }
+.fdrd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fdrd-outcome-note { overflow: hidden; color: var(--fdrd-text); font-size: 0.92em; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
 .fdrd-undo {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 6px;
-  height: calc(var(--fdrd-h) - 10px);
+  gap: 5px;
+  height: 28px;
   padding: 0 9px;
-  border: 0;
-  border-radius: calc(var(--fdrd-radius) - 3px);
-  background: transparent;
+  border: 1px solid var(--fdrd-border);
+  border-radius: 999px;
+  background: var(--fdrd-bg);
   color: var(--fdrd-text);
+  font-size: 0.92em;
   font-weight: 550;
 }
-.fdrd-undo:hover:not(:disabled) { background: color-mix(in srgb, var(--tone) 12%, transparent); }
-.fdrd-undo svg { width: 14px; height: 14px; }
+.fdrd-undo:hover:not(:disabled) { background: var(--fdrd-surface); }
+.fdrd-undo svg { width: 13px; height: 13px; }
 
 .fdrd-spin { animation: fdrd-spin 0.8s linear infinite; }
 @keyframes fdrd-spin { to { transform: rotate(360deg); } }
 @keyframes fdrd-in { from { opacity: 0; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .fdrd-drawer, .fdrd-outcome, .fdrd-spin { animation: none; }
+  .fdrd-btn, .fdrd-btn-icon { transition: none; }
 }
