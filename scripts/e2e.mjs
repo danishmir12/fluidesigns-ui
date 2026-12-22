@@ -29,7 +29,7 @@ const KIT4 = ["run-controls", "run-steps", "step-reasoning", "run-meter"];
 const SCREENS = [
   { base: "/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
   { base: "/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
-  { layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
+  { base: "/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
   { base: "/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
 ];
 const BASES = [...new Set(SCREENS.map((s) => s.base))];
