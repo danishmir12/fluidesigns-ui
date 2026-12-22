@@ -23,6 +23,8 @@ const PT = "/data/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
 const DC = "/private-ai/deployment-console";
 const KIT_DC = ["model-placement", "trust-check", "traffic-split", "live-logs"];
+const SA = "/private-ai/security-access";
+const KIT_SA = ["sign-on-policy", "role-matrix", "residency-map", "key-custody", "certification-shelf", "audit-export"];
 const UC = "/evals/usage-cost";
 const KIT3 = ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"];
 const AG = "/agents/agent-run";
@@ -32,6 +34,7 @@ const SCREENS = [
   { base: "/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
   { base: "/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
   { base: "/private-ai", layer: "Private AI and deployment", slug: "deployment-console", title: "Deployment console", parts: KIT_DC },
+  { base: "/private-ai", layer: "Private AI and deployment", slug: "security-access", title: "Security and access", parts: KIT_SA },
   { base: "/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
   { base: "/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
 ];
@@ -285,6 +288,104 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`Follow adds lines only until Pause (${n0}, ${n1}, then ${n2}, ${n3}) and holds still when scrolled up`, n0 === n1 && n2 > n1 && n2 === n3 && jump && held === 0);
 }
 
+/* ----------------------- Security and access: the kit ----------------------- */
+{
+  await page.goto(`${BASE}${SA}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/security-access-kit-1440.png", fullPage: true });
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdsp", ".fdrm", ".fdrs", ".fdkc", ".fdcs", ".fdax"].filter((c) => r.querySelector(c)).length);
+  ok(`security kit lists its 6 components and the example uses all ${parts}`, cards === KIT_SA.join() && parts === 6);
+  await sleep(1000);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`nothing on the security page moves by itself (${moving} running)`, moving === 0);
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+  const clickText = (sel, t) => page.evaluate((s, x) => [...document.querySelectorAll(s)].find((b) => b.checkVisibility() && b.textContent.includes(x)).click(), sel, t);
+  const logged = () => page.$eval(`${ex} .fdax-go span`, (e) => Number(e.textContent.replace(/\D/g, "")));
+  const atStart = await logged();
+
+  // Sign-on: the answer follows the email, the rule and the domain.
+  const answer = () => page.$eval(`${ex} .fdsp-check`, (e) => `${e.dataset.tone}: ${[...e.querySelectorAll(".fdsp-path li")].map((l) => l.lastElementChild.textContent).join(" > ")}`);
+  const a1 = await answer();
+  await clickText(`${ex} .fdsp-rule label`, "Can use it"); await sleep(80);
+  const a2 = await answer();
+  await page.click(`${ex} .fdsp-field button`); await page.focus(`${ex} .fdsp-field input`); await page.keyboard.type("sam@gmail.com"); await sleep(80);
+  const a3 = await answer();
+  await page.click(`${ex} .fdsp-field button`); await page.focus(`${ex} .fdsp-field input`); await page.keyboard.type("jonas.lind@calder-research.eu"); await sleep(80);
+  const a4 = await answer();
+  await clickText(`${ex} .fdsp-btn`, "Verify"); await sleep(80); await clickText(`${ex} .fdsp-btn`, "Check record");
+  await page.waitForFunction((s) => document.querySelectorAll(s).length === 2, { timeout: 4000 }, `${ex} .fdsp-domains [data-tone=ok]`); await sleep(80);
+  const a5 = await answer();
+  ok(`the email check answers (${[a1, a2, a3, a4, a5].join("; ")})`, a1 === "ok: Amara Okafor > Entra ID > Reviewer" && a2.includes("Entra ID or password") && a3.startsWith("blocked") && a4.includes("Email link") && a5 === "warn: Jonas Lind > Entra ID or password > Member");
+  ok("changing the rule and verifying a domain are both in the audit log", (await logged()) === atStart + 2);
+
+  // Roles: a sensitive change warns with the number of people, Undo drops it, Save logs it.
+  const cell = (label) => `${ex} .fdrm-cell[aria-label^="${label}"]`;
+  await page.click(cell("Member, Read others' chats")); await sleep(80);
+  const bar = await text(`${ex} .fdrm-bar`);
+  await clickText(`${ex} .fdrm-bar button`, "Undo"); await sleep(80);
+  const undone = (await count(`${ex} .fdrm-bar`)) === 0;
+  await page.click(cell("Builder, Export the audit log")); await sleep(60);
+  await clickText(`${ex} .fdrm-bar button`, "Save");
+  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} .fdrm-bar`);
+  const label = await page.$eval(cell("Builder, Export the audit log"), (e) => e.getAttribute("aria-label"));
+  ok(`role changes wait, warn and save (${bar}; ${label})`, bar.includes("1 change for 358 people") && bar.includes("opens on approval to 358 people") && undone && label.endsWith("Needs approval") && (await logged()) === atStart + 3);
+
+  // Map: data shows its route, a closed place what was stopped.
+  await clickText(`${ex} .fdrs-data button`, "Audit log"); await sleep(80);
+  const route = await text(`${ex} .fdrs-line`);
+  const arc = await count(`${ex} .fdrs-arc`);
+  await clickText(`${ex} .fdrs-closed button`, "Virginia"); await sleep(80);
+  const closed = await text(`${ex} .fdrs-line`);
+  ok(`the map draws a route (${route}) and explains a closed place (${closed})`, arc === 1 && route.includes("Stored in Stockholm, backed up in Rotterdam") && closed.includes("11 attempts stopped"));
+
+  // Keys: rotating cuts new teeth; cutting access asks, then can be undone.
+  const teeth = () => page.$eval(`${ex} .fdkc-key`, (e) => [...e.querySelectorAll("rect")].map((x) => x.getAttribute("height")).join());
+  const t0 = await teeth();
+  await page.click(`${ex} .fdkc-acts button`);
+  await waitText(`${ex} .fdkc-keys li`, "New key in 90 days");
+  const t1 = await teeth();
+  await (await page.$$(`${ex} .fdkc-acts [data-quiet]`))[1].click(); await sleep(80);
+  const asks = await text(`${ex} .fdkc-confirm`);
+  await page.click(`${ex} .fdkc-confirm [data-danger]`);
+  const cut = await waitText(`${ex} li[data-suspended]`, "Tuned model weights can't be read");
+  await clickText(`${ex} .fdkc-acts button`, "Restore access");
+  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} li[data-suspended]`);
+  ok(`rotating changes the key's teeth; cutting access asks first and can be restored`, t0 !== t1 && asks.includes("can't be read by anyone") && cut && (await logged()) === atStart + 6);
+
+  // Certificates: dates in words, scope, and asking for a report.
+  await clickText(`${ex} .fdcs-item`, "SOC 2"); await sleep(80);
+  const soc = await text(`${ex} li[data-open] .fdcs-item`);
+  await clickText(`${ex} .fdcs-btn`, "Ask for the report");
+  ok(`a certificate opens with its scope and the report can be asked for (${soc})`, soc.includes("Ends in 40 days") && (await waitText(`${ex} .fdcs-ask`, "Asked for")));
+
+  // Export: the file that downloads is the file described.
+  await page.evaluate(() => {
+    window.__blobs = [];
+    const make = URL.createObjectURL;
+    URL.createObjectURL = (b) => { window.__blobs.push(b); return make.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () { window.__name = this.download; };
+  });
+  await clickText(`${ex} .fdax-cats button`, "Sign-ins"); await page.click(`${ex} .fdax-hide input`); await sleep(80);
+  const wanted = await logged();
+  await page.click(`${ex} .fdax-go`);
+  await waitText(`${ex} .fdax-receipt`, "SHA-256");
+  const file = await page.evaluate(async () => {
+    const t = await window.__blobs[0].text();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return { t, hash, name: window.__name, shown: document.querySelector("[data-kit-example] .fdax-receipt code").title };
+  });
+  const lines = file.t.trim().split("\n");
+  ok(`the exported file matches (${file.name}, ${lines.length - 1} events)`, lines.length - 1 === wanted && lines[0] === "time,actor,action,target,result,ip" && !file.t.includes("session.started") && !/\d+\.\d+\.\d+\.\d+/.test(file.t) && file.t.includes("role.updated") && file.shown.endsWith(file.hash) && file.name.endsWith(".csv"));
+
+  // The boundary switch sits outside the stage and swaps the map.
+  await page.goto(`${BASE}/private-ai/residency-map`, { waitUntil: "networkidle0" });
+  await page.click("[data-preview-top] [data-region=in]"); await sleep(200);
+  const india = await text("[data-preview-card] .fdrs");
+  await pick("state", "Outside the boundary");
+  ok("the boundary switch sits above the card; a stray backup is called out", india.includes("Everything stays in India") && india.includes("Mumbai") && (await text("[data-preview-card] .fdrs-head")).includes("1 kind of data outside India"));
+}
+
 /* --------------------------- Usage and cost: the kit -------------------------- */
 {
   await page.goto(`${BASE}${UC}`, { waitUntil: "networkidle0" });
@@ -445,6 +546,12 @@ const PLAYGROUNDS = {
   "trust-check": { root: ".fdtc", variants: [["Card", "card"], ["Rows", "rows"], ["Badge", "badge"]], states: ["Build changed", "Check ran out", "Memory not encrypted", "Checking", "Loading"] },
   "traffic-split": { root: ".fdts", variants: [["Flow", "flow"], ["List", "list"], ["Bar", "bar"]], states: ["One version live", "Change fails", "View only", "Loading"] },
   "live-logs": { root: ".fdll", variants: [["Console", "console"], ["Errors", "errors"], ["Tail", "tail"]], states: ["No errors", "Connection lost", "No lines yet", "Loading"] },
+  "sign-on-policy": { root: ".fdsp", variants: [["Panel", "panel"], ["Email check", "check"], ["Strip", "strip"]], states: ["Certificate ending", "Not connected", "Loading"] },
+  "role-matrix": { root: ".fdrm", variants: [["Matrix", "matrix"], ["One role", "single"], ["Compare", "compare"]], states: ["Read only", "Loading"] },
+  "residency-map": { root: ".fdrs", variants: [["Map", "map"], ["Ledger", "ledger"], ["Mini", "mini"]], states: ["Outside the boundary", "Loading"] },
+  "key-custody": { root: ".fdkc", variants: [["List", "list"], ["Cards", "cards"], ["Compact", "compact"]], states: ["Rotation overdue", "Loading"] },
+  "certification-shelf": { root: ".fdcs", variants: [["Timeline", "timeline"], ["Seals", "seals"], ["Row", "row"]], states: ["One expired", "Loading"] },
+  "audit-export": { root: ".fdax", variants: [["Panel", "panel"], ["Split", "split"], ["Bar", "bar"]], states: ["Nothing logged", "Loading"] },
   "spend-forecast": { root: ".fdusf", variants: [["Chart", "chart"], ["Tile", "tile"], ["Inline", "inline"]], states: ["Early in the month", "Nothing spent", "Loading"] },
   "spend-limit": { root: ".fdul", variants: [["Meter", "meter"], ["Dial", "dial"], ["Strip", "strip"]], states: ["On track", "Over the limit", "No limit set", "Loading"] },
   "cost-breakdown": { root: ".fducb", variants: [["Ribbon", "ribbon"], ["Bars", "bars"], ["Receipt", "receipt"]], states: ["Nothing spent", "Loading"] },

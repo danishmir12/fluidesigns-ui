@@ -11,6 +11,7 @@ import { kitCode } from "@/lib/kit-code";
 import { AnnotationReviewScreen } from "@/templates/annotation-review/annotation-review-screen";
 import { AgentRunScreen } from "@/templates/agent-run/agent-run-screen";
 import { DeploymentConsoleScreen } from "@/templates/deployment-console/deployment-console-screen";
+import { SecurityAccessScreen } from "@/templates/security-access/security-access-screen";
 import { ProvenanceTrailScreen } from "@/templates/provenance-trail/provenance-trail-screen";
 import { UsageCostScreen } from "@/templates/usage-cost/usage-cost-screen";
 
@@ -30,6 +31,11 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
     Screen: DeploymentConsoleScreen,
     component: "DeploymentConsoleScreen",
     note: "One hospital group, five models. Ward notes has a new version that fails on long notes: find the errors in the logs, then roll it back and watch the warning clear on the floor plan. Pick another model and everything below follows.",
+  },
+  "security-access": {
+    Screen: SecurityAccessScreen,
+    component: "SecurityAccessScreen",
+    note: "One hospital group running private models inside the EU. Pick data on the map, change a role, rotate a key, type an email to see how that person signs in. Every change you make is written to the audit log, so the export at the bottom counts it.",
   },
   "usage-cost": {
     Screen: UsageCostScreen,

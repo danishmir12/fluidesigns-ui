@@ -9,7 +9,7 @@ The site is grouped by the layers of the AI stack. Only built screens are listed
 | Layer | Route | Built |
 | --- | --- | --- |
 | **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail kit (licence record, transformation trail, access ledger, evidence pack) |
-| **Private AI and deployment** | `/private-ai` | Deployment console kit (model placement, trust check, traffic split, live logs) |
+| **Private AI and deployment** | `/private-ai` | Deployment console kit (model placement, trust check, traffic split, live logs); Security and access kit (sign-on policy, role matrix, residency map, key custody, certification shelf, audit export) |
 | **Testing and monitoring** | `/evals` | Usage and cost kit (spend forecast, spend limit, cost breakdown, spend alerts) |
 | **Agents and decisions** | `/agents` | Agent run kit (run controls, run steps, step reasoning, run meter) |
 
@@ -37,7 +37,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and each kit's example screen, and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock; consent versions, chain check, day range, evidence pack), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock; consent versions, chain check, day range, evidence pack; sign-in check, role changes, map, keys, audit file), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 
@@ -58,6 +58,7 @@ src/
                                (exported verbatim on the kit page; also the playgrounds' sample data)
     provenance-trail/          The same for the Provenance and licence trail kit
     deployment-console/        The same for the Deployment console kit
+    security-access/           The same for the Security and access kit
     usage-cost/                The same for the Usage and cost kit
     agent-run/                 The same for the Agent run kit, plus the hook that plays its sample run
   registry/
