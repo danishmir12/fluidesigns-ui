@@ -21,6 +21,8 @@ const AR = "/data/annotation-review";
 const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
 const PT = "/data/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
+const DC = "/private-ai/deployment-console";
+const KIT_DC = ["model-placement", "trust-check", "traffic-split", "live-logs"];
 const UC = "/evals/usage-cost";
 const KIT3 = ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"];
 const AG = "/agents/agent-run";
@@ -29,6 +31,7 @@ const KIT4 = ["run-controls", "run-steps", "step-reasoning", "run-meter"];
 const SCREENS = [
   { base: "/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
   { base: "/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
+  { base: "/private-ai", layer: "Private AI and deployment", slug: "deployment-console", title: "Deployment console", parts: KIT_DC },
   { base: "/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
   { base: "/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
 ];
@@ -210,6 +213,78 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok("Black out names covers the signature, and switching it off shows it", hidden === 1 && (await count("[data-preview-card] .fdep-redacted")) === 0 && (await text("[data-preview-card] .fdep-cover")).includes("Priya Nair"));
 }
 
+/* --------------------------- Deployment console: the kit --------------------- */
+{
+  await page.goto(`${BASE}${DC}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/deployment-console-kit-1440.png", fullPage: true });
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdmp", ".fdtc", ".fdts", ".fdll"].filter((c) => r.querySelector(c)).length);
+  await sleep(1500);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`deployment kit lists its 4 components, the example uses all ${parts}, nothing moves by itself (${moving} running)`, cards === KIT_DC.join() && parts === 4 && moving === 0);
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+  const clickText = (sel, t) => page.evaluate((s, x) => [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && e.textContent.includes(x)).click(), sel, t);
+
+  // Picking a model on the plan swaps everything below.
+  await clickText(`${ex} .fdmp-model`, "Policy search"); await sleep(150);
+  const search = { h: await text(`${ex} .fddc-model`), v: await text(`${ex} .fdts-name strong`), off: await count(`${ex} .fdtc-layers li:not([data-on])`) };
+  ok(`picking a model on the plan swaps versions and encryption (${JSON.stringify(search)})`, search.h === "Policy search" && search.v === "v5.0" && search.off === 1);
+  await page.click(`${ex} .fdmp-alert`); await sleep(150);
+  ok("the warning jumps to the model that needs a look", (await text(`${ex} .fddc-model`)) === "Ward notes");
+
+  // Logs: level filter, folded repeats, details, a moment on the chart.
+  await clickText(`${ex} .fdll-levels button`, "Errors"); await sleep(80);
+  const errorLines = await count(`${ex} .fdll-lines li`);
+  await page.click(`${ex} button.fdll-line`); await sleep(80);
+  ok(`Errors folds 7 errors into ${errorLines} line(s) and opens one for its numbers`, errorLines === 1 && (await text(`${ex} .fdll-count`)) === "7 times" && (await text(`${ex} .fdll-facts`)).includes("Memory needed"));
+  await clickText(`${ex} .fdll-filtered button`, "Clear"); await sleep(80);
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdll-bars button")].find((b) => b.title.includes("errors")).click()); await sleep(80);
+  const picked = await text(`${ex} .fdll-filtered`);
+  ok(`picking a bar shows only that moment (${picked})`, /^\d of 54 lines, 14:/.test(picked));
+  await clickText(`${ex} .fdll-filtered button`, "Clear"); await sleep(80);
+
+  // Traffic: keyboard draft, reset, then roll back.
+  await page.focus(`${ex} .fdts-edge`); await key("PageUp");
+  const draft = await text(`${ex} .fdts-foot p`);
+  await clickText(`${ex} .fdts-quiet`, "Reset"); await sleep(80);
+  ok(`moving the edge is only a draft (${draft})`, draft === "Not applied yet: v2.4 20%, v2.3 80%" && (await text(`${ex} .fdts-share`)) === "10%");
+  const e = await (await page.$(`${ex} .fdts-edge`)).boundingBox();
+  const barBox = await (await page.$(`${ex} .fdts-bar`)).boundingBox();
+  await page.mouse.move(e.x + e.width / 2, e.y + e.height / 2); await page.mouse.down();
+  await page.mouse.move(barBox.x + barBox.width / 2, e.y + e.height / 2, { steps: 5 }); await page.mouse.up(); await sleep(80);
+  ok("the edge can be dragged", (await text(`${ex} .fdts-share`)) === "50%");
+  await clickText(`${ex} .fdts-quiet`, "Reset");
+  await page.click(`${ex} [aria-label="Roll back to v2.3"]`); await sleep(80);
+  ok("rolling back asks first", (await text(`${ex} .fdts-ask strong`)) === "Send all traffic to v2.3?" && (await text(`${ex} .fdts-share`)) !== "0%");
+  await clickText(`${ex} .fdts-main`, "Roll back");
+  const rolled = await waitText(`${ex} .fdts-foot p`, "All traffic is on v2.3.");
+  const plan = await text(`${ex} .fdmp-head`);
+  const lines = await text(`${ex} .fdll-lines`);
+  ok("rolling back clears the warning on the plan and is written to the log", rolled && plan.includes("All 5 healthy") && lines.includes("Moved traffic: 100% to v2.3"));
+  await clickText(`${ex} .fdts-quiet`, "Undo");
+  ok("Undo brings the split back", (await waitText(`${ex} .fdts-foot p`, "Back to the split before.")) && (await text(`${ex} .fdts-share`)) === "10%");
+
+  // Attestation and following, on their own playgrounds.
+  await page.click(`${ex} .fdtc-check`); await sleep(100);
+  const asking = await text(`${ex} .fdtc-verdict strong`);
+  ok(`Check again asks the machine and updates the time (${asking})`, asking.startsWith("Asking") && (await waitText(`${ex} .fdtc-verdict`, "Checked just now")));
+  await page.goto(`${BASE}/private-ai/trust-check`, { waitUntil: "networkidle0" });
+  await pick("state", "Build changed");
+  ok("a changed build is named and drawn in red", (await text("[data-preview-card] .fdtc-verdict strong")) === "This is not the build you approved" && (await count("[data-preview-card] .fdtc-cells [data-differs]")) > 20);
+  await page.goto(`${BASE}/private-ai/live-logs`, { waitUntil: "networkidle0" });
+  const card = "[data-preview-card]";
+  const total = () => page.$$eval(`${card} .fdll-levels span`, (s) => s.reduce((n, x) => n + Number(x.textContent), 0));
+  const n0 = await total(); await sleep(1500); const n1 = await total();
+  await page.click(`${card} .fdll-follow`); await sleep(1500);
+  await page.$eval(`${card} .fdll-scroll`, (el) => { el.scrollTop = 0; });
+  const jump = await page.waitForSelector(`${card} .fdll-jump`, { timeout: 4000 }).then(() => true, () => false);
+  const held = await page.$eval(`${card} .fdll-scroll`, (el) => el.scrollTop);
+  await page.click(`${card} .fdll-follow`); await sleep(100);
+  const n2 = await total(); await sleep(1500); const n3 = await total();
+  ok(`Follow adds lines only until Pause (${n0}, ${n1}, then ${n2}, ${n3}) and holds still when scrolled up`, n0 === n1 && n2 > n1 && n2 === n3 && jump && held === 0);
+}
+
 /* --------------------------- Usage and cost: the kit -------------------------- */
 {
   await page.goto(`${BASE}${UC}`, { waitUntil: "networkidle0" });
@@ -366,6 +441,10 @@ const PLAYGROUNDS = {
   "transformation-trail": { root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
   "access-ledger": { root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
   "evidence-pack": { root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
+  "model-placement": { root: ".fdmp", variants: [["Floor plan", "plan"], ["List", "list"], ["Panel", "panel"]], states: ["All healthy", "A model is down", "Nothing deployed", "Loading"] },
+  "trust-check": { root: ".fdtc", variants: [["Card", "card"], ["Rows", "rows"], ["Badge", "badge"]], states: ["Build changed", "Check ran out", "Memory not encrypted", "Checking", "Loading"] },
+  "traffic-split": { root: ".fdts", variants: [["Flow", "flow"], ["List", "list"], ["Bar", "bar"]], states: ["One version live", "Change fails", "View only", "Loading"] },
+  "live-logs": { root: ".fdll", variants: [["Console", "console"], ["Errors", "errors"], ["Tail", "tail"]], states: ["No errors", "Connection lost", "No lines yet", "Loading"] },
   "spend-forecast": { root: ".fdusf", variants: [["Chart", "chart"], ["Tile", "tile"], ["Inline", "inline"]], states: ["Early in the month", "Nothing spent", "Loading"] },
   "spend-limit": { root: ".fdul", variants: [["Meter", "meter"], ["Dial", "dial"], ["Strip", "strip"]], states: ["On track", "Over the limit", "No limit set", "Loading"] },
   "cost-breakdown": { root: ".fducb", variants: [["Ribbon", "ribbon"], ["Bars", "bars"], ["Receipt", "receipt"]], states: ["Nothing spent", "Loading"] },
