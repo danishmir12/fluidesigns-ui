@@ -12,7 +12,7 @@ export interface TimelineLabel {
 export interface TimelineTrack {
   id: string;
   name: string;
-  /** Second line in the header, e.g. "Senior · 92% agree". */
+  /** Extra detail, e.g. "Senior · 92% agree", shown in the name's tooltip so rows stay one line. */
   subtitle?: string;
   avatarUrl?: string;
   /** "consensus" gets the double-check mark, "model" a sparkle, "person" an avatar. */

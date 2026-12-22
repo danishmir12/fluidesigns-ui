@@ -145,7 +145,7 @@ export const reviewQueueBarDefinition = kitDefinition({
     { name: "autoAdvance / onAutoAdvanceChange", type: "boolean / (on) => void", description: "Switch shown when the handler is set; Submit reads 'Submit and next'." },
     { name: "onPrevious / onNext / onRequeue / onSubmit", type: "() => void", description: "Queue actions. Each control is hidden or disabled without its handler." },
     { name: "hotkeys", type: "boolean", default: "true", description: "⌘/Ctrl + Enter submits, E requeues." },
-    { name: "variant", type: '"bar" | "floating" | "minimal"', default: '"bar"', description: "Header bar, dark floating pill, or progress and submit only." },
+    { name: "variant", type: '"bar" | "floating" | "minimal"', default: '"bar"', description: "Header bar, a quiet dark pill (centred, up to 640px), or progress and submit only." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Button height and type size." },
     { name: "status / errorMessage", type: '"ready" | "submitting" | "submitted" | "error"', default: '"ready"', description: "Submit progress, and a message when it fails." },
     { name: "tokens", type: "Partial<ReviewQueueBarTokens>", description: "Override any visual value." },
@@ -153,7 +153,7 @@ export const reviewQueueBarDefinition = kitDefinition({
   guidelines: {
     use: ["Put the bar at the top of the review screen, or float it over long timelines.", "Keep Submit disabled until every segment is decided.", "Offer Requeue for items that need a second look later."],
     avoid: ["A confirm dialog on submit; the progress bar already says it's complete.", "Showing the timer to people paid per item if it adds pressure; it's for leads."],
-    accessibility: ["The bar is a toolbar; progress is a progressbar with its count.", "Auto-advance is a real switch.", "Shortcuts are shown on the buttons they trigger."],
+    accessibility: ["The bar is a toolbar; progress is a progressbar with its count.", "Auto-advance is a real switch.", "Shortcuts are announced with aria-keyshortcuts and shown in the button tooltip, not as key chips."],
   },
   features: [{ title: "Keeps the queue moving", items: ["Progress split by outcome", "Auto-advance and requeue", "⌘↵ to submit"] }],
   demo: {
