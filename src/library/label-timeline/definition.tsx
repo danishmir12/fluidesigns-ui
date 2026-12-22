@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Film, Headset } from "lucide-react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
@@ -58,36 +58,35 @@ function segmentsFor(showModel: boolean, reviewed: boolean): TimelineSegment[] {
 }
 
 const RECORDINGS = [
-  { value: "video", label: "Video clip", detail: `${CLIP.title} · ${CLIP.duration}s`, Icon: Film },
-  { value: "call", label: "Support call", detail: `${CALL.title} · ${CALL.duration}s`, Icon: Headset },
+  { value: "video", label: "Video clip", detail: `${CLIP.title}, ${CLIP.duration}s`, Icon: Film },
+  { value: "call", label: "Support call", detail: `${CALL.title}, ${CALL.duration}s`, Icon: Headset },
 ] as const;
 
-/** The recording picker, up front above the timeline (it mirrors "Recording" in the side panel). */
+/** The recording picker, above the preview card (it mirrors "Recording" in the side panel). */
 function RecordingSwitch({ value, onChange }: { value: "video" | "call"; onChange: (v: "video" | "call") => void }) {
   return (
-    <div role="radiogroup" aria-label="Recording" className="mx-auto mb-4 grid w-full max-w-[560px] grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-sm">
-      {RECORDINGS.map(({ value: v, label, detail, Icon }) => {
-        const on = v === value;
-        return (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            data-recording={v}
-            onClick={() => onChange(v)}
-            className={`flex min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${on ? "bg-accent text-white shadow-sm" : "text-ink hover:bg-surface-2"}`}
-          >
-            <span className={`grid size-8 flex-none place-items-center rounded-lg ${on ? "bg-white/15" : "bg-surface-2 text-accent"}`}>
-              <Icon className="size-4" aria-hidden />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold leading-tight">{label}</span>
-              <span className={`block truncate font-mono text-[11px] leading-tight ${on ? "text-white/75" : "text-muted"}`}>{detail}</span>
-            </span>
-          </button>
-        );
-      })}
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="text-[12.5px] font-medium text-muted">Recording</span>
+      <div role="radiogroup" aria-label="Recording" className="inline-flex gap-0.5 rounded-xl border border-line bg-surface-2 p-0.5">
+        {RECORDINGS.map(({ value: v, label, detail, Icon }) => {
+          const on = v === value;
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-recording={v}
+              title={detail}
+              onClick={() => onChange(v)}
+              className={`inline-flex h-8 items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium transition-colors ${on ? "bg-surface text-ink shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"}`}
+            >
+              <Icon className={`size-4 ${on ? "text-accent" : ""}`} aria-hidden />
+              {label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -154,7 +153,7 @@ export const labelTimelineDefinition = kitDefinition({
       ],
     },
   ],
-  Preview: function Preview({ config: c, setConfig, tokens, status, info }) {
+  Preview: function Preview({ config: c, setConfig, tokens, status, info, top }) {
     const call = c.media === "call";
     // Each recording keeps its own playhead and selection.
     const [videoTime, setVideoTime] = useState(5.2);
@@ -167,12 +166,50 @@ export const labelTimelineDefinition = kitDefinition({
     const setSelected = call ? setCallSel : setVideoSel;
     const [zoom, setZoom] = useState(1);
     const reviewed = status === "reviewed";
+    const duration = call ? CALL.duration : CLIP.duration;
+    // Plays only when asked: the playhead moves in real time until Pause or the end.
+    const [playing, setPlaying] = useState(false);
+    const live = useRef({ time, setTime, duration });
+    useEffect(() => {
+      live.current = { time, setTime, duration };
+    });
+    useEffect(() => {
+      if (!playing) return;
+      let raf = 0;
+      let last = performance.now();
+      const tick = (now: number) => {
+        const { time: t0, setTime: set, duration: d } = live.current;
+        const next = t0 + (now - last) / 1000;
+        last = now;
+        if (next >= d) {
+          set(d);
+          setPlaying(false);
+          return;
+        }
+        set(next);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(raf);
+    }, [playing]);
+    const togglePlay = (on: boolean) => {
+      if (on && time >= duration - 0.05) setTime(0);
+      setPlaying(on);
+    };
     return (
       <>
-        <RecordingSwitch value={call ? "call" : "video"} onChange={(media) => setConfig({ media })} />
+        {top(
+          <RecordingSwitch
+            value={call ? "call" : "video"}
+            onChange={(media) => {
+              setPlaying(false);
+              setConfig({ media });
+            }}
+          />,
+        )}
         <LabelTimeline
           key={c.media}
-          duration={call ? CALL.duration : CLIP.duration}
+          duration={duration}
           labels={call ? callLabels : labels}
           tracks={tracksFor(!call && c.showModel)}
           segments={call ? callSegmentsFor(reviewed) : segmentsFor(c.showModel, reviewed)}
@@ -181,6 +218,8 @@ export const labelTimelineDefinition = kitDefinition({
           onZoomChange={setZoom}
           currentTime={time}
           onSeek={setTime}
+          playing={playing}
+          onPlayingChange={togglePlay}
           selectedId={selected}
           onSelect={(s) => {
             setSelected(s.id.split("-")[0]);
@@ -197,8 +236,8 @@ export const labelTimelineDefinition = kitDefinition({
         />
         {info(
           <p>
-            Playhead {formatTimecode(time, 2)}, zoom {zoom.toFixed(1)}×. Drag the ruler to scrub, Ctrl or ⌘ + scroll (or pinch) to zoom where you point, and click a legend chip to pick out one label.
-            {call ? " The two short Overtalk spans are colour-only until you zoom in." : ""}
+            Playhead {formatTimecode(time, 2)}, zoom {zoom.toFixed(1)}×. Press play to run the {call ? "call" : "clip"}, drag the ruler to scrub, Ctrl or ⌘ + scroll (or pinch) to zoom where you point, and click a legend chip to pick out one label.
+            {call ? " The two short Overtalk spans are colour-only until you zoom in; hover a span to read what was said." : ""}
           </p>,
         )}
       </>
@@ -208,7 +247,7 @@ export const labelTimelineDefinition = kitDefinition({
     const reviewed = status === "reviewed";
     const call = c.media === "call";
     return {
-      imports: `import { useState } from "react";`,
+      imports: `import { useEffect, useRef, useState } from "react";`,
       types: ["TimelineLabel", "TimelineSegment", "TimelineTrack"],
       data: `const labels: TimelineLabel[] = ${ts(call ? callLabels : labels)};
 
@@ -219,6 +258,8 @@ const segments: TimelineSegment[] = ${ts(call ? callSegmentsFor(reviewed) : segm
 /** Peaks from your audio, 0–1, spread evenly over the call. */
 const waveform: number[] = ${JSON.stringify(CALL_PEAKS)};` : ""}`,
       hooks: `const [time, setTime] = useState(0);
+// Your player owns playback: start or pause it here and feed its time into \`time\`.
+const [playing, setPlaying] = useState(false);
 const [selectedId, setSelectedId] = useState<string>();`,
       props: {
         duration: call ? CALL.duration : CLIP.duration,
@@ -227,6 +268,8 @@ const [selectedId, setSelectedId] = useState<string>();`,
         segments: raw("segments"),
         currentTime: raw("time"),
         onSeek: raw("setTime"),
+        playing: raw("playing"),
+        onPlayingChange: raw("setPlaying"),
         selectedId: raw("selectedId"),
         onSelect: raw("(segment) => setSelectedId(segment.id)"),
         waveform: call ? raw("waveform") : undefined,
@@ -245,11 +288,12 @@ const [selectedId, setSelectedId] = useState<string>();`,
     { name: "duration", type: "number", description: "Length in seconds. The ruler step follows the zoom, from 10 min down to 1 ms." },
     { name: "labels", type: "TimelineLabel[]", description: "Label id, name and colour." },
     { name: "tracks", type: "TimelineTrack[]", description: "Rows, top to bottom. `kind` is consensus, person (photo or initials) or model." },
-    { name: "segments", type: "TimelineSegment[]", description: "Spans per track. `label: null` draws a skipped (or no-consensus) span; `flagged` adds the disagreement dot; `status` marks accepted, fixed or rejected; `note` (e.g. a transcript line) shows in the readout." },
+    { name: "segments", type: "TimelineSegment[]", description: "Spans per track. `label: null` draws a skipped (or no-consensus) span; `flagged` adds the disagreement dot; `status` marks accepted, fixed or rejected; `note` (e.g. a transcript line) shows when you hover the span." },
     { name: "waveform / waveformLabel", type: "number[] / string", description: "Audio peaks (0–1) for a waveform lane tinted by the consensus label; audio before the playhead is full colour, the rest faded. Use it for calls and other recordings." },
     { name: "zoom / defaultZoom / onZoomChange", type: "number / number / (z) => void", default: "1", description: "1 fits the whole recording. Zoom with the toolbar, Ctrl or ⌘ + scroll, or a pinch; the lanes scroll sideways when zoomed." },
     { name: "minStep", type: "number", default: "0.001", description: "Smallest ruler step you can zoom to, in seconds." },
     { name: "currentTime / onSeek", type: "number / (s) => void", description: "Playhead position, and clicks on the ruler or a lane." },
+    { name: "playing / onPlayingChange", type: "boolean / (playing) => void", description: "Shows a play / pause button by the clock. Your player plays the recording and feeds `currentTime`; while playing, zoomed lanes follow the playhead." },
     { name: "selectedId / onSelect", type: "string / (segment) => void", description: "Selected segment; a band is drawn across every track for its span." },
     { name: "variant", type: '"tracks" | "compact"', default: '"tracks"', description: "Compact keeps only the avatars, for side panels." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Track height and type size." },
@@ -279,7 +323,7 @@ const [selectedId, setSelectedId] = useState<string>();`,
   features: [
     { title: "Read at a glance", items: ["Hatched span where people split", "Orange dot on the votes that differ", "Waveform tinted by label for calls", "Time per label in the legend"] },
     { title: "Zoom without losing your place", items: ["Ruler steps from 10 min to 1 ms", "Ctrl or ⌘ + scroll zooms where you point", "Fit returns to the whole recording"] },
-    { title: "Short segments stay honest", items: ["Colour only when the name won't fit", "Hover readout with time, length and transcript", "A name pin on the ruler for the selected span"] },
+    { title: "Short segments stay honest", items: ["Colour only when the name won't fit", "Hover readout with the label and its time; the transcript line in the tooltip", "A name pin on the ruler for the selected span"] },
   ],
   demo: {
     steps: [

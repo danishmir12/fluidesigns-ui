@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { AudioLines, Check, CheckCheck, Maximize2, Minus, PencilLine, Plus, Sparkles, X } from "lucide-react";
+import { AudioLines, Check, CheckCheck, Maximize2, Minus, Pause, PencilLine, Play, Plus, Sparkles, X } from "lucide-react";
 import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelTimelineVariant, TimelineSegment, TimelineTrack } from "./types";
 import "./label-timeline.css";
 
@@ -139,6 +139,8 @@ export function LabelTimeline({
   segments,
   currentTime = 0,
   onSeek,
+  playing = false,
+  onPlayingChange,
   selectedId,
   onSelect,
   waveform,
@@ -252,6 +254,17 @@ export function LabelTimeline({
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  // While playing, page the lanes along so the playhead never runs off screen.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!playing || !el || !width || zoom <= 1.01) return;
+    const x = (currentTime / duration) * width * zoom;
+    if (x < el.scrollLeft || x > el.scrollLeft + width - 24) {
+      el.scrollLeft = Math.max(0, x - width * 0.12);
+      setScrollLeft(el.scrollLeft);
+    }
+  }, [playing, currentTime, width, zoom, duration]);
+
   const timeAt = (clientX: number) => {
     const el = scrollRef.current;
     if (!el) return 0;
@@ -343,6 +356,18 @@ export function LabelTimeline({
     >
       {showToolbar && (
         <div className="fdlt-bar">
+          {onPlayingChange && (
+            <button
+              type="button"
+              className="fdlt-play"
+              onClick={() => onPlayingChange(!playing)}
+              aria-label={playing ? "Pause" : "Play"}
+              aria-pressed={playing}
+              disabled={!ready}
+            >
+              {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+            </button>
+          )}
           <span className="fdlt-clock" aria-label="Playhead">
             {formatTimecode(currentTime, decimals)}
           </span>
@@ -353,10 +378,9 @@ export function LabelTimeline({
                   <i aria-hidden />
                   {nameFor(shown)}
                 </span>
-                <span className="fdlt-readout-meta">
-                  {shownTrack?.name} · {formatTimecode(shown.start, decimals)}–{formatTimecode(shown.end, decimals)} · {(shown.end - shown.start).toFixed(decimals > 1 ? 3 : 1)}s
+                <span className="fdlt-readout-meta" title={`${shownTrack?.name ?? ""} · ${(shown.end - shown.start).toFixed(decimals > 1 ? 3 : 1)}s`}>
+                  {formatTimecode(shown.start, decimals)}–{formatTimecode(shown.end, decimals)}
                 </span>
-                {shown.note && <span className="fdlt-readout-note">“{shown.note}”</span>}
               </>
             ) : (
               <span className="fdlt-readout-hint">Hover or select a segment</span>
@@ -502,6 +526,7 @@ export function LabelTimeline({
                           onFocus={() => setHoverId(s.id)}
                           onBlur={() => setHoverId((h) => (h === s.id ? null : h))}
                           aria-pressed={s.id === selectedId}
+                          title={s.note ? `“${s.note}”` : undefined}
                           aria-label={`${track.name}: ${name}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${s.flagged ? ", disagreement" : ""}${s.status ? `, ${s.status}` : ""}`}
                         >
                           {fit === "full" && Icon && <Icon className="fdlt-status" aria-hidden />}

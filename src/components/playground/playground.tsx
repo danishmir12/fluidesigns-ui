@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Link2, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { COMPONENTS } from "@/registry/components";
 import type { ComponentDefinition, Config, ConfigValue } from "@/registry/types";
 import { sanitizeAxisValue } from "@/lib/axis";
 import { AxisDropdown } from "./axis-dropdown";
 import { cn } from "@/lib/cn";
 import { Control } from "./controls";
-import { CodePanel, copyText } from "./code-panel";
+import { CodePanel } from "./code-panel";
 import { decodeConfig, encodeConfig } from "@/lib/config-url";
 import { CodeBlock } from "./code-block";
 import { PreviewCard } from "./preview-card";
@@ -64,7 +64,6 @@ export function Playground({ slug }: { slug: string }) {
   const def = COMPONENTS[slug] as ComponentDefinition<Config>;
   const [config, setConfigState] = useState<Config>(def.defaults);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [shared, setShared] = useState(false);
 
   // Restore configuration from the URL (?config=…) on first load.
   useEffect(() => {
@@ -109,13 +108,6 @@ export function Playground({ slug }: { slug: string }) {
     (a) => config[a.key] !== def.defaults[a.key],
   ).length;
   const changed = Object.keys(config).filter((k) => config[k] !== def.defaults[k]).length;
-
-  const share = async () => {
-    if (await copyText(window.location.href)) {
-      setShared(true);
-      setTimeout(() => setShared(false), 1600);
-    }
-  };
 
   const panel = (
     <div className="flex h-full flex-col">
@@ -188,14 +180,6 @@ export function Playground({ slug }: { slug: string }) {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={share}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-[12.5px] font-medium shadow-xs hover:bg-surface-2"
-                >
-                  {shared ? <Check size={13} className="text-success" /> : <Link2 size={13} />}
-                  {shared ? "Link copied" : "Share configuration"}
-                </button>
                 <button
                   type="button"
                   onClick={() => setPanelOpen(true)}

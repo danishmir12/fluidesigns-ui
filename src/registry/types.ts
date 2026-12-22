@@ -130,9 +130,10 @@ export interface ComponentDefinition<C extends Config = Config> {
   /**
    * Live preview. When `infoSlot` is given, the preview renders only the
    * component in place and portals hints, logs and helper buttons into the slot
-   * (which the host places outside the preview card).
+   * (which the host places outside the preview card). `topSlot` sits above the
+   * card, for switches that pick what the preview shows (e.g. video or call).
    */
-  Preview: ComponentType<{ config: C; setConfig: (patch: Partial<C>) => void; infoSlot?: HTMLElement | null }>;
+  Preview: ComponentType<{ config: C; setConfig: (patch: Partial<C>) => void; infoSlot?: HTMLElement | null; topSlot?: HTMLElement | null }>;
   getCode: (config: C) => CodeTab[];
   install: { dependencies: string[]; files: string[]; notes?: string[] };
   props: PropDoc[];
