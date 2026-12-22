@@ -1,4 +1,4 @@
-/** "buttons": Accept on its own row, Fix and Reject under it. "segmented": one joined control, like a rating bar. "compact": icon buttons for tight rows. */
+/** "buttons": three compact buttons in a row. "segmented": one joined control, like a rating bar. "compact": icon buttons for tight rows. */
 export type ReviewDecisionVariant = "buttons" | "segmented" | "compact";
 export type ReviewDecisionSize = "sm" | "md" | "lg";
 /** "saving" while the decision is sent; "disabled" until something is selected. */

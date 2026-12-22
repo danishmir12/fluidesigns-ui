@@ -46,16 +46,16 @@
 .fdrd-pill i { width: 7px; height: 7px; flex: none; border-radius: 999px; background: var(--seg); }
 
 /* Main actions: soft surfaces, colour only in the icon chip */
-.fdrd-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fdrd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fdrd-btn {
   --tone: var(--fdrd-text);
   display: inline-flex;
   min-width: 0;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   height: var(--fdrd-h);
-  padding: 0 12px 0 8px;
+  padding: 0 11px 0 6px;
   border: 1px solid var(--fdrd-border);
   border-radius: var(--fdrd-radius);
   background: var(--fdrd-bg);
@@ -65,13 +65,13 @@
   box-shadow: 0 1px 1px rgb(16 24 40 / 0.03);
   transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
-.fdrd-btn[data-tone="accepted"] { --tone: var(--fdrd-accept); grid-column: 1 / -1; }
+.fdrd-btn[data-tone="accepted"] { --tone: var(--fdrd-accept); }
 .fdrd-btn[data-tone="fixed"] { --tone: var(--fdrd-fix); }
 .fdrd-btn[data-tone="rejected"] { --tone: var(--fdrd-reject); }
 .fdrd-btn-icon {
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   flex: none;
   place-items: center;
   border-radius: 999px;
@@ -85,18 +85,25 @@
 .fdrd-btn:disabled { opacity: 0.5; }
 /* Accept reads as the likely answer: a soft tinted surface, not a loud fill. */
 .fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] {
-  justify-content: flex-start;
   border-color: color-mix(in srgb, var(--tone) 28%, var(--fdrd-border));
   background: color-mix(in srgb, var(--tone) 6%, var(--fdrd-bg));
   color: color-mix(in srgb, var(--tone) 70%, var(--fdrd-text));
 }
-.fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] .fdrd-pill { margin-left: auto; }
+/* Narrow: the label on Accept shrinks to its colour dot, so the three buttons stay on one row. */
+@container (max-width: 340px) {
+  .fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] .fdrd-pill { padding: 0; background: none; }
+  .fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] .fdrd-pill-text { display: none; }
+}
+@container (max-width: 250px) {
+  .fdrd[data-variant="buttons"] .fdrd-btn[data-tone="accepted"] .fdrd-pill { display: none; }
+}
 .fdrd-btn[data-active] { border-color: color-mix(in srgb, var(--tone) 45%, var(--fdrd-border)); background: color-mix(in srgb, var(--tone) 7%, var(--fdrd-bg)); }
 .fdrd-btn[data-active] .fdrd-btn-icon { background: var(--tone); color: #fff; }
 .fdrd-btn-text { overflow: hidden; text-overflow: ellipsis; }
 
 /* Segmented: one joined control */
 .fdrd[data-variant="segmented"] .fdrd-actions {
+  display: grid;
   gap: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 3px;

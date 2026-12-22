@@ -13,8 +13,8 @@ import type {
 import "./review-decision.css";
 
 export const REVIEW_DECISION_BASE_TOKENS: ReviewDecisionTokens = {
-  radius: 11,
-  height: 40,
+  radius: 10,
+  height: 34,
   fontSize: 13,
   background: "#ffffff",
   surface: "#f8f8fa",
@@ -27,13 +27,13 @@ export const REVIEW_DECISION_BASE_TOKENS: ReviewDecisionTokens = {
 };
 
 export const REVIEW_DECISION_SIZES: Record<ReviewDecisionSize, Partial<ReviewDecisionTokens>> = {
-  sm: { height: 34, fontSize: 12, radius: 9 },
-  md: { height: 40, fontSize: 13, radius: 11 },
-  lg: { height: 46, fontSize: 14, radius: 13 },
+  sm: { height: 30, fontSize: 12, radius: 8 },
+  md: { height: 34, fontSize: 13, radius: 10 },
+  lg: { height: 40, fontSize: 14, radius: 12 },
 };
 
 export const REVIEW_DECISION_VARIANTS: Record<ReviewDecisionVariant, { label: string; description: string }> = {
-  buttons: { label: "Buttons", description: "Accept on its own row, Fix and Reject under it" },
+  buttons: { label: "Buttons", description: "Three compact buttons in a row; Accept shows its label" },
   segmented: { label: "Segmented", description: "One joined control, like a rating bar" },
   compact: { label: "Compact", description: "Icon buttons for rows and toolbars" },
 };
@@ -192,9 +192,9 @@ export function ReviewDecision({
                 </span>
                 {variant !== "compact" && <span className="fdrd-btn-text">{verb}</span>}
                 {type === "accepted" && current && variant === "buttons" && (
-                  <span className="fdrd-pill" style={{ ["--seg" as string]: current.color }}>
+                  <span className="fdrd-pill" style={{ ["--seg" as string]: current.color }} title={current.name}>
                     <i aria-hidden />
-                    {current.name}
+                    <span className="fdrd-pill-text">{current.name}</span>
                   </span>
                 )}
               </button>
