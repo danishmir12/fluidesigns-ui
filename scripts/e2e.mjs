@@ -293,7 +293,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   await page.goto(`${BASE}${SA}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: SHOTS + "/security-access-kit-1440.png", fullPage: true });
   const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
-  const parts = await page.$eval(ex, (r) => [".fdsp", ".fdrm", ".fdrs", ".fdkc", ".fdcs", ".fdax"].filter((c) => r.querySelector(c)).length);
+  const parts = await page.$eval(ex, (r) => [".fdsp", ".fdpm", ".fdzm", ".fdkc", ".fdcs", ".fdax"].filter((c) => r.querySelector(c)).length);
   ok(`security kit lists its 6 components and the example uses all ${parts}`, cards === KIT_SA.join() && parts === 6);
   await sleep(1000);
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
@@ -320,23 +320,23 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok("changing the rule and verifying a domain are both in the audit log", (await logged()) === atStart + 2);
 
   // Roles: a sensitive change warns with the number of people, Undo drops it, Save logs it.
-  const cell = (label) => `${ex} .fdrm-cell[aria-label^="${label}"]`;
+  const cell = (label) => `${ex} .fdpm-cell[aria-label^="${label}"]`;
   await page.click(cell("Member, Read others' chats")); await sleep(80);
-  const bar = await text(`${ex} .fdrm-bar`);
-  await clickText(`${ex} .fdrm-bar button`, "Undo"); await sleep(80);
-  const undone = (await count(`${ex} .fdrm-bar`)) === 0;
+  const bar = await text(`${ex} .fdpm-bar`);
+  await clickText(`${ex} .fdpm-bar button`, "Undo"); await sleep(80);
+  const undone = (await count(`${ex} .fdpm-bar`)) === 0;
   await page.click(cell("Builder, Export the audit log")); await sleep(60);
-  await clickText(`${ex} .fdrm-bar button`, "Save");
-  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} .fdrm-bar`);
+  await clickText(`${ex} .fdpm-bar button`, "Save");
+  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} .fdpm-bar`);
   const label = await page.$eval(cell("Builder, Export the audit log"), (e) => e.getAttribute("aria-label"));
   ok(`role changes wait, warn and save (${bar}; ${label})`, bar.includes("1 change for 358 people") && bar.includes("opens on approval to 358 people") && undone && label.endsWith("Needs approval") && (await logged()) === atStart + 3);
 
   // Map: data shows its route, a closed place what was stopped.
-  await clickText(`${ex} .fdrs-data button`, "Audit log"); await sleep(80);
-  const route = await text(`${ex} .fdrs-line`);
-  const arc = await count(`${ex} .fdrs-arc`);
-  await clickText(`${ex} .fdrs-closed button`, "Virginia"); await sleep(80);
-  const closed = await text(`${ex} .fdrs-line`);
+  await clickText(`${ex} .fdzm-data button`, "Audit log"); await sleep(80);
+  const route = await text(`${ex} .fdzm-line`);
+  const arc = await count(`${ex} .fdzm-arc`);
+  await clickText(`${ex} .fdzm-closed button`, "Virginia"); await sleep(80);
+  const closed = await text(`${ex} .fdzm-line`);
   ok(`the map draws a route (${route}) and explains a closed place (${closed})`, arc === 1 && route.includes("Stored in Stockholm, backed up in Rotterdam") && closed.includes("11 attempts stopped"));
 
   // Keys: rotating cuts new teeth; cutting access asks, then can be undone.
@@ -381,9 +381,9 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   // The boundary switch sits outside the stage and swaps the map.
   await page.goto(`${BASE}/private-ai/residency-map`, { waitUntil: "networkidle0" });
   await page.click("[data-preview-top] [data-region=in]"); await sleep(200);
-  const india = await text("[data-preview-card] .fdrs");
+  const india = await text("[data-preview-card] .fdzm");
   await pick("state", "Outside the boundary");
-  ok("the boundary switch sits above the card; a stray backup is called out", india.includes("Everything stays in India") && india.includes("Mumbai") && (await text("[data-preview-card] .fdrs-head")).includes("1 kind of data outside India"));
+  ok("the boundary switch sits above the card; a stray backup is called out", india.includes("Everything stays in India") && india.includes("Mumbai") && (await text("[data-preview-card] .fdzm-head")).includes("1 kind of data outside India"));
 }
 
 /* --------------------------- Usage and cost: the kit -------------------------- */
@@ -547,8 +547,8 @@ const PLAYGROUNDS = {
   "traffic-split": { root: ".fdts", variants: [["Flow", "flow"], ["List", "list"], ["Bar", "bar"]], states: ["One version live", "Change fails", "View only", "Loading"] },
   "live-logs": { root: ".fdll", variants: [["Console", "console"], ["Errors", "errors"], ["Tail", "tail"]], states: ["No errors", "Connection lost", "No lines yet", "Loading"] },
   "sign-on-policy": { root: ".fdsp", variants: [["Panel", "panel"], ["Email check", "check"], ["Strip", "strip"]], states: ["Certificate ending", "Not connected", "Loading"] },
-  "role-matrix": { root: ".fdrm", variants: [["Matrix", "matrix"], ["One role", "single"], ["Compare", "compare"]], states: ["Read only", "Loading"] },
-  "residency-map": { root: ".fdrs", variants: [["Map", "map"], ["Ledger", "ledger"], ["Mini", "mini"]], states: ["Outside the boundary", "Loading"] },
+  "role-matrix": { root: ".fdpm", variants: [["Matrix", "matrix"], ["One role", "single"], ["Compare", "compare"]], states: ["Read only", "Loading"] },
+  "residency-map": { root: ".fdzm", variants: [["Map", "map"], ["Ledger", "ledger"], ["Mini", "mini"]], states: ["Outside the boundary", "Loading"] },
   "key-custody": { root: ".fdkc", variants: [["List", "list"], ["Cards", "cards"], ["Compact", "compact"]], states: ["Rotation overdue", "Loading"] },
   "certification-shelf": { root: ".fdcs", variants: [["Timeline", "timeline"], ["Seals", "seals"], ["Row", "row"]], states: ["One expired", "Loading"] },
   "audit-export": { root: ".fdax", variants: [["Panel", "panel"], ["Split", "split"], ["Bar", "bar"]], states: ["Nothing logged", "Loading"] },
