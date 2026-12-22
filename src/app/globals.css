@@ -9,37 +9,37 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 
-  /* Surfaces & text: a midnight-indigo dark theme. No neutral greys:
-     every surface, line and text colour carries a little blue. */
-  --color-ink: #eef0ff;
-  --color-ink-2: #cdd2f0;
-  --color-muted: #9aa1c9;
-  --color-subtle: #6f769f;
-  --color-faint: #4b5178;
-  --color-canvas: #0a0c17;
-  --color-surface: #10132a;
-  --color-surface-2: #161a35;
-  --color-surface-3: #1e2344;
-  --color-line: #20264a;
-  --color-line-strong: #30375f;
+  /* Surfaces & text: a light theme of white and pale blue. No neutral
+     greys: every surface, line and text colour carries a little blue. */
+  --color-ink: #12162e;
+  --color-ink-2: #2e3557;
+  --color-muted: #525a80;
+  --color-subtle: #5f678d;
+  --color-faint: #99a1c3;
+  --color-canvas: #f8f9fe;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f3fc;
+  --color-surface-3: #e6eafa;
+  --color-line: #e2e6f5;
+  --color-line-strong: #c7cee8;
 
   /* Accent */
-  --color-accent: #8b9dff;
-  --color-accent-hover: #a5b3ff;
-  --color-accent-soft: #1a2152;
-  --color-accent-line: #34418f;
-  --color-on-accent: #0a0c17;
+  --color-accent: #3450d8;
+  --color-accent-hover: #2740bd;
+  --color-accent-soft: #eaeefe;
+  --color-accent-line: #bfcaf8;
+  --color-on-accent: #ffffff;
 
   /* Status */
-  --color-success: #4fd39a;
-  --color-success-soft: #0f2b22;
-  --color-warning: #f2b45a;
-  --color-warning-soft: #2e2214;
-  --color-danger: #ff7a7a;
-  --color-danger-hover: #ff9494;
-  --color-danger-soft: #331820;
-  --color-info: #8b9dff;
-  --color-info-soft: #1a2152;
+  --color-success: #0b7a4b;
+  --color-success-soft: #e3f6ec;
+  --color-warning: #93560a;
+  --color-warning-soft: #fdf1dc;
+  --color-danger: #c5303a;
+  --color-danger-hover: #a8242e;
+  --color-danger-soft: #fdebec;
+  --color-info: #3450d8;
+  --color-info-soft: #eaeefe;
 
   /* Type scale */
   --text-2xs: 0.6875rem;
@@ -58,19 +58,19 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
 
-  /* Elevation: on a dark canvas shadows are deeper, with a hairline highlight. */
-  --shadow-xs: 0 1px 2px rgb(3 4 12 / 0.4);
-  --shadow-sm: 0 1px 2px rgb(3 4 12 / 0.4), 0 2px 6px rgb(3 4 12 / 0.3);
-  --shadow-md: 0 2px 4px rgb(3 4 12 / 0.35), 0 8px 24px rgb(3 4 12 / 0.45);
-  --shadow-lg: 0 4px 8px rgb(3 4 12 / 0.35), 0 20px 48px rgb(3 4 12 / 0.55);
-  --shadow-overlay: 0 0 0 1px rgb(139 157 255 / 0.08), 0 24px 80px rgb(3 4 12 / 0.7);
+  /* Elevation: soft, blue-tinted shadows. */
+  --shadow-xs: 0 1px 2px rgb(24 32 80 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(24 32 80 / 0.05), 0 2px 6px rgb(24 32 80 / 0.05);
+  --shadow-md: 0 2px 4px rgb(24 32 80 / 0.05), 0 8px 24px rgb(24 32 80 / 0.1);
+  --shadow-lg: 0 4px 8px rgb(24 32 80 / 0.05), 0 20px 48px rgb(24 32 80 / 0.14);
+  --shadow-overlay: 0 0 0 1px rgb(24 32 80 / 0.04), 0 24px 80px rgb(24 32 80 / 0.22);
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -80,7 +80,7 @@
     font-feature-settings: "cv11", "ss01";
   }
   ::selection {
-    background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -113,7 +113,7 @@
   width: 44px;
   padding-right: 16px;
   text-align: right;
-  color: #3d4466;
+  color: var(--color-faint);
   user-select: none;
 }
 
@@ -137,18 +137,18 @@
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: var(--color-ink);
+  background: #fff;
   border: 1px solid var(--color-line-strong);
-  box-shadow: 0 1px 3px rgb(3 4 12 / 0.5);
+  box-shadow: 0 1px 3px rgb(24 32 80 / 0.2);
   transition: transform 120ms;
 }
 .fd-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: var(--color-ink);
+  background: #fff;
   border: 1px solid var(--color-line-strong);
-  box-shadow: 0 1px 3px rgb(3 4 12 / 0.5);
+  box-shadow: 0 1px 3px rgb(24 32 80 / 0.2);
 }
 .fd-range:active::-webkit-slider-thumb {
   transform: scale(1.12);
@@ -247,8 +247,8 @@
   animation: fd-enter 220ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Preview stage: the library components ship a light theme, so they sit on a
-   soft, cool paper surface inside the dark site. */
+/* Preview stage: a cool dotted surface a step deeper than the page, so white
+   components stand out on it. */
 .fd-stage {
   color-scheme: light;
   background-color: #eef0f8;

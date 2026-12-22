@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
-import { LAYER_COLOR, layerSections, topLevel } from "@/registry/navigation";
-import { cn } from "@/lib/cn";
+import { LAYER_COLOR, childrenOf, layerSections, topLevel } from "@/registry/navigation";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: { absolute: "Fluidesigns UI" } };
 
-/**
- * Overview: the AI screen library, one column per layer of the AI stack. Each
- * screen type links to its playground once built, or to its brief until then.
- */
-export default function Overview() {
+/** Home: every built kit, grouped by layer, with links to its components. */
+export default function Home() {
   const sections = layerSections();
-  const total = sections.reduce((n, s) => n + topLevel(s).length, 0);
-  const built = sections.flatMap((s) => topLevel(s).filter((i) => i.status === "ready").map((i) => ({ ...i, href: `${s.base}/${i.slug}` })));
+  const first = sections.flatMap((s) => topLevel(s).map((i) => ({ title: i.title, href: `${s.base}/${i.slug}` })))[0];
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-12 px-5 py-12 md:px-8 lg:px-10">
       <header className="max-w-2xl">
@@ -22,16 +17,15 @@ export default function Overview() {
           The screens AI companies <span className="text-accent">can&apos;t find anywhere else.</span>
         </h1>
         <p className="mt-4 text-[15px] leading-7 text-muted">
-          Data provenance, deployment inside a client&apos;s own walls, evaluation and human approval. {total} screen types
-          across four layers of the AI stack, built one at a time. Open a screen to customise it and take the code.
+          Each kit is a set of components that make up one screen. Open a component to customise it, then take the code.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
-          {built[0] && (
+          {first && (
             <Link
-              href={built[0].href}
+              href={first.href}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13px] font-medium text-on-accent transition-colors hover:bg-accent-hover"
             >
-              Open {built[0].title} <ArrowRight size={14} />
+              Open {first.title} <ArrowRight size={14} />
             </Link>
           )}
           <Link
@@ -43,54 +37,42 @@ export default function Overview() {
         </div>
       </header>
 
-      <section aria-label="Layers" data-system-map className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {sections.map((section, si) => {
-          const color = LAYER_COLOR[section.base];
-          const ready = topLevel(section).filter((i) => i.status === "ready");
-          return (
-            <div key={section.base} className="relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5">
-              <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: color }} />
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11.5px] tracking-[0.08em]" style={{ color }}>
-                  0{si + 1}
-                </span>
-                <span className="text-[12px] text-subtle">
-                  {ready.length} built · {topLevel(section).length - ready.length} to come
-                </span>
-              </div>
-              <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.015em]">
-                <Link href={section.base} className="hover:text-accent">
+      <div data-system-map className="flex flex-col gap-10">
+        {sections.map((section) => (
+          <section key={section.base} aria-label={section.title} className="flex flex-col gap-4">
+            <div>
+              <h2 className="text-[17px] font-semibold tracking-[-0.015em]">
+                <Link href={section.base} className="inline-flex items-center gap-2.5 hover:text-accent">
+                  <span className="h-2 w-2 flex-none rounded-full" style={{ background: LAYER_COLOR[section.base] }} aria-hidden />
                   {section.title}
                 </Link>
               </h2>
-              <p className="mt-1.5 text-[13px] leading-5 text-muted">{section.description}</p>
-              <ul className="mt-5 flex flex-col gap-px">
-                {topLevel(section).map((item) => (
-                  <li key={item.slug}>
-                    <Link
-                      href={`${section.base}/${item.slug}`}
-                      className={cn(
-                        "group flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] transition-colors hover:bg-surface-2",
-                        item.status === "planned" ? "text-subtle" : "bg-surface-2 font-medium text-ink",
-                      )}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: item.status === "planned" ? "var(--color-line-strong)" : color }} aria-hidden />
-                        {item.title}
-                      </span>
-                      {item.status === "planned" ? (
-                        <span className="text-[11px] text-faint">Soon</span>
-                      ) : (
-                        <ArrowRight size={13} className="text-muted transition-transform group-hover:translate-x-0.5" />
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-1 text-[13.5px] text-muted">{section.description}</p>
             </div>
-          );
-        })}
-      </section>
+            {topLevel(section).map((item) => (
+              <article key={item.slug} data-home-kit={item.slug} className="grid gap-6 rounded-2xl border border-line bg-surface p-5 shadow-xs md:p-6 lg:grid-cols-[280px_1fr] lg:gap-10">
+                <div className="flex flex-col items-start">
+                  <h3 className="text-[17px] font-semibold tracking-[-0.015em]">{item.title}</h3>
+                  <p className="mt-1.5 text-[13.5px] leading-6 text-muted">{item.summary}</p>
+                  <Link href={`${section.base}/${item.slug}`} className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:text-accent-hover">
+                    Open the kit <ArrowRight size={13} />
+                  </Link>
+                </div>
+                <ul className="-mx-3 grid content-start gap-1 sm:grid-cols-2 lg:-my-2.5">
+                  {childrenOf(section, item.slug).map((kid) => (
+                    <li key={kid.slug}>
+                      <Link href={`${section.base}/${kid.slug}`} className="flex h-full flex-col gap-0.5 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2">
+                        <span className="text-[13.5px] font-medium">{kid.title}</span>
+                        <span className="text-[12.5px] leading-5 text-muted">{kid.summary}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

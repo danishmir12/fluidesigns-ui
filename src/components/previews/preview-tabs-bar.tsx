@@ -38,7 +38,7 @@ export function PreviewTabsBar({ items, slug }: { items: Tab[]; slug: string }) 
         className={cn(
           "sticky top-12 z-20 -mx-5 flex items-center justify-between gap-3 border-b px-5 py-2.5 transition-[background-color,border-color,box-shadow] md:-mx-8 md:px-8 lg:top-0 lg:-mx-10 lg:px-10",
           stuck
-            ? "border-line bg-canvas/90 shadow-[0_1px_0_rgb(3_4_12/0.4)] backdrop-blur"
+            ? "border-line bg-canvas/90 shadow-[0_1px_0_rgb(24_32_80/0.05)] backdrop-blur"
             : "border-transparent bg-transparent",
         )}
       >

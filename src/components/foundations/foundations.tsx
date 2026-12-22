@@ -267,7 +267,7 @@ function IconsPage() {
 }
 
 const PAGES: Record<string, { title: string; description: string; Body: React.ComponentType }> = {
-  colours: { title: "Colours", description: "A warm neutral base with a single cobalt accent and four status tones. Click a swatch to copy its value.", Body: Colours },
+  colours: { title: "Colours", description: "A white and pale blue base with a single cobalt accent and four status tones. Click a swatch to copy its value.", Body: Colours },
   typography: { title: "Typography", description: "Geist Sans for interface and content, Geist Mono for code and data. A compact scale tuned for dense product UI.", Body: Typography },
   spacing: { title: "Spacing", description: "A 4px grid with a few 2px and 6px half-steps for tight controls.", Body: Spacing },
   radius: { title: "Border radius", description: "Small radii keep the system precise. Larger surfaces get slightly larger corners.", Body: Radius },

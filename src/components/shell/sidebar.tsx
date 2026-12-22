@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Activity, Bot, ChevronDown, Database, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, ShieldCheck, X } from "lucide-react";
-import { LAYER_COLOR, childrenOf, layerSections, topLevel } from "@/registry/navigation";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Activity, Bot, ChevronDown, Database, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, ShieldCheck, X, type LucideIcon } from "lucide-react";
+import { LAYER_COLOR, childrenOf, findAnyItem, layerSections, topLevel } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 import { WipTag } from "@/components/shell/wip-tag";
@@ -29,7 +29,7 @@ function setCollapsed(value: boolean) {
 function LogoMark() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="flex-none">
-      <rect x="1" y="1" width="20" height="20" rx="6" fill="#6b82f7" />
+      <rect x="1" y="1" width="20" height="20" rx="6" fill="#3450d8" />
       <path d="M7 15.5V6.5h8" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d="M7 11h5.5" stroke="#dfe5ff" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
@@ -68,9 +68,24 @@ function NavLink({ href, active, onNavigate, children, className }: { href: stri
   );
 }
 
+/** The kit a page belongs to: the kit itself or the parent of a component. */
+function kitOf(pathname: string): string | null {
+  const item = findAnyItem(pathname.split("/")[2] ?? "")?.item;
+  return item?.parent ?? (item?.composedOf ? item.slug : null);
+}
+
 function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
   const pathname = usePathname();
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const idPrefix = useId();
+  // Accordion: at most one kit is open. It follows the page, so landing on a
+  // kit or one of its components opens that kit and closes the previous one.
+  const [openKit, setOpenKit] = useState<string | null>(() => kitOf(pathname));
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    const kit = kitOf(pathname);
+    if (kit) setOpenKit(kit);
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -106,97 +121,91 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-6" aria-label="Library">
         <ul className="mt-2 flex flex-col gap-px">
           <li>
-            <NavLink href="/" active={pathname === "/"} onNavigate={onNavigate}>
-              <span className="flex items-center gap-2.5"><LayoutGrid size={14} className="text-subtle" />Overview</span>
-            </NavLink>
-          </li>
-          <li>
             <NavLink href="/previews" active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
               <span className="flex items-center gap-2.5"><Play size={14} className="text-subtle" />Previews</span>
             </NavLink>
           </li>
         </ul>
-        {layerSections().map((section) => {
-          const isClosed = closed[section.base];
-          return (
-            <div key={section.title} className="mt-5" data-nav-level={section.base.slice(1)}>
-              <div className="mb-1 flex items-center justify-between pr-1">
-                <Link
-                  href={section.base}
-                  onClick={onNavigate}
-                  aria-current={pathname === section.base ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-2 rounded px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors hover:text-ink",
-                    pathname === section.base ? "text-ink" : "text-subtle",
-                  )}
-                >
-                  <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: LAYER_COLOR[section.base] }} aria-hidden />
-                  {section.title}
-                </Link>
-                <button
-                  type="button"
-                  aria-label={`${isClosed ? "Show" : "Hide"} ${section.title.toLowerCase()}`}
-                  aria-expanded={!isClosed}
-                  onClick={() => setClosed((c) => ({ ...c, [section.base]: !c[section.base] }))}
-                  className="grid h-5 w-5 place-items-center rounded text-faint hover:bg-surface-2 hover:text-muted"
-                >
-                  <ChevronDown size={12} className={cn("transition-transform", isClosed && "-rotate-90")} />
-                </button>
-              </div>
-              {!isClosed && (
-                <ul className="flex flex-col gap-px">
-                  {topLevel(section).map((item) => {
-                    const href = `${section.base}/${item.slug}`;
-                    const kids = childrenOf(section, item.slug);
-                    return (
-                      <li key={item.slug}>
-                        <NavLink href={href} active={pathname === href} onNavigate={onNavigate}>
-                          <span className={cn("truncate", item.status === "planned" && "text-faint group-hover:text-muted")}>{item.title}</span>
-                          {item.status === "planned" ? (
-                            <span className="rounded px-1.5 text-[10.5px] font-medium text-faint">Soon</span>
-                          ) : kids.length ? (
-                            <span className="rounded px-1.5 font-mono text-[10.5px] text-subtle">{kids.length}</span>
-                          ) : item.tag ? (
-                            <WipTag>{item.tag}</WipTag>
-                          ) : null}
-                        </NavLink>
-                        {kids.length > 0 && (
-                          <ul data-nav-kit={item.slug} className="mt-px mb-1 ml-3.5 flex flex-col gap-px border-l border-line pl-2">
-                            {kids.map((kid) => {
-                              const kidHref = `${section.base}/${kid.slug}`;
-                              return (
-                                <li key={kid.slug}>
-                                  <NavLink href={kidHref} active={pathname === kidHref} onNavigate={onNavigate} className="h-7 text-[12.5px]">
-                                    <span className="truncate">{kid.title}</span>
-                                  </NavLink>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+        {layerSections().map((section) => (
+          <div key={section.title} className="mt-5" data-nav-level={section.base.slice(1)}>
+            <Link
+              href={section.base}
+              onClick={onNavigate}
+              aria-current={pathname === section.base ? "page" : undefined}
+              className={cn(
+                "mb-1 flex items-center gap-2 rounded px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors hover:text-ink",
+                pathname === section.base ? "text-ink" : "text-subtle",
               )}
-            </div>
-          );
-        })}
+            >
+              <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: LAYER_COLOR[section.base] }} aria-hidden />
+              {section.title}
+            </Link>
+            <ul className="flex flex-col gap-px">
+              {topLevel(section).map((item) => {
+                const href = `${section.base}/${item.slug}`;
+                const kids = childrenOf(section, item.slug);
+                const isOpen = openKit === item.slug;
+                const listId = `${idPrefix}-${item.slug}`;
+                return (
+                  <li key={item.slug} className="relative">
+                    <NavLink
+                      href={href}
+                      active={pathname === href}
+                      onNavigate={() => {
+                        if (kids.length) setOpenKit(item.slug);
+                        onNavigate?.();
+                      }}
+                      className={kids.length ? "pr-9" : undefined}
+                    >
+                      <span className="truncate">{item.title}</span>
+                      {!kids.length && item.tag && <WipTag>{item.tag}</WipTag>}
+                    </NavLink>
+                    {kids.length > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          data-nav-toggle={item.slug}
+                          aria-label={`${item.title} components`}
+                          aria-expanded={isOpen}
+                          aria-controls={listId}
+                          onClick={() => setOpenKit(isOpen ? null : item.slug)}
+                          className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded text-subtle transition-colors hover:bg-surface-3 hover:text-ink"
+                        >
+                          <ChevronDown size={13} className={cn("transition-transform", !isOpen && "-rotate-90")} />
+                        </button>
+                        <ul id={listId} hidden={!isOpen} data-nav-kit={item.slug} className={cn("mt-px mb-1 ml-3.5 flex-col gap-px border-l border-line pl-2", isOpen && "flex")}>
+                          {kids.map((kid) => {
+                            const kidHref = `${section.base}/${kid.slug}`;
+                            return (
+                              <li key={kid.slug}>
+                                <NavLink href={kidHref} active={pathname === kidHref} onNavigate={onNavigate} className="h-7 text-[12.5px]">
+                                  <span className="truncate">{kid.title}</span>
+                                </NavLink>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.3 · AI screen library</div>
     </div>
   );
 }
 
+const LAYER_ICON: Record<string, LucideIcon> = { "/data": Database, "/private-ai": ShieldCheck, "/evals": Activity, "/agents": Bot };
+
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
-    { href: "/", label: "Overview", icon: LayoutGrid, active: pathname === "/" },
     { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
-    { href: "/data", label: "Data for AI", icon: Database, active: pathname.startsWith("/data") },
-    { href: "/private-ai", label: "Private AI and deployment", icon: ShieldCheck, active: pathname.startsWith("/private-ai") },
-    { href: "/evals", label: "Testing and monitoring", icon: Activity, active: pathname.startsWith("/evals") },
-    { href: "/agents", label: "Agents and decisions", icon: Bot, active: pathname.startsWith("/agents") },
+    ...layerSections().map((l) => ({ href: l.base, label: l.title, icon: LAYER_ICON[l.base] ?? Database, active: pathname.startsWith(l.base) })),
   ];
   return (
     <div className="flex h-full flex-col items-center">
@@ -291,7 +300,7 @@ export function Sidebar() {
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-canvas/70 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-line bg-canvas shadow-lg">
             <button
               type="button"

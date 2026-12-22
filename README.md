@@ -4,16 +4,15 @@ The Fluidesigns AI screen library: the product screens AI companies need and can
 
 A screen type is built as a **kit**: a set of components you compose into the screen yourself, plus an example screen put together from them. Each component has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export that reflects the selected configuration. Exports are only offered for formats that are tested (kit components offer React, Next.js, CSS and TypeScript; the example screen React and Next.js). Configurations are encoded in the URL, so you can share an exact setup with the team.
 
-The site is grouped by the four layers of the AI stack:
+The site is grouped by the layers of the AI stack. Only built screens are listed, and a layer appears once it has one:
 
-| Layer | Route | Built | To come |
-| --- | --- | --- | --- |
-| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter) | Dataset catalog, Pipeline run, Provenance and licence trail |
-| **Private AI and deployment** | `/private-ai` | | Deployment console, Fine-tune job, Model catalog, Security and access |
-| **Testing and monitoring** | `/evals` | | Evaluation results, Trace view, Usage and cost |
-| **Agents and decisions** | `/agents` | | What-if planner, Executive brief, Answer with sources, Document review grid, Agent builder, Agent run, Human approval, Workflow canvas, Workspace setup |
+| Layer | Route | Built |
+| --- | --- | --- |
+| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter) |
 
-Planned screens show their brief until they are built. `/` is the overview of all four layers; ⌘K / Ctrl+K jumps to anything. The platform UI is a dark, blue-tinted theme; the library components ship their own light theme and are shown on a light stage.
+Private AI and deployment (`/private-ai`), Testing and monitoring (`/evals`) and Agents and decisions (`/agents`) are defined in `src/registry/navigation.ts` and stay hidden until they have a screen.
+
+`/` lists every kit with its components; ⌘K / Ctrl+K jumps to anything. The sidebar is an accordion: one kit open at a time. The platform UI is a light, blue-tinted theme; library components ship their own light theme and are shown on a dotted stage.
 
 The earlier atoms / molecules / pages library (Data Table, Modal, Metric card, Chart and the other atoms, and the Dashboard page) is archived in [`archive/atomic-library`](archive/atomic-library/README.md), with steps to bring a component back.
 
@@ -43,8 +42,8 @@ npm run dev        # http://localhost:3000
 
 ```
 src/
-  app/                         Routes: / (overview), /[layer] (layer index: /data, /private-ai, /evals, /agents),
-                               /[layer]/[slug] (a screen's playground, or its brief while planned),
+  app/                         Routes: / (home), /[layer] (layer index, e.g. /data),
+                               /[layer]/[slug] (a kit's page, or a component's playground),
                                /previews/[slug] (one tab per built screen), /foundations/[slug] (not in the sidebar).
                                Archived /atoms, /molecules, /pages and /components links redirect to /.
   library/                     The library itself
@@ -57,7 +56,7 @@ src/
     annotation-review/         Example screen composed from the kit, its layout CSS and sample data
                                (exported verbatim on the kit page; also the playgrounds' sample data)
   registry/
-    navigation.ts              The four layers, their screens (ready / planned), briefs, and kits
+    navigation.ts              The layers, their screens and kits
                                (a kit lists its components in composedOf; each component names its parent)
     components.ts              Map of slug → component definition
     types.ts                   ComponentDefinition, controls, code tabs
@@ -93,7 +92,7 @@ Build a screen type as a kit: its components in `src/library/`, each registered 
 
 1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.
 2. Add `definition.tsx` exporting a `ComponentDefinition` (axes, defaults, controls, `Preview`, `getCode`, props, guidelines). Optionally add a `demo` script (steps that click, type, open menus or change the config); the component then plays it on the Previews page. Without one it still appears there as a static preview.
-3. Register it in `src/registry/components.ts`, flip its item in `src/registry/navigation.ts` to status `ready` (the slug must match), and import its CSS in `src/app/layout.tsx`.
+3. Register it in `src/registry/components.ts`, list it in `src/registry/navigation.ts` (the slug must match), and import its CSS in `src/app/layout.tsx`.
    Small components can build their six code tabs with `buildSimpleCode` (`src/lib/atom-codegen.ts`).
 4. Run `npm run verify:exports` and `npm run test:e2e`.
 
