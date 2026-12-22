@@ -9,9 +9,10 @@ The site is grouped by the layers of the AI stack. Only built screens are listed
 | Layer | Route | Built |
 | --- | --- | --- |
 | **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail kit (licence record, transformation trail, access ledger, evidence pack) |
+| **Testing and monitoring** | `/evals` | Usage and cost kit (spend forecast, spend limit, cost breakdown, spend alerts) |
 | **Agents and decisions** | `/agents` | Agent run kit (run controls, run steps, step reasoning, run meter) |
 
-Private AI and deployment (`/private-ai`) and Testing and monitoring (`/evals`) are defined in `src/registry/navigation.ts` and stay hidden until they have a screen.
+Private AI and deployment (`/private-ai`) is defined in `src/registry/navigation.ts` and stays hidden until it has a screen.
 
 `/` lists every kit with its components; ⌘K / Ctrl+K jumps to anything. The sidebar is an accordion: one kit open at a time. The platform UI is a light, blue-tinted theme; library components ship their own light theme and are shown on a dotted stage.
 
@@ -57,6 +58,7 @@ src/
     annotation-review/         Example screen composed from the kit, its layout CSS and sample data
                                (exported verbatim on the kit page; also the playgrounds' sample data)
     provenance-trail/          The same for the Provenance and licence trail kit
+    usage-cost/                The same for the Usage and cost kit
     agent-run/                 The same for the Agent run kit, plus the hook that plays its sample run
   registry/
     navigation.ts              The layers, their screens and kits
