@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Film, Headset } from "lucide-react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { nth } from "@/lib/demo";
@@ -54,6 +55,41 @@ function segmentsFor(showModel: boolean, reviewed: boolean): TimelineSegment[] {
     if (showModel) out.push({ id: `${s.id}-model`, trackId: MODEL.id, start: s.start, end: s.end, label: MODEL_VOTES[s.id], flagged: !!m.label && MODEL_VOTES[s.id] !== m.label });
   });
   return out;
+}
+
+const RECORDINGS = [
+  { value: "video", label: "Video clip", detail: `${CLIP.title} · ${CLIP.duration}s`, Icon: Film },
+  { value: "call", label: "Support call", detail: `${CALL.title} · ${CALL.duration}s`, Icon: Headset },
+] as const;
+
+/** The recording picker, up front above the timeline (it mirrors "Recording" in the side panel). */
+function RecordingSwitch({ value, onChange }: { value: "video" | "call"; onChange: (v: "video" | "call") => void }) {
+  return (
+    <div role="radiogroup" aria-label="Recording" className="mx-auto mb-4 grid w-full max-w-[560px] grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-sm">
+      {RECORDINGS.map(({ value: v, label, detail, Icon }) => {
+        const on = v === value;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-recording={v}
+            onClick={() => onChange(v)}
+            className={`flex min-w-0 items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${on ? "bg-accent text-white shadow-sm" : "text-ink hover:bg-surface-2"}`}
+          >
+            <span className={`grid size-8 flex-none place-items-center rounded-lg ${on ? "bg-white/15" : "bg-surface-2 text-accent"}`}>
+              <Icon className="size-4" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-semibold leading-tight">{label}</span>
+              <span className={`block truncate font-mono text-[11px] leading-tight ${on ? "text-white/75" : "text-muted"}`}>{detail}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export const labelTimelineDefinition = kitDefinition({
@@ -118,7 +154,7 @@ export const labelTimelineDefinition = kitDefinition({
       ],
     },
   ],
-  Preview: function Preview({ config: c, tokens, status, info }) {
+  Preview: function Preview({ config: c, setConfig, tokens, status, info }) {
     const call = c.media === "call";
     // Each recording keeps its own playhead and selection.
     const [videoTime, setVideoTime] = useState(5.2);
@@ -133,6 +169,7 @@ export const labelTimelineDefinition = kitDefinition({
     const reviewed = status === "reviewed";
     return (
       <>
+        <RecordingSwitch value={call ? "call" : "video"} onChange={(media) => setConfig({ media })} />
         <LabelTimeline
           key={c.media}
           duration={call ? CALL.duration : CLIP.duration}
@@ -209,7 +246,7 @@ const [selectedId, setSelectedId] = useState<string>();`,
     { name: "labels", type: "TimelineLabel[]", description: "Label id, name and colour." },
     { name: "tracks", type: "TimelineTrack[]", description: "Rows, top to bottom. `kind` is consensus, person (photo or initials) or model." },
     { name: "segments", type: "TimelineSegment[]", description: "Spans per track. `label: null` draws a skipped (or no-consensus) span; `flagged` adds the disagreement dot; `status` marks accepted, fixed or rejected; `note` (e.g. a transcript line) shows in the readout." },
-    { name: "waveform / waveformLabel", type: "number[] / string", description: "Audio peaks (0–1) for a waveform lane tinted by the consensus label. Use it for calls and other recordings." },
+    { name: "waveform / waveformLabel", type: "number[] / string", description: "Audio peaks (0–1) for a waveform lane tinted by the consensus label; audio before the playhead is full colour, the rest faded. Use it for calls and other recordings." },
     { name: "zoom / defaultZoom / onZoomChange", type: "number / number / (z) => void", default: "1", description: "1 fits the whole recording. Zoom with the toolbar, Ctrl or ⌘ + scroll, or a pinch; the lanes scroll sideways when zoomed." },
     { name: "minStep", type: "number", default: "0.001", description: "Smallest ruler step you can zoom to, in seconds." },
     { name: "currentTime / onSeek", type: "number / (s) => void", description: "Playhead position, and clicks on the ruler or a lane." },

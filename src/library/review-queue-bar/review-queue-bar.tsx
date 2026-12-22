@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
-import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, CornerDownLeft, ListRestart, LoaderCircle, Timer } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, ListRestart, LoaderCircle, Timer } from "lucide-react";
 import type { ReviewQueueBarProps, ReviewQueueBarSize, ReviewQueueBarTokens, ReviewQueueBarVariant } from "./types";
 import "./review-queue-bar.css";
 
@@ -153,15 +153,17 @@ export function ReviewQueueBar({
   );
 
   const Submit = onSubmit && (
-    <button type="button" className="fdrq-submit" disabled={!canSubmit} onClick={onSubmit} data-done={done || undefined}>
+    <button
+      type="button"
+      className="fdrq-submit"
+      disabled={!canSubmit}
+      onClick={onSubmit}
+      data-done={done || undefined}
+      title={hotkeys ? `${mod} + Enter` : undefined}
+      aria-keyshortcuts={hotkeys ? "Control+Enter Meta+Enter" : undefined}
+    >
       {busy ? <LoaderCircle className="fdrq-spin" aria-hidden /> : done ? <Check aria-hidden /> : null}
       {busy ? "Submitting" : done ? "Submitted" : autoAdvance ? "Submit and next" : "Submit"}
-      {!busy && !done && (
-        <kbd className="fdrq-kbd" aria-hidden>
-          {mod}
-          <CornerDownLeft />
-        </kbd>
-      )}
       {done && onNext && <ArrowRight aria-hidden />}
     </button>
   );
@@ -225,12 +227,16 @@ export function ReviewQueueBar({
           </label>
         )}
         {onRequeue && variant !== "minimal" && (
-          <button type="button" className="fdrq-ghost" onClick={onRequeue} disabled={busy || done}>
+          <button
+            type="button"
+            className="fdrq-ghost"
+            onClick={onRequeue}
+            disabled={busy || done}
+            title={hotkeys ? "Requeue (E)" : "Requeue"}
+            aria-keyshortcuts={hotkeys ? "E" : undefined}
+          >
             <ListRestart aria-hidden />
             <span className="fdrq-ghost-text">Requeue</span>
-            <kbd className="fdrq-kbd" aria-hidden>
-              E
-            </kbd>
           </button>
         )}
         {Submit}

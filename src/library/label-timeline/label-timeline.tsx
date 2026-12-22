@@ -8,8 +8,8 @@ import "./label-timeline.css";
 export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
   radius: 14,
   trackHeight: 30,
-  segmentRadius: 7,
-  headerWidth: 172,
+  segmentRadius: 6,
+  headerWidth: 164,
   waveHeight: 44,
   fontSize: 12.5,
   background: "#ffffff",
@@ -22,9 +22,9 @@ export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
 };
 
 export const LABEL_TIMELINE_SIZES: Record<LabelTimelineSize, Partial<LabelTimelineTokens>> = {
-  sm: { trackHeight: 24, fontSize: 11.5, headerWidth: 150, segmentRadius: 6, waveHeight: 36 },
-  md: { trackHeight: 30, fontSize: 12.5, headerWidth: 172, segmentRadius: 7, waveHeight: 44 },
-  lg: { trackHeight: 36, fontSize: 13.5, headerWidth: 192, segmentRadius: 8, waveHeight: 52 },
+  sm: { trackHeight: 24, fontSize: 11.5, headerWidth: 140, segmentRadius: 6, waveHeight: 36 },
+  md: { trackHeight: 30, fontSize: 12.5, headerWidth: 164, segmentRadius: 6, waveHeight: 44 },
+  lg: { trackHeight: 36, fontSize: 13.5, headerWidth: 184, segmentRadius: 7, waveHeight: 52 },
 };
 
 export const LABEL_TIMELINE_VARIANTS: Record<LabelTimelineVariant, { label: string; description: string }> = {
@@ -127,9 +127,9 @@ const STATUS_ICON = { accepted: Check, fixed: PencilLine, rejected: X } as const
  * clipped word; the readout, the selection pin and zooming in name it.
  * "sliver": a few pixels, drawn as a solid mark.
  */
-function fitFor(px: number, name: string, fontSize: number, icon: boolean) {
+function fitFor(px: number, name: string, fontSize: number, icon: boolean, flagged = false) {
   if (px < 8) return "sliver";
-  return px >= name.length * fontSize * 0.6 + 18 + (icon ? 16 : 0) ? "full" : "color";
+  return px >= name.length * fontSize * 0.6 + 18 + (icon ? 16 : 0) + (flagged ? 10 : 0) ? "full" : "color";
 }
 
 export function LabelTimeline({
@@ -404,11 +404,10 @@ export function LabelTimeline({
             </div>
           )}
           {tracks.map((track) => (
-            <div key={track.id} className="fdlt-head" data-kind={track.kind ?? "person"} title={variant === "compact" ? track.name : undefined}>
+            <div key={track.id} className="fdlt-head" data-kind={track.kind ?? "person"} title={track.subtitle ? `${track.name} · ${track.subtitle}` : track.name}>
               <TrackMark track={track} />
               <span className="fdlt-who">
                 <span className="fdlt-name">{track.name}</span>
-                {track.subtitle && <span className="fdlt-sub">{track.subtitle}</span>}
               </span>
             </div>
           ))}
@@ -432,7 +431,7 @@ export function LabelTimeline({
                     <span>{tickLabel(s, step)}</span>
                   </span>
                 ))}
-                {ready && selected && width > 0 && fitFor(((selected.end - selected.start) / duration) * content, nameFor(selected), t.fontSize, !!selected.status) !== "full" && (
+                {ready && selected && width > 0 && fitFor(((selected.end - selected.start) / duration) * content, nameFor(selected), t.fontSize, !!selected.status, !!selected.flagged) !== "full" && (
                   <span className="fdlt-flagpin" style={{ left: pct(selected.end), ["--seg" as string]: labelOf(selected.label)?.color ?? t.mutedColor }}>
                     {nameFor(selected)}
                   </span>
@@ -451,7 +450,17 @@ export function LabelTimeline({
                     aria-hidden
                   >
                     {wave.out.map((w, i) => (
-                      <rect key={i} x={i + 0.18} width={0.64} y={50 - w.h * 48} height={w.h * 96} rx={0.3} fill={w.color} />
+                      <rect
+                        key={i}
+                        x={i + 0.18}
+                        width={0.64}
+                        y={50 - w.h * 48}
+                        height={w.h * 96}
+                        rx={0.3}
+                        fill={w.color}
+                        // Played audio in its label colour, the rest faded, like a voice note.
+                        opacity={wave.a + ((i + 0.5) / wave.out.length) * (wave.b - wave.a) <= currentTime ? 0.9 : 0.32}
+                      />
                     ))}
                   </svg>
                 )}
@@ -469,7 +478,7 @@ export function LabelTimeline({
                       const Icon = s.status ? STATUS_ICON[s.status] : null;
                       const name = nameFor(s);
                       const segPx = ((s.end - s.start) / duration) * content;
-                      const fit = width ? fitFor(segPx, name, t.fontSize, !!Icon) : "full";
+                      const fit = width ? fitFor(segPx, name, t.fontSize, !!Icon, !!s.flagged) : "full";
                       // A segment that starts off screen keeps its name in view.
                       const hidden = width && s.start < v0 ? ((v0 - s.start) / duration) * content : 0;
                       const nameRoom = name.length * t.fontSize * 0.6 + 18 + (Icon ? 16 : 0);

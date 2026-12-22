@@ -301,6 +301,31 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await pick("state", "Ready to submit");
   await page.click("[data-preview-card] .fdrq-submit");
   ok("queue bar: Submit unlocks when complete and submits", dis && (await waitText("[data-preview-card] .fdrq-submit", "Submitted")));
+  const kbds = await page.$$eval("[data-preview-card] .fdrq kbd", (k) => k.length);
+  ok(`queue bar shows no key chips (${kbds})`, kbds === 0);
+  // Floating: a dark pill with a real width (it used to collapse and render light).
+  const fcfg = Buffer.from(JSON.stringify({ variant: "floating" })).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  await page.goto(`${BASE}/data/review-queue-bar?config=${fcfg}`, { waitUntil: "networkidle0" }); await sleep(150);
+  const fl = await page.$eval("[data-preview-card] .fdrq", (r) => {
+    const rgb = getComputedStyle(r).backgroundColor.match(/\d+/g).map(Number);
+    const title = r.querySelector(".fdrq-title").getBoundingClientRect();
+    return { variant: r.dataset.variant, w: Math.round(r.getBoundingClientRect().width), dark: rgb[0] + rgb[1] + rgb[2] < 200, title: Math.round(title.width), overlap: r.querySelector(".fdrq-progress").getBoundingClientRect().left < title.right };
+  });
+  ok(`floating bar is a dark pill ${fl.w}px wide, title ${fl.title}px, nothing overlaps`, fl.variant === "floating" && fl.dark && fl.w > 500 && fl.title > 80 && !fl.overlap);
+}
+
+/* ------------------------------ Recording switch ----------------------------- */
+{
+  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  const sw = await page.$$eval("[data-preview-card] [role=radiogroup][aria-label=Recording] [role=radio]", (b) => b.map((x) => `${x.dataset.recording}:${x.getAttribute("aria-checked")}`).join());
+  const swBox = await (await page.$("[data-preview-card] [role=radiogroup][aria-label=Recording]")).boundingBox();
+  const tlBox = await (await page.$("[data-preview-card] .fdlt")).boundingBox();
+  await page.click("[data-preview-card] [data-recording=call]"); await sleep(250);
+  const afterCall = await page.$eval("[data-preview-card] .fdlt", (r) => r.querySelectorAll(".fdlt-wave rect").length);
+  const panel = await page.evaluate(() => [...document.querySelectorAll("[role=radio], button")].filter((b) => b.checkVisibility() && b.textContent.trim() === "Support call").map((b) => b.getAttribute("aria-checked") ?? b.getAttribute("aria-pressed") ?? b.dataset.state).join());
+  await page.click("[data-preview-card] [data-recording=video]"); await sleep(250);
+  const backVideo = await page.$eval("[data-preview-card] .fdlt", (r) => r.querySelectorAll(".fdlt-wave rect").length);
+  ok(`Video / Call switch sits above the timeline (${sw}) and swaps the recording (${afterCall} bars, then ${backVideo}); side panel follows (${panel})`, sw === "video:true,call:false" && swBox.y + swBox.height <= tlBox.y && afterCall > 40 && backVideo === 0 && (panel === "" || /true|on|checked/.test(panel)));
 }
 
 /* ------------------------------- Site structure ------------------------------ */
