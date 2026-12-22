@@ -8,7 +8,7 @@ The site is grouped by the layers of the AI stack. Only built screens are listed
 
 | Layer | Route | Built |
 | --- | --- | --- |
-| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter) |
+| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail kit (licence record, transformation trail, access ledger, evidence pack) |
 
 Private AI and deployment (`/private-ai`), Testing and monitoring (`/evals`) and Agents and decisions (`/agents`) are defined in `src/registry/navigation.ts` and stay hidden until they have a screen.
 
@@ -35,8 +35,8 @@ npm run dev        # http://localhost:3000
 | `npm run build` | Production build (also regenerates `src/generated/sources.ts`) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
-| `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and the kit's example screen, and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and each kit's example screen, and type-checks all of it with `tsc --strict` |
+| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock; consent versions, chain check, day range, evidence pack), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 
@@ -47,7 +47,7 @@ src/
                                /previews/[slug] (one tab per built screen), /foundations/[slug] (not in the sidebar).
                                Archived /atoms, /molecules, /pages and /components links redirect to /.
   library/                     The library itself
-    label-timeline/            One kit component (same layout for each of the six)
+    label-timeline/            One kit component (same layout for every one)
       label-timeline.tsx       Component (exported verbatim)
       label-timeline.css       Styles, all values are CSS variables (exported verbatim)
       types.ts                 Public types (exported verbatim)
@@ -55,6 +55,7 @@ src/
   templates/
     annotation-review/         Example screen composed from the kit, its layout CSS and sample data
                                (exported verbatim on the kit page; also the playgrounds' sample data)
+    provenance-trail/          The same for the Provenance and licence trail kit
   registry/
     navigation.ts              The layers, their screens and kits
                                (a kit lists its components in composedOf; each component names its parent)

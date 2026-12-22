@@ -19,6 +19,8 @@ const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const AR = "/data/annotation-review";
 const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
+const PT = "/data/provenance-trail";
+const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
 const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
@@ -128,6 +130,73 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`example code is offered for React and Next.js (${tabs})`, tabs === "React,Next.js" && code);
 }
 
+/* ------------------- Provenance and licence trail: the kit ------------------- */
+{
+  await page.goto(`${BASE}${PT}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/provenance-trail-kit-1440.png", fullPage: true });
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdlr", ".fdtt", ".fdal", ".fdep"].filter((c) => r.querySelector(c)).length);
+  ok(`provenance kit lists its 4 components and the example uses all ${parts}`, cards === KIT2.join() && parts === 4);
+  await sleep(1000);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`nothing on the provenance page moves by itself (${moving} running)`, moving === 0);
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+
+  // Licence record: versions and the terms that changed.
+  await (await page.$$(`${ex} .fdlr-versions button`))[0].click(); await sleep(100);
+  const old = await page.$eval(`${ex} .fdlr`, (r) => ({ first: r.querySelector(".fdlr-term-label").textContent, signed: r.querySelector(".fdlr-signed").textContent, changed: r.querySelectorAll(".fdlr-term-word s").length }));
+  ok(`v2.0 shows its own terms, nothing to compare with (${old.first}; ${old.signed})`, old.first.includes("Research models only") && old.signed.startsWith("1,248") && old.changed === 0);
+
+  // Trail: a step's consent chip opens that version in the licence record.
+  await (await page.$$(`${ex} .fdtt-row`))[2].click(); await sleep(100);
+  const removed = await page.$$eval(`${ex} [data-kind=removed] dd strong`, (e) => e.map((x) => Number(x.textContent.replace(",", ""))));
+  ok(`opening a step closes the last one and says what was left out (${removed.join(" + ")})`, (await count(`${ex} .fdtt-detail`)) === 1 && removed.reduce((a, b) => a + b, 0) === 908);
+  await page.click(`${ex} .fdtt-consent`); await sleep(100);
+  const now = await page.$eval(`${ex} .fdlr`, (r) => ({ v: r.querySelector(".fdlr-versions [aria-pressed=true] strong").textContent, changed: r.querySelectorAll(".fdlr-term-word s").length }));
+  ok(`the consent chip opens ${now.v} in the licence record, ${now.changed} terms marked as changed`, now.v === "v3.2" && now.changed === 2);
+  await page.click(`${ex} .fdtt-btn`);
+  ok("the chain check passes on an untouched trail", await waitText(`${ex} .fdtt-verdict`, "All 7 steps link up"));
+
+  // Ledger: drag a range, filter, clear.
+  const rows = () => count(`${ex} .fdal-row`);
+  const all = await rows();
+  const days = await page.$$(`${ex} .fdal-days button`);
+  await days[0].scrollIntoView();
+  const a = await days[14].boundingBox();
+  const b = await days[17].boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up(); await sleep(100);
+  const ranged = await text(`${ex} .fdal-head p`);
+  ok(`dragging across days filters the ledger (${ranged})`, all === 14 && ranged === "4 of 14 entries, 15 Dec to 18 Dec" && (await rows()) === 4);
+  await page.click(`${ex} .fdal-chips [data-action=denied]`); await sleep(80);
+  await page.click(`${ex} .fdal-row`); await sleep(80);
+  ok("a refused entry says which clause refused it", (await rows()) === 1 && (await text(`${ex} .fdal-details`)).includes("Clause 6.1"));
+  await page.click(`${ex} .fdal-clear`); await sleep(80);
+  ok("Clear brings every entry back", (await rows()) === all);
+
+  // Evidence pack: building one is itself logged.
+  await (await page.$$(`${ex} .fdep-sections label`))[4].click(); await sleep(80);
+  const size = await text(`${ex} .fdep-build span`);
+  await page.click(`${ex} .fdep-build`);
+  const done = await waitText(`${ex} .fdep`, "kitchen-actions-v4-evidence.pdf");
+  ok(`leaving out a part shortens the pack (${size}); building shows a receipt and adds a ledger entry`, size === "35 pages" && done && (await rows()) === all + 1 && (await text(`${ex} .fdal-row`)).includes("Evidence pack"));
+
+  // On their own playgrounds.
+  await page.goto(`${BASE}/data/transformation-trail`, { waitUntil: "networkidle0" });
+  await pick("state", "Step edited later");
+  await page.click("[data-preview-card] .fdtt-btn");
+  ok("an edited step breaks the chain, and the check names the step", await waitText("[data-preview-card] .fdtt-verdict", "Chain breaks at step 6, Quality checked"));
+  await page.focus("[data-preview-card] .fdtt-compare input"); await page.keyboard.press("ArrowLeft"); await sleep(50);
+  ok("the before and after handle moves with the arrow keys", (await page.$eval("[data-preview-card] .fdtt-compare", (e) => e.style.getPropertyValue("--at"))) === "49%");
+  await page.goto(`${BASE}/data/evidence-pack`, { waitUntil: "networkidle0" });
+  const hidden = await count("[data-preview-card] .fdep-redacted");
+  await page.click("[data-preview-card] .fdep-switch"); await sleep(80);
+  ok("Black out names covers the signature, and switching it off shows it", hidden === 1 && (await count("[data-preview-card] .fdep-redacted")) === 0 && (await text("[data-preview-card] .fdep-cover")).includes("Priya Nair"));
+}
+
 /* ------------------------- Each component's playground ------------------------ */
 const PLAYGROUNDS = {
   "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
@@ -136,6 +205,10 @@ const PLAYGROUNDS = {
   "review-decision": { root: ".fdrd", variants: [["Buttons", "buttons"], ["Segmented", "segmented"], ["Compact", "compact"]], states: ["Decided", "Saving", "Disabled"] },
   "guideline-card": { root: ".fdgc", variants: [["Card", "card"], ["Inline", "inline"], ["Callout", "callout"]], states: ["Rule changed", "Loading"] },
   "agreement-meter": { root: ".fdam", variants: [["Ring", "ring"], ["Bar", "bar"], ["Badge", "badge"]], states: ["Low agreement", "Loading"] },
+  "licence-record": { kit: "Provenanceandlicencetrail", root: ".fdlr", variants: [["Deed", "deed"], ["Panel", "panel"], ["Strip", "strip"]], states: ["Ending soon", "Withdrawn", "Loading"] },
+  "transformation-trail": { kit: "Provenanceandlicencetrail", root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
+  "access-ledger": { kit: "Provenanceandlicencetrail", root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
+  "evidence-pack": { kit: "Provenanceandlicencetrail", root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
 };
 for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
@@ -153,7 +226,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await resetAxis("state");
   const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith("DataforAI/Annotationreview/"));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`DataforAI/${P.kit ?? "Annotationreview"}/`));
 }
 
 // Component behaviour.
@@ -236,7 +309,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
   ok(`/ shows only the layers with something built (${map})`, map === "Data for AI");
   const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
-  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6");
+  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4");
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
   ok(`sidebar groups screens by layer (${layers})`, layers === "data" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
@@ -252,7 +325,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
-  for (const path of ["/", "/data", "/previews", AR]) {
+  for (const path of ["/", "/data", "/previews", AR, PT]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
     const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
     ok(`${path} has no "soon" items`, !soon);
@@ -260,7 +333,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.goto(`${BASE}/data`, { waitUntil: "networkidle0" });
   const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.map((a) => a.textContent));
   const chips = await page.$$eval("[data-kit-parts] a", (as) => as.length);
-  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards.join() === "Annotation review" && chips === 6);
+  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards.join() === "Annotation review,Provenance and licence trail" && chips === 10);
   for (const old of ["/molecules/data-tables", "/atoms/buttons", "/pages/dashboard", "/components/modals"]) {
     const res = await fetch(`${BASE}${old}`, { redirect: "manual" });
     ok(`archived link ${old} lands on the home page (${res.status} ${res.headers.get("location")})`, [307, 308].includes(res.status) && new URL(res.headers.get("location"), BASE).pathname === "/");
@@ -280,7 +353,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
   ok(`breadcrumb names the layer (${crumbs})`, crumbs === "DataforAI/Annotationreview");
   const pn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
-  ok(`the only kit in its layer has no previous or next (${pn || "none"})`, pn === "");
+  ok(`next goes to the other kit in the layer (${pn})`, pn === PT);
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   const kidCrumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
   const kidPn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
@@ -309,7 +382,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === KIT.join());
+  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2].join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
   await sleep(2500);
   const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
@@ -341,7 +414,7 @@ for (const [w, h] of [[768, 1024], [390, 844]]) {
   });
   ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
   const wide = [];
-  for (const slug of KIT) {
+  for (const slug of [...KIT, ...KIT2, "provenance-trail"]) {
     await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
   }

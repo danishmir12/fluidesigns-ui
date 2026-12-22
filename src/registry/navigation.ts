@@ -83,6 +83,17 @@ export const NAVIGATION: NavSection[] = [
       { slug: "review-decision", parent: "annotation-review", title: "Review decision", summary: "Accept, fix or reject from the keyboard, with reasons and undo." },
       { slug: "guideline-card", parent: "annotation-review", title: "Guideline card", summary: "The rule for the label in play, with a do and a don't." },
       { slug: "agreement-meter", parent: "annotation-review", title: "Agreement meter", summary: "Agreement as a ring, bar or badge, with target and kappa." },
+      {
+        slug: "provenance-trail",
+        title: "Provenance and licence trail",
+        tag: "Kit",
+        summary: "Four components that prove where data came from: the licence and consent behind it, what was done to it, who opened it, and a pack for the lawyers.",
+        composedOf: ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"],
+      },
+      { slug: "licence-record", parent: "provenance-trail", title: "Licence record", summary: "Supplier, consent versions and terms, with what changed between them." },
+      { slug: "transformation-trail", parent: "provenance-trail", title: "Transformation trail", summary: "Every step in order, on a band that narrows as clips are removed." },
+      { slug: "access-ledger", parent: "provenance-trail", title: "Access ledger", summary: "Who opened what, when and why, with a day range you can drag." },
+      { slug: "evidence-pack", parent: "provenance-trail", title: "Evidence pack", summary: "Builds the export for a buyer's lawyers, with a live cover page." },
     ],
   },
   {

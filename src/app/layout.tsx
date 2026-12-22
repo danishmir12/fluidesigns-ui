@@ -10,6 +10,10 @@ import "@/library/label-timeline/label-timeline.css";
 import "@/library/review-decision/review-decision.css";
 import "@/library/guideline-card/guideline-card.css";
 import "@/library/agreement-meter/agreement-meter.css";
+import "@/library/licence-record/licence-record.css";
+import "@/library/transformation-trail/transformation-trail.css";
+import "@/library/access-ledger/access-ledger.css";
+import "@/library/evidence-pack/evidence-pack.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
