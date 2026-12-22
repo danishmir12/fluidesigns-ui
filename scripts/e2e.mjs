@@ -317,15 +317,30 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 /* ------------------------------ Recording switch ----------------------------- */
 {
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
-  const sw = await page.$$eval("[data-preview-card] [role=radiogroup][aria-label=Recording] [role=radio]", (b) => b.map((x) => `${x.dataset.recording}:${x.getAttribute("aria-checked")}`).join());
-  const swBox = await (await page.$("[data-preview-card] [role=radiogroup][aria-label=Recording]")).boundingBox();
-  const tlBox = await (await page.$("[data-preview-card] .fdlt")).boundingBox();
-  await page.click("[data-preview-card] [data-recording=call]"); await sleep(250);
+  const group = "[data-preview-top] [role=radiogroup][aria-label=Recording]";
+  const sw = await page.$$eval(`${group} [role=radio]`, (b) => b.map((x) => `${x.dataset.recording}:${x.getAttribute("aria-checked")}`).join());
+  const inside = await page.$$eval("[data-preview-card] [role=radiogroup][aria-label=Recording]", (g) => g.length);
+  const swBox = await (await page.$(group)).boundingBox();
+  const cardBox = await (await page.$("[data-preview-card]")).boundingBox();
+  await page.click(`${group} [data-recording=call]`); await sleep(250);
   const afterCall = await page.$eval("[data-preview-card] .fdlt", (r) => r.querySelectorAll(".fdlt-wave rect").length);
-  const panel = await page.evaluate(() => [...document.querySelectorAll("[role=radio], button")].filter((b) => b.checkVisibility() && b.textContent.trim() === "Support call").map((b) => b.getAttribute("aria-checked") ?? b.getAttribute("aria-pressed") ?? b.dataset.state).join());
-  await page.click("[data-preview-card] [data-recording=video]"); await sleep(250);
+  const panel = await page.evaluate(() => [...document.querySelectorAll("[role=radio], button")].filter((b) => b.checkVisibility() && b.textContent.trim() === "Support call" && !b.closest("[data-preview-top]")).map((b) => b.getAttribute("aria-checked") ?? b.getAttribute("aria-pressed") ?? b.dataset.state).join());
+  ok(`Video / Call switch sits above the card, outside the stage (${sw}, ${inside} inside), and swaps the recording (${afterCall} bars); side panel follows (${panel})`, sw === "video:true,call:false" && inside === 0 && swBox.y + swBox.height <= cardBox.y && afterCall > 40 && (panel === "" || /true|on|checked/.test(panel)));
+  // Play runs the playhead until Pause; nothing moves before that.
+  const clock = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
+  const p0 = await clock(); await sleep(400); const p1 = await clock();
+  await page.click("[data-preview-card] .fdlt-play"); await sleep(900);
+  await page.click("[data-preview-card] .fdlt-play"); await sleep(100);
+  const p2 = await clock(); await sleep(400); const p3 = await clock();
+  ok(`Play runs the call and Pause stops it (${p0} still, ${p1} -> ${p2}, then ${p3})`, p0 === p1 && p2 !== p1 && p2 === p3);
+  await (await page.$$("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg"))[2].hover(); await sleep(100);
+  const readout = await page.$eval("[data-preview-card] .fdlt-readout", (e) => e.textContent);
+  const tip = await page.$$eval("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg", (s) => s[2].title);
+  ok(`readout is just label and time (${readout}); the transcript is in the tooltip`, !readout.includes("“") && !readout.includes("Consensus") && tip.startsWith("“"));
+  await page.click(`${group} [data-recording=video]`); await sleep(250);
   const backVideo = await page.$eval("[data-preview-card] .fdlt", (r) => r.querySelectorAll(".fdlt-wave rect").length);
-  ok(`Video / Call switch sits above the timeline (${sw}) and swaps the recording (${afterCall} bars, then ${backVideo}); side panel follows (${panel})`, sw === "video:true,call:false" && swBox.y + swBox.height <= tlBox.y && afterCall > 40 && backVideo === 0 && (panel === "" || /true|on|checked/.test(panel)));
+  const share = await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /Share configuration/.test(b.textContent)));
+  ok(`back to the video clip (${backVideo} bars); no Share configuration button`, backVideo === 0 && !share);
 }
 
 /* ------------------------------- Site structure ------------------------------ */

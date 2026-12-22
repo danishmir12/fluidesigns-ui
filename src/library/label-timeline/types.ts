@@ -31,7 +31,7 @@ export interface TimelineSegment {
   flagged?: boolean;
   /** Review outcome, shown as a small mark. */
   status?: "accepted" | "fixed" | "rejected";
-  /** Extra line in the readout, e.g. the transcript of a call segment. */
+  /** Extra detail, e.g. the transcript of a call segment, shown when you hover the span. */
   note?: string;
 }
 
@@ -62,6 +62,10 @@ export interface LabelTimelineProps {
   currentTime?: number;
   /** Called when the ruler or an empty part of a lane is clicked, and while the ruler is dragged. */
   onSeek?: (seconds: number) => void;
+  /** Whether the recording is playing. While it plays, the lanes scroll to keep the playhead in view. */
+  playing?: boolean;
+  /** Shows a play / pause button by the clock. Your player does the playing and feeds `currentTime`. */
+  onPlayingChange?: (playing: boolean) => void;
   selectedId?: string;
   onSelect?: (segment: TimelineSegment) => void;
   /**
@@ -82,7 +86,7 @@ export interface LabelTimelineProps {
   variant?: LabelTimelineVariant;
   size?: LabelTimelineSize;
   status?: LabelTimelineStatus;
-  /** Toolbar with the clock, a readout of the hovered or selected segment, and zoom. */
+  /** Toolbar with play (when `onPlayingChange` is set), the clock, the hovered or selected label and its time, and zoom. */
   showToolbar?: boolean;
   showRuler?: boolean;
   /** Label chips with their total time under the tracks. Click one to pick out that label. */

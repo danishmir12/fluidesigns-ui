@@ -31,10 +31,12 @@ export function PreviewCard({
   compact?: boolean;
 }) {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const [top, setTop] = useState<HTMLDivElement | null>(null);
   const Preview = def.Preview;
   const flush = def.previewLayout === "flush";
   return (
     <div className="flex flex-col gap-3">
+      <div ref={setTop} data-preview-top className={showInfo ? "empty:hidden" : "hidden"} />
       <div
         ref={stageRef}
         data-preview-card
@@ -44,7 +46,7 @@ export function PreviewCard({
           flush ? "fd-stage overflow-hidden" : cn("fd-stage", compact ? "p-3 md:p-4" : "p-4 md:p-6"),
         )}
       >
-        <Preview config={config} setConfig={setConfig} infoSlot={slot} />
+        <Preview config={config} setConfig={setConfig} infoSlot={slot} topSlot={top} />
         {overlay}
       </div>
       <div ref={setSlot} data-preview-info className={showInfo ? "empty:hidden" : "hidden"} />

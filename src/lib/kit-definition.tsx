@@ -25,6 +25,8 @@ export interface KitPreviewProps {
   status: string;
   /** Renders text under the preview card (hints, event log). */
   info: (node: ReactNode) => ReactNode;
+  /** Renders controls above the preview card, outside the stage. */
+  top: (node: ReactNode) => ReactNode;
 }
 
 export interface KitUsage {
@@ -100,7 +102,7 @@ export function kitDefinition<T extends object>(spec: KitSpec<T>): ComponentDefi
   const libFiles = [`${spec.file}/${spec.file}.tsx`, `${spec.file}/types.ts`, `${spec.file}/${spec.file}.css`];
   const deps = spec.dependencies ?? ["lucide-react"];
 
-  function Preview({ config, setConfig, infoSlot }: { config: AnyConfig; setConfig: (p: AnyConfig) => void; infoSlot?: HTMLElement | null }) {
+  function Preview({ config, setConfig, infoSlot, topSlot }: { config: AnyConfig; setConfig: (p: AnyConfig) => void; infoSlot?: HTMLElement | null; topSlot?: HTMLElement | null }) {
     const Inner = spec.Preview;
     return (
       <Inner
@@ -109,6 +111,7 @@ export function kitDefinition<T extends object>(spec: KitSpec<T>): ComponentDefi
         tokens={overrides(config)}
         status={statusOf(config)}
         info={(node) => (infoSlot ? createPortal(<div className="flex flex-col gap-1 text-[12.5px] text-subtle" aria-live="polite">{node}</div>, infoSlot) : null)}
+        top={(node) => (topSlot ? createPortal(node, topSlot) : null)}
       />
     );
   }
