@@ -42,7 +42,7 @@ export function Segmented({
             onClick={() => onChange(o.value)}
             className={cn(
               "h-7 flex-1 rounded-[5px] px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors",
-              active ? "bg-surface-3 text-ink shadow-[0_1px_2px_rgb(3_4_12/0.4)]" : "text-muted hover:text-ink",
+              active ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink",
             )}
           >
             {o.label}
@@ -96,7 +96,7 @@ export function Toggle({ id, checked, onChange, label }: { id?: string; checked:
     >
       <span
         className={cn(
-          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-ink shadow-[0_1px_2px_rgb(0_0_0/0.4)] transition-transform duration-150 ease-out-quart",
+          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(24_32_80/0.3)] transition-transform duration-150 ease-out-quart",
           checked && "translate-x-[12px]",
         )}
       />
@@ -134,7 +134,7 @@ function Slider({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="fd-range h-1 flex-1 cursor-pointer appearance-none rounded-full"
-        style={{ background: `linear-gradient(to right, var(--color-ink) ${pct}%, var(--color-surface-3) ${pct}%)` }}
+        style={{ background: `linear-gradient(to right, var(--color-accent) ${pct}%, var(--color-surface-3) ${pct}%)` }}
       />
       <div className="flex h-7 w-[64px] items-center rounded-md border border-line bg-surface px-2 focus-within:border-accent">
         <input
@@ -182,7 +182,7 @@ function ColorInput({
           style={{
             background:
               value === "transparent"
-                ? "repeating-conic-gradient(#30375f 0% 25%, #161a35 0% 50%) 50% / 8px 8px"
+                ? "repeating-conic-gradient(#c7cee8 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
                 : value,
           }}
         >
@@ -216,7 +216,7 @@ function ColorInput({
                 s.toLowerCase() === value.toLowerCase() ? "border-ink ring-2 ring-accent/40" : "border-line-strong",
               )}
               style={{
-                background: s === "transparent" ? "repeating-conic-gradient(#30375f 0% 25%, #161a35 0% 50%) 50% / 6px 6px" : s,
+                background: s === "transparent" ? "repeating-conic-gradient(#c7cee8 0% 25%, #ffffff 0% 50%) 50% / 6px 6px" : s,
               }}
             />
           ))}

@@ -4,23 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
-import { LAYER_COLOR, NAVIGATION } from "@/registry/navigation";
+import { LAYER_COLOR, layerSections } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
-type Entry = { href: string; title: string; group: string; summary?: string; planned?: boolean; keywords: string };
+type Entry = { href: string; title: string; group: string; summary?: string; keywords: string };
 
-const DOT: Record<string, string> = Object.fromEntries(NAVIGATION.map((s) => [s.title, LAYER_COLOR[s.base]]));
+const DOT: Record<string, string> = Object.fromEntries(layerSections().map((s) => [s.title, LAYER_COLOR[s.base]]));
 
 function entries(): Entry[] {
   const out: Entry[] = [
-    { href: "/", title: "Overview", group: "Go to", keywords: "home map layers" },
+    { href: "/", title: "Home", group: "Go to", keywords: "overview start layers" },
     { href: "/previews", title: "Previews", group: "Go to", keywords: "demos motion clips" },
   ];
-  for (const s of NAVIGATION) if (s.base !== "/foundations") out.push({ href: s.base, title: s.title, group: "Go to", keywords: `layer ${s.description}` });
-  for (const s of NAVIGATION) {
-    if (s.base === "/foundations") continue;
+  for (const s of layerSections()) out.push({ href: s.base, title: s.title, group: "Go to", keywords: `layer ${s.description}` });
+  for (const s of layerSections()) {
     for (const i of s.items)
-      out.push({ href: `${s.base}/${i.slug}`, title: i.title, group: s.title, summary: i.summary, planned: i.status === "planned", keywords: `${i.slug} ${i.summary}` });
+      out.push({ href: `${s.base}/${i.slug}`, title: i.title, group: s.title, summary: i.summary, keywords: `${i.slug} ${i.summary}` });
   }
   return out;
 }
@@ -98,7 +97,7 @@ export function CommandPalette() {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fd-fade fixed inset-0 z-[60] bg-canvas/70 backdrop-blur-sm" />
+        <Dialog.Overlay className="fd-fade fixed inset-0 z-[60] bg-ink/25 backdrop-blur-sm" />
         <Dialog.Content
           data-command-palette
           aria-describedby={undefined}
@@ -126,7 +125,7 @@ export function CommandPalette() {
                   go(highlighted);
                 }
               }}
-              placeholder="Jump to an atom, molecule or page…"
+              placeholder="Jump to a screen or component…"
               aria-label="Search the library"
               role="combobox"
               aria-expanded
@@ -157,14 +156,13 @@ export function CommandPalette() {
                     )}
                   >
                     {DOT[e.group] ? (
-                      <span className={cn("h-1.5 w-1.5 flex-none rounded-full", e.planned && "bg-line-strong")} style={e.planned ? undefined : { background: DOT[e.group] }} aria-hidden />
+                      <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: DOT[e.group] }} aria-hidden />
                     ) : (
                       <ArrowRight size={13} className="flex-none text-subtle" aria-hidden />
                     )}
-                    <span className="font-medium">{e.title}</span>
+                    <span className="flex-none font-medium">{e.title}</span>
                     {e.summary && <span className="min-w-0 truncate text-[12.5px] text-subtle">{e.summary}</span>}
-                    {e.planned && <span className="ml-auto flex-none text-[11px] text-faint">Soon</span>}
-                    {isActive && !e.planned && <CornerDownLeft size={13} className="ml-auto flex-none text-subtle" aria-hidden />}
+                    {isActive && <CornerDownLeft size={13} className="ml-auto flex-none text-subtle" aria-hidden />}
                   </div>
                 </div>
               );

@@ -67,7 +67,7 @@ export function CodeDialog({
         )}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[80] bg-canvas/70 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-[80] bg-ink/25 backdrop-blur-sm" />
         <Dialog.Content
           data-code-dialog
           aria-describedby={undefined}

@@ -247,7 +247,7 @@ export function Playground({ slug }: { slug: string }) {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-line bg-surface p-4">
                 <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">1 · Install dependencies</div>
-                <div className="overflow-hidden rounded-lg border border-line bg-[#0c0f22]">
+                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
                   <CodeBlock code={`npm install ${def.install.dependencies.join(" ")}`} language="bash" />
                 </div>
                 <div className="mt-4 mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">2 · Copy the component files</div>
@@ -328,7 +328,7 @@ export function Playground({ slug }: { slug: string }) {
       <aside className="sticky top-0 hidden h-dvh w-[300px] flex-none border-l border-line bg-surface xl:block">{panel}</aside>
       {panelOpen && (
         <div className="fixed inset-0 z-40 xl:hidden">
-          <div className="absolute inset-0 bg-canvas/70 backdrop-blur-sm" onClick={() => setPanelOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={() => setPanelOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg">{panel}</aside>
         </div>
       )}

@@ -234,22 +234,36 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
-  ok(`/ shows the four AI layers (${map})`, map === "Data for AI|Private AI and deployment|Testing and monitoring|Agents and decisions");
+  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI");
+  const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
+  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6");
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
-  ok(`sidebar groups screens by layer (${layers})`, layers === "data,private-ai,evals,agents" && navText.includes("Annotation review") && !/Data Tables|Atoms|Molecules/.test(navText));
+  ok(`sidebar groups screens by layer (${layers})`, layers === "data" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
   const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
   ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
+  // Accordion: nothing open on the home page, never more than one kit open.
+  const openKits = () => page.$$eval("aside [data-nav-kit]", (els) => els.filter((e) => e.checkVisibility()).map((e) => e.dataset.navKit).join());
+  const toggles = await page.$$eval("aside [data-nav-toggle]", (els) => els.map((e) => e.dataset.navToggle));
+  const atStart = await openKits();
+  const afterEach = [];
+  for (const kit of toggles) { await page.click(`aside [data-nav-toggle="${kit}"]`); await sleep(60); afterEach.push(await openKits()); }
+  await page.click(`aside [data-nav-toggle="${toggles.at(-1)}"]`); await sleep(60);
+  ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
+  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
+  for (const path of ["/", "/data", "/previews", AR]) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+    const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
+    ok(`${path} has no "soon" items`, !soon);
+  }
   await page.goto(`${BASE}/data`, { waitUntil: "networkidle0" });
   const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.map((a) => a.textContent));
   const chips = await page.$$eval("[data-kit-parts] a", (as) => as.length);
-  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards[0] === "Annotation review" && cards.length === 4 && chips === 6);
-  await page.goto(`${BASE}/agents/human-approval`, { waitUntil: "networkidle0" });
-  const brief = await page.$$eval("[data-brief] li", (li) => li.map((l) => l.textContent));
-  ok(`planned screens show their brief (${brief.join("; ")})`, brief.length === 4 && brief.includes("Recorded for audit"));
+  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards.join() === "Annotation review" && chips === 6);
   for (const old of ["/molecules/data-tables", "/atoms/buttons", "/pages/dashboard", "/components/modals"]) {
     const res = await fetch(`${BASE}${old}`, { redirect: "manual" });
-    ok(`archived link ${old} lands on the overview (${res.status} ${res.headers.get("location")})`, [307, 308].includes(res.status) && new URL(res.headers.get("location"), BASE).pathname === "/");
+    ok(`archived link ${old} lands on the home page (${res.status} ${res.headers.get("location")})`, [307, 308].includes(res.status) && new URL(res.headers.get("location"), BASE).pathname === "/");
   }
   // Cache Components streams the shell first, so the not-found page arrives in a 200 response.
   const missing = await (await fetch(`${BASE}/data/not-a-screen`)).text();
@@ -266,7 +280,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
   ok(`breadcrumb names the layer (${crumbs})`, crumbs === "DataforAI/Annotationreview");
   const pn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
-  ok(`next stays within the layer (${pn})`, pn === "/data/dataset-catalog");
+  ok(`the only kit in its layer has no previous or next (${pn || "none"})`, pn === "");
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   const kidCrumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
   const kidPn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
@@ -281,14 +295,14 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
   ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 248 && wCollapsed === 56 && (await asideWidth()) === 56);
   const rail = await page.$$eval("aside nav a", (as) => as.map((a) => a.getAttribute("aria-label")).join("|"));
-  ok(`the rail links every layer (${rail})`, rail.includes("Data for AI") && rail.includes("Agents and decisions"));
+  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI");
   await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
   ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 248);
 
-  // Dark site.
+  // Light site.
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const [r, g, b] = bg.match(/\d+/g).map(Number);
-  ok(`site is dark and tinted (${bg})`, r + g + b < 120 && b > r && b > g);
+  ok(`site is light and tinted (${bg})`, r + g + b > 720 && b > r && b > g);
 }
 
 /* ---------------------------------- Previews --------------------------------- */

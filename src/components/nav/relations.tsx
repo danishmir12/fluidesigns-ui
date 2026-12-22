@@ -1,26 +1,19 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LAYER_COLOR, findAnyItem, hrefFor, siblingsOf, usedIn } from "@/registry/navigation";
-import { cn } from "@/lib/cn";
-
 
 /** A pill that links to another component or page, with a dot for its layer. */
 export function ItemChip({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
   if (!found) return null;
-  const planned = found.item.status === "planned";
   return (
     <Link
       href={hrefFor(slug)!}
       data-chip={slug}
-      className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink",
-        planned && "border-dashed text-subtle",
-      )}
+      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: LAYER_COLOR[found.section.base] }} aria-hidden />
       {found.item.title}
-      {planned && <span className="text-[11px] text-faint">soon</span>}
     </Link>
   );
 }
@@ -30,7 +23,7 @@ export function Relations({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
   if (!found) return null;
   const parts = found.item.composedOf ?? [];
-  const parents = usedIn(slug).filter((p) => p.item.status === "ready");
+  const parents = usedIn(slug);
   if (!parts.length && !parents.length) return null;
   return (
     <div data-relations className="flex flex-col gap-2.5">
