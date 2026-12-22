@@ -39,18 +39,18 @@ export function resolveRoleMatrixTokens(size: RoleMatrixSize = "md", overrides?:
 export function roleMatrixTokensToStyle(t: Partial<RoleMatrixTokens>): CSSProperties {
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
-    "--fdrm-radius": px(t.radius),
-    "--fdrm-pad": px(t.padding),
-    "--fdrm-font": px(t.fontSize),
-    "--fdrm-row": px(t.rowHeight),
-    "--fdrm-col": px(t.columnWidth),
-    "--fdrm-bg": t.background,
-    "--fdrm-surface": t.surface,
-    "--fdrm-border": t.borderColor,
-    "--fdrm-text": t.textColor,
-    "--fdrm-muted": t.mutedColor,
-    "--fdrm-accent": t.accent,
-    "--fdrm-ask": t.askColor,
+    "--fdpm-radius": px(t.radius),
+    "--fdpm-pad": px(t.padding),
+    "--fdpm-font": px(t.fontSize),
+    "--fdpm-row": px(t.rowHeight),
+    "--fdpm-col": px(t.columnWidth),
+    "--fdpm-bg": t.background,
+    "--fdpm-surface": t.surface,
+    "--fdpm-border": t.borderColor,
+    "--fdpm-text": t.textColor,
+    "--fdpm-muted": t.mutedColor,
+    "--fdpm-accent": t.accent,
+    "--fdpm-ask": t.askColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
@@ -77,7 +77,7 @@ function Faces({ role }: { role: MatrixRole }) {
   const shown = (role.members ?? []).slice(0, 3);
   if (!shown.length) return null;
   return (
-    <span className="fdrm-faces" aria-hidden>
+    <span className="fdpm-faces" aria-hidden>
       {shown.map((m) => (
         <span key={m.name}>
           {/* Plain <img>: the library stays framework-free. */}
@@ -101,7 +101,7 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
   const [bId, setB] = useState(roles.find((r) => r.id !== (defaultRoleId ?? firstOpen?.id) && !r.locked)?.id ?? roles[0]?.id);
 
   const root = {
-    className: className ? `fdrm ${className}` : "fdrm",
+    className: className ? `fdpm ${className}` : "fdpm",
     "data-variant": variant,
     "data-size": size,
     "data-status": status,
@@ -111,10 +111,10 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
   if (status === "loading") {
     return (
       <div {...root} aria-busy="true" aria-label={title}>
-        <div className="fdrm-head">
+        <div className="fdpm-head">
           <h3>{title}</h3>
         </div>
-        <div className="fdrm-skeleton">
+        <div className="fdpm-skeleton">
           {[0, 1, 2, 3, 4].map((i) => (
             <span key={i} />
           ))}
@@ -167,22 +167,22 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
     const changed = grant !== before(role, p);
     const mark = (
       <>
-        <span className="fdrm-dot" data-grant={grant} aria-hidden>
+        <span className="fdpm-dot" data-grant={grant} aria-hidden>
           <Icon />
         </span>
-        {words && <span className="fdrm-word">{word}</span>}
+        {words && <span className="fdpm-word">{word}</span>}
       </>
     );
     if (role.locked || status === "readonly")
       return (
-        <span className="fdrm-cell" data-locked={role.locked || undefined} role="img" aria-label={word}>
+        <span className="fdpm-cell" data-locked={role.locked || undefined} role="img" aria-label={word}>
           {mark}
         </span>
       );
     return (
       <button
         type="button"
-        className="fdrm-cell"
+        className="fdpm-cell"
         data-changed={changed || undefined}
         aria-label={`${role.name}, ${p.label}: ${word}${changed ? ", not saved" : ""}`}
         title={`${word}. Click for ${GRANTS[NEXT[grant]].word.toLowerCase()}`}
@@ -210,7 +210,7 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
   const permissionLabel = (p: MatrixPermission) => (
     <>
       {p.label}
-      {p.sensitive && <span className="fdrm-sensitive">Sensitive</span>}
+      {p.sensitive && <span className="fdpm-sensitive">Sensitive</span>}
     </>
   );
   // Compare uses what is saved, so a row doesn't vanish while it is being edited.
@@ -221,18 +221,18 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
 
   return (
     <section {...root} aria-label={title}>
-      <header className="fdrm-head">
+      <header className="fdpm-head">
         <h3>{title}</h3>
         {variant === "compare" && (
           <p role="status">{same === all.length ? "These two roles are the same" : `${same} of ${all.length} permissions are the same and hidden`}</p>
         )}
         {variant !== "compare" && (
-          <ul className="fdrm-key" aria-label="Key">
+          <ul className="fdpm-key" aria-label="Key">
             {(["yes", "ask", "no"] as const).map((g) => {
               const { word, Icon } = GRANTS[g];
               return (
                 <li key={g}>
-                  <span className="fdrm-dot" data-grant={g} aria-hidden>
+                  <span className="fdpm-dot" data-grant={g} aria-hidden>
                     <Icon />
                   </span>
                   {word}
@@ -245,7 +245,7 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
 
       {variant === "single" ? (
         <>
-          <div className="fdrm-tabs" role="group" aria-label="Role">
+          <div className="fdpm-tabs" role="group" aria-label="Role">
             {roles.map((r) => (
               <button key={r.id} type="button" aria-pressed={r.id === a.id} onClick={() => setA(r.id)}>
                 {r.name}
@@ -253,14 +253,14 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
               </button>
             ))}
           </div>
-          <div className="fdrm-list">
+          <div className="fdpm-list">
             {groups.map((g) => (
               <div key={g.title}>
                 <h4>{g.title}</h4>
                 <ul>
                   {g.permissions.map((p) => (
                     <li key={p.id}>
-                      <span className="fdrm-label">{permissionLabel(p)}</span>
+                      <span className="fdpm-label">{permissionLabel(p)}</span>
                       {cell(a, p, true)}
                     </li>
                   ))}
@@ -270,22 +270,22 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
           </div>
         </>
       ) : (
-        <div className="fdrm-scroll">
+        <div className="fdpm-scroll">
           <table data-focus={focusRole ?? undefined}>
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="fdrm-hidden">Permission</span>
+                  <span className="fdpm-hidden">Permission</span>
                 </th>
                 {columns.map((r, i) => (
                   <th key={`${r.id}-${i}`} scope="col" data-on={focusRole === r.id || undefined}>
                     {variant === "compare" ? (
-                      <span className="fdrm-role">
+                      <span className="fdpm-role">
                         {picker(r.id, i ? setB : setA, i ? "Second role" : "First role", i ? a.id : b.id)}
                         <small>{peopleText(r.count)}</small>
                       </span>
                     ) : (
-                      <button type="button" className="fdrm-role" aria-pressed={focusRole === r.id} title={`Highlight ${r.name}`} onClick={() => setFocusRole(focusRole === r.id ? null : r.id)}>
+                      <button type="button" className="fdpm-role" aria-pressed={focusRole === r.id} title={`Highlight ${r.name}`} onClick={() => setFocusRole(focusRole === r.id ? null : r.id)}>
                         <Faces role={r} />
                         <span>
                           {r.name}
@@ -300,7 +300,7 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
             </thead>
             {shownGroups.map((g, gi) => (
               <tbody key={g.title}>
-                <tr className="fdrm-group">
+                <tr className="fdpm-group">
                   <th scope="rowgroup" id={`${uid}-${gi}`} colSpan={columns.length + 1}>
                     {g.title}
                   </th>
@@ -322,7 +322,7 @@ export function RoleMatrix({ roles, groups, title = "Roles", onSave, defaultRole
       )}
 
       {changes.length > 0 && (
-        <footer className="fdrm-bar" role="status">
+        <footer className="fdpm-bar" role="status">
           <div>
             <strong>
               {changes.length} {changes.length === 1 ? "change" : "changes"} for {peopleText(affected)}

@@ -39,18 +39,18 @@ export function resolveResidencyMapTokens(size: ResidencyMapSize = "md", overrid
 export function residencyMapTokensToStyle(t: Partial<ResidencyMapTokens>): CSSProperties {
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
-    "--fdrs-radius": px(t.radius),
-    "--fdrs-pad": px(t.padding),
-    "--fdrs-font": px(t.fontSize),
-    "--fdrs-dot": t.dotSize === undefined ? undefined : `${t.dotSize}`,
-    "--fdrs-bg": t.background,
-    "--fdrs-surface": t.surface,
-    "--fdrs-border": t.borderColor,
-    "--fdrs-text": t.textColor,
-    "--fdrs-muted": t.mutedColor,
-    "--fdrs-accent": t.accent,
-    "--fdrs-land": t.landColor,
-    "--fdrs-blocked": t.blockedColor,
+    "--fdzm-radius": px(t.radius),
+    "--fdzm-pad": px(t.padding),
+    "--fdzm-font": px(t.fontSize),
+    "--fdzm-dot": t.dotSize === undefined ? undefined : `${t.dotSize}`,
+    "--fdzm-bg": t.background,
+    "--fdzm-surface": t.surface,
+    "--fdzm-border": t.borderColor,
+    "--fdzm-text": t.textColor,
+    "--fdzm-muted": t.mutedColor,
+    "--fdzm-accent": t.accent,
+    "--fdzm-land": t.landColor,
+    "--fdzm-blocked": t.blockedColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
@@ -143,7 +143,7 @@ export function ResidencyMap({
   const [siteId, setSiteId] = useState<string | null>(null);
 
   const root = {
-    className: className ? `fdrs ${className}` : "fdrs",
+    className: className ? `fdzm ${className}` : "fdzm",
     "data-variant": variant,
     "data-size": size,
     "data-status": status,
@@ -153,7 +153,7 @@ export function ResidencyMap({
   if (status === "loading") {
     return (
       <div {...root} aria-busy="true" aria-label={title}>
-        <div className="fdrs-skeleton">
+        <div className="fdzm-skeleton">
           {variant !== "ledger" && <span data-map />}
           {variant !== "mini" && [0, 1, 2, 3].map((i) => <span key={i} />)}
         </div>
@@ -222,17 +222,17 @@ export function ResidencyMap({
       arc = `M${p.x} ${p.y}Q${(p.x + q.x) / 2 + (q.y - p.y) * 0.2} ${(p.y + q.y) / 2 - lift} ${q.x} ${q.y}`;
     }
     return (
-      <div className="fdrs-map" style={{ aspectRatio: `${w} / ${h}` }}>
+      <div className="fdzm-map" style={{ aspectRatio: `${w} / ${h}` }}>
         <svg viewBox={`${a.x} ${a.y} ${w} ${h}`} aria-hidden>
-          <path className="fdrs-land" d={land} />
-          <path className="fdrs-zone" d={tinted} />
+          <path className="fdzm-land" d={land} />
+          <path className="fdzm-zone" d={tinted} />
           {fineTinted && (
             <g transform="scale(0.5)">
-              <path className="fdrs-land" d={fineLand} />
-              <path className="fdrs-zone" d={fineTinted} />
+              <path className="fdzm-land" d={fineLand} />
+              <path className="fdzm-zone" d={fineTinted} />
             </g>
           )}
-          {arc && <path className="fdrs-arc" d={arc} />}
+          {arc && <path className="fdzm-arc" d={arc} />}
         </svg>
         {sites.filter(inView).map((s) => {
           const p = at(s);
@@ -240,7 +240,7 @@ export function ResidencyMap({
             <button
               key={s.id}
               type="button"
-              className="fdrs-pin"
+              className="fdzm-pin"
               data-side={s.labelSide ?? "right"}
               data-closed={!s.open || undefined}
               data-dim={!isOn(s) || undefined}
@@ -264,16 +264,16 @@ export function ResidencyMap({
   return (
     <section {...root} aria-label={title}>
       {variant !== "mini" && (
-        <header className="fdrs-head">
+        <header className="fdzm-head">
           <h3>{title}</h3>
           <p data-stray={strays.length > 0 || undefined}>{summary}</p>
         </header>
       )}
-      <div className="fdrs-body">
+      <div className="fdzm-body">
         {variant !== "ledger" && (
-          <div className="fdrs-stage">
+          <div className="fdzm-stage">
             {map()}
-            <p className="fdrs-line" role="status">
+            <p className="fdzm-line" role="status">
               {line ? (
                 <>
                   <strong>{line.head}</strong> {line.text}
@@ -287,16 +287,16 @@ export function ResidencyMap({
           </div>
         )}
         {variant !== "mini" && (
-          <div className="fdrs-side">
+          <div className="fdzm-side">
             {variant === "ledger" && (
-              <div className="fdrs-cols" aria-hidden>
+              <div className="fdzm-cols" aria-hidden>
                 <span>Data</span>
                 <span>Lives in</span>
                 <span>Backup</span>
                 <span>Kept</span>
               </div>
             )}
-            <ul className="fdrs-data">
+            <ul className="fdzm-data">
               {data.map((d) => {
                 const home = siteOf(d.home);
                 const copy = siteOf(d.copy);
@@ -313,8 +313,8 @@ export function ResidencyMap({
                         </>
                       ) : (
                         <>
-                          <span className="fdrs-kept">{d.kept}</span>
-                          <span className="fdrs-route">
+                          <span className="fdzm-kept">{d.kept}</span>
+                          <span className="fdzm-route">
                             {place(home)}
                             {copy && (
                               <>
@@ -331,7 +331,7 @@ export function ResidencyMap({
               })}
             </ul>
             {closed.length > 0 && (
-              <div className="fdrs-closed">
+              <div className="fdzm-closed">
                 <span>
                   <Ban aria-hidden />
                   Closed
@@ -344,7 +344,7 @@ export function ResidencyMap({
               </div>
             )}
             {variant === "ledger" && site && (
-              <p className="fdrs-line" role="status">
+              <p className="fdzm-line" role="status">
                 <Server aria-hidden />
                 <span>
                   <strong>{site.name}</strong> {say(site)}

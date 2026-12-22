@@ -5,10 +5,25 @@
 // Usage: npm run verify:exports
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const bundlePath = `${root}/node_modules/.cache/codegen.bundle.mjs`;
 execFileSync("node", [`${root}/scripts/gen-sources.mjs`], { stdio: "inherit" });
+
+// Every component's stylesheet loads on every page, so no two may share a class prefix.
+const prefixOwner = {};
+for (const name of readdirSync(`${root}/src/library`)) {
+  const file = `${root}/src/library/${name}/${name}.css`;
+  if (!existsSync(file)) continue;
+  for (const prefix of new Set(readFileSync(file, "utf8").match(/\.fd[a-z]+/g))) {
+    if (prefixOwner[prefix]) {
+      console.error(`verify:exports failed: ${name} and ${prefixOwner[prefix]} both style ${prefix}`);
+      process.exit(1);
+    }
+    prefixOwner[prefix] = name;
+  }
+}
 
 
 await build({
@@ -32,7 +47,7 @@ await build({
   logLevel: "warning",
 });
 
-import { mkdirSync, writeFileSync, symlinkSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 const mod = await import(bundlePath);
 const out = join(root, "node_modules/.cache/export-check");

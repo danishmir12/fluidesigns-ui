@@ -27,7 +27,7 @@ export const residencyMapDefinition = kitDefinition({
     "Where each kind of data is stored and backed up, on a map with the boundary drawn in. Pick data to see its route, or a place to see what it holds. Closed places say how many attempts were stopped.",
   file: "residency-map",
   component: "ResidencyMap",
-  selector: ".fdrs",
+  selector: ".fdzm",
   resolve: resolveResidencyMapTokens,
   toStyle: residencyMapTokensToStyle,
   baseTokens: RESIDENCY_MAP_BASE_TOKENS,
@@ -144,9 +144,9 @@ const data: ResidencyData[] = ${ts(sample.data)};`,
   demo: {
     steps: [
       { action: "wait", label: "Everything stays inside the boundary", hold: 1300 },
-      { action: "click", target: byText(".fdrs-data button", "Prompts"), label: "Where prompts live, and their backup", hold: 1900 },
-      { action: "click", target: byText(".fdrs-pin", "Rotterdam"), label: "What the hospital's own servers hold", hold: 1900 },
-      { action: "click", target: byText(".fdrs-closed button", "Virginia"), label: "A closed place, and what was stopped", hold: 2000 },
+      { action: "click", target: byText(".fdzm-data button", "Prompts"), label: "Where prompts live, and their backup", hold: 1900 },
+      { action: "click", target: byText(".fdzm-pin", "Rotterdam"), label: "What the hospital's own servers hold", hold: 1900 },
+      { action: "click", target: byText(".fdzm-closed button", "Virginia"), label: "A closed place, and what was stopped", hold: 2000 },
     ],
   },
 });
