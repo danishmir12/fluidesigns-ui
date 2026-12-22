@@ -131,12 +131,9 @@
   display: block;
   height: 11px;
   border-radius: 5px;
-  background: linear-gradient(90deg, var(--fdgc-surface), color-mix(in srgb, var(--fdgc-border) 80%, var(--fdgc-surface)), var(--fdgc-surface));
-  background-size: 200% 100%;
-  animation: fdgc-shimmer 1.4s ease-in-out infinite;
+  background: color-mix(in srgb, var(--fdgc-border) 80%, var(--fdgc-surface));
 }
 .fdgc-skel--short { width: 60%; }
-@keyframes fdgc-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .fdgc-skel { animation: none; }
   .fdgc-toggle svg { transition: none; }

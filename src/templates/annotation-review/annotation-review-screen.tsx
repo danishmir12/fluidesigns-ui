@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * An annotation review screen composed from the seven kit components. Every
+ * An annotation review screen composed from the six kit components. Every
  * piece shares one clock and one selection: pick a segment on the timeline
- * and the player seeks to it, the votes, decision and guideline follow, and
+ * and the player seeks to it, the decision and guideline follow, and
  * the queue bar counts the decision.
  */
 import { useMemo, useState } from "react";
 import { AgreementMeter } from "@/library/agreement-meter/agreement-meter";
 import { AnnotationPlayer } from "@/library/annotation-player/annotation-player";
-import { AnnotatorVotes } from "@/library/annotator-votes/annotator-votes";
 import { GuidelineCard } from "@/library/guideline-card/guideline-card";
 import { LabelTimeline, formatTimecode } from "@/library/label-timeline/label-timeline";
 import { ReviewDecision } from "@/library/review-decision/review-decision";
@@ -29,14 +28,22 @@ const TRACKS: TimelineTrack[] = [
 
 /** Agreement with the consensus over each person's last 200 items. */
 const PEOPLE_AGREEMENT = [0.91, 0.58, 0.82];
-const SECONDS: Record<string, number[]> = { ao: [12, 9, 38, 21, 16, 31, 8], kw: [6, 7, 11, 14, 9, 12, 5], lr: [15, 13, 44, 26, 19, 36, 10] };
+
+/** Which consensus labels a person differs on in this clip, as a sentence. */
+function differsOn(personId: string) {
+  const names = SPANS.filter((s) => {
+    const m = majority(s.votes).label;
+    return m && s.votes[personId] && s.votes[personId] !== m;
+  }).map((s) => nameOf(majority(s.votes).label));
+  return names.length ? `Differs on ${[...new Set(names)].join(", ")} in this clip` : "Matches the consensus on every span in this clip";
+}
 
 export function AnnotationReviewScreen() {
   const [time, setTime] = useState(SPANS[2].start + 0.6);
   const [playing, setPlaying] = useState(false);
   const [selectedId, setSelectedId] = useState(SPANS[2].id);
   const [decisions, setDecisions] = useState<Record<string, ReviewDecisionValue>>({});
-  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [autoAdvance, setAutoAdvance] = useState(false);
   const [index, setIndex] = useState(CLIP.index);
   const [status, setStatus] = useState<"ready" | "submitting" | "submitted">("ready");
 
@@ -176,21 +183,6 @@ export function AnnotationReviewScreen() {
               status={status === "ready" ? "ready" : "disabled"}
             />
           </div>
-          <AnnotatorVotes
-            title="Who said what"
-            votes={PEOPLE.map((p) => ({
-              id: p.id,
-              name: p.name,
-              avatarUrl: p.avatarUrl,
-              role: p.role,
-              label: span.votes[p.id],
-              confidence: span.votes[p.id] ? 0.55 + ((p.name.length * 7 + span.start * 10) % 40) / 100 : undefined,
-              seconds: SECONDS[p.id][SPANS.indexOf(span)],
-            }))}
-            labels={LABELS}
-            consensus={consensus.label}
-            size="sm"
-          />
           {guide && (
             <GuidelineCard
               label={{ name: nameOf(guideLabel), color: colorOf(guideLabel) }}
@@ -212,7 +204,7 @@ export function AnnotationReviewScreen() {
             caption={`${PEOPLE.length} annotators, ${SPANS.length} spans`}
             metric={{ name: "Fleiss' κ", value: "0.61" }}
             target={0.8}
-            people={PEOPLE.map((p, i) => ({ id: p.id, name: p.name, avatarUrl: p.avatarUrl, value: PEOPLE_AGREEMENT[i] }))}
+            people={PEOPLE.map((p, i) => ({ id: p.id, name: p.name, avatarUrl: p.avatarUrl, value: PEOPLE_AGREEMENT[i], note: differsOn(p.id) }))}
             variant="bar"
             size="sm"
           />

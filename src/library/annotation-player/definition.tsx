@@ -153,7 +153,7 @@ const [playing, setPlaying] = useState(false);`,
     { name: "playing / onPlayingChange", type: "boolean / (p) => void", description: "Controlled play state." },
     { name: "speeds", type: "number[]", default: "[0.5, 1, 2]", description: "Playback speeds offered." },
     { name: "variant", type: '"default" | "overlay" | "minimal"', default: '"default"', description: "Bar under the frame, controls over it, or frame only." },
-    { name: "status / onRetry", type: '"ready" | "loading" | "error"', default: '"ready"', description: "Loading shimmer, or an error with Try again." },
+    { name: "status / onRetry", type: '"ready" | "loading" | "error"', default: '"ready"', description: "A still loading placeholder, or an error with Try again." },
     { name: "tokens", type: "Partial<AnnotationPlayerTokens>", description: "Override any visual value." },
   ],
   guidelines: {

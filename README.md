@@ -8,7 +8,7 @@ The site is grouped by the four layers of the AI stack:
 
 | Layer | Route | Built | To come |
 | --- | --- | --- | --- |
-| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, annotator votes, review decision, guideline card, agreement meter) | Dataset catalog, Pipeline run, Provenance and licence trail |
+| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter) | Dataset catalog, Pipeline run, Provenance and licence trail |
 | **Private AI and deployment** | `/private-ai` | | Deployment console, Fine-tune job, Model catalog, Security and access |
 | **Testing and monitoring** | `/evals` | | Evaluation results, Trace view, Usage and cost |
 | **Agents and decisions** | `/agents` | | What-if planner, Executive brief, Answer with sources, Document review grid, Agent builder, Agent run, Human approval, Workflow canvas, Workspace setup |
@@ -48,7 +48,7 @@ src/
                                /previews/[slug] (one tab per built screen), /foundations/[slug] (not in the sidebar).
                                Archived /atoms, /molecules, /pages and /components links redirect to /.
   library/                     The library itself
-    label-timeline/            One kit component (same layout for each of the seven)
+    label-timeline/            One kit component (same layout for each of the six)
       label-timeline.tsx       Component (exported verbatim)
       label-timeline.css       Styles, all values are CSS variables (exported verbatim)
       types.ts                 Public types (exported verbatim)

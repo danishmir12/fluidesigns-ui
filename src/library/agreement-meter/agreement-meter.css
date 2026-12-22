@@ -95,7 +95,33 @@
 
 /* People */
 .fdam-people { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--fdam-border); list-style: none; }
-.fdam-people li { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(48px, 0.8fr) 38px; align-items: center; gap: 8px; }
+.fdam-people { gap: 2px; padding-top: 8px; }
+.fdam-people li { display: flex; flex-direction: column; border-radius: 9px; }
+.fdam-people li[data-open] { background: color-mix(in srgb, var(--fdam-level) 7%, var(--fdam-bg)); }
+.fdam-person-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(48px, 0.8fr) 38px 14px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fdam-person-row:hover:not(:disabled) { background: color-mix(in srgb, var(--fdam-text) 5%, transparent); }
+.fdam-person-row:focus-visible { outline: 2px solid var(--fdam-level); outline-offset: 1px; }
+.fdam-person-row:disabled { cursor: default; }
+.fdam-person-chev { width: 14px; height: 14px; color: var(--fdam-muted); transition: transform 0.15s ease; }
+.fdam-people li[data-open] .fdam-person-chev { transform: rotate(180deg); }
+.fdam-person-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 8px 8px 36px; color: var(--fdam-muted); font-size: 0.92em; line-height: 1.4; }
+.fdam-person-gap { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--fdam-low) 10%, var(--fdam-bg)); color: var(--fdam-low); font-weight: 600; white-space: nowrap; }
+.fdam-person-gap[data-met] { background: color-mix(in srgb, var(--fdam-good) 10%, var(--fdam-bg)); color: var(--fdam-good); }
 .fdam-avatar {
   display: grid;
   place-items: center;
@@ -110,7 +136,8 @@
 }
 .fdam-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .fdam-person { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fdam-person-bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--fdam-track); }
+.fdam-person-bar { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: var(--fdam-track); }
+.fdam-person-bar i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--fdam-text); opacity: 0.45; }
 .fdam-person-bar span { display: block; height: 100%; border-radius: inherit; background: var(--fdam-level); }
 .fdam-person-value { color: var(--fdam-muted); font-family: var(--fdam-mono); font-size: 0.9em; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -136,13 +163,10 @@
   width: 44px;
   height: 12px;
   border-radius: 5px;
-  background: linear-gradient(90deg, var(--fdam-track), color-mix(in srgb, var(--fdam-border) 80%, var(--fdam-track)), var(--fdam-track));
-  background-size: 200% 100%;
-  animation: fdam-shimmer 1.4s ease-in-out infinite;
+  background: color-mix(in srgb, var(--fdam-border) 80%, var(--fdam-track));
 }
 .fdam-skel--num { width: 96px; height: 30px; margin: 4px 0; }
-@keyframes fdam-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .fdam-skel { animation: none; }
-  .fdam-ring-value, .fdam-bar-fill { transition: none; }
+  .fdam-ring-value, .fdam-bar-fill, .fdam-person-chev { transition: none; }
 }

@@ -208,6 +208,8 @@ export const ${camel(spec.component)}Config = {
     guidelines: spec.guidelines,
     features: spec.features,
     demo: spec.demo,
+    // Kit components never move by themselves: the preview plays on Play only.
+    autoplay: false,
     clips: spec.clips,
   };
 }

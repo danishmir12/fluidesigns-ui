@@ -1,5 +1,7 @@
-import type { CSSProperties } from "react";
-import { ArrowDownRight, ArrowUpRight, Target } from "lucide-react";
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Target } from "lucide-react";
 import type { AgreementMeterProps, AgreementMeterSize, AgreementMeterTokens, AgreementMeterVariant } from "./types";
 import "./agreement-meter.css";
 
@@ -83,6 +85,8 @@ export function AgreementMeter({
   target,
   delta,
   people,
+  selectedPersonId,
+  onSelectPerson,
   goodAt = 0.8,
   fairAt = 0.6,
   variant = "ring",
@@ -92,6 +96,13 @@ export function AgreementMeter({
   className,
 }: AgreementMeterProps) {
   const t = resolveAgreementMeterTokens(size, tokens);
+  const [ownOpen, setOwnOpen] = useState<string | null>(null);
+  const open = selectedPersonId !== undefined ? selectedPersonId : ownOpen;
+  const toggle = (id: string) => {
+    const next = open === id ? null : id;
+    setOwnOpen(next);
+    onSelectPerson?.(next);
+  };
   const level = (v: number) => (v >= goodAt ? "good" : v >= fairAt ? "fair" : "low");
   const verdict = { good: "Strong", fair: "Fair", low: "Needs review" }[level(value)];
   const loading = status === "loading";
@@ -197,20 +208,38 @@ export function AgreementMeter({
 
       {people && people.length > 0 && (
         <ul className="fdam-people">
-          {people.map((p) => (
-            <li key={p.id} data-level={level(p.value)}>
-              <span className="fdam-avatar" aria-hidden>
-                {/* Plain <img>: the library stays framework-free. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.avatarUrl ? <img src={p.avatarUrl} alt="" /> : initials(p.name)}
-              </span>
-              <span className="fdam-person">{p.name}</span>
-              <span className="fdam-person-bar" aria-hidden>
-                {!loading && <span style={{ width: pct(p.value) }} />}
-              </span>
-              <span className="fdam-person-value">{loading ? "–" : pct(p.value)}</span>
-            </li>
-          ))}
+          {people.map((p) => {
+            const isOpen = open === p.id && !loading;
+            const gap = target !== undefined ? Math.round((p.value - target) * 100) : null;
+            return (
+              <li key={p.id} data-level={level(p.value)} data-open={isOpen || undefined}>
+                <button type="button" className="fdam-person-row" aria-expanded={isOpen} disabled={loading} onClick={() => toggle(p.id)}>
+                  <span className="fdam-avatar" aria-hidden>
+                    {/* Plain <img>: the library stays framework-free. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {p.avatarUrl ? <img src={p.avatarUrl} alt="" /> : initials(p.name)}
+                  </span>
+                  <span className="fdam-person">{p.name}</span>
+                  <span className="fdam-person-bar" aria-hidden>
+                    {!loading && <span style={{ width: pct(p.value) }} />}
+                    {target !== undefined && <i style={{ left: pct(target) }} />}
+                  </span>
+                  <span className="fdam-person-value">{loading ? "–" : pct(p.value)}</span>
+                  <ChevronDown className="fdam-person-chev" aria-hidden />
+                </button>
+                {isOpen && (
+                  <div className="fdam-person-note">
+                    {p.note && <span>{p.note}</span>}
+                    {gap !== null && (
+                      <span className="fdam-person-gap" data-met={gap >= 0 || undefined}>
+                        {gap >= 0 ? `${gap} pts above target` : `${-gap} pts below target`}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

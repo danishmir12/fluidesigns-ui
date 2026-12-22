@@ -103,9 +103,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(120deg, var(--fdap-media-bg), color-mix(in srgb, var(--fdap-media-bg) 80%, #3a4270), var(--fdap-media-bg));
-  background-size: 200% 100%;
-  animation: fdap-shimmer 1.8s ease-in-out infinite;
+  background: color-mix(in srgb, var(--fdap-media-bg) 80%, #3a4270);
   color: rgb(255 255 255 / 0.75);
 }
 .fdap[data-status="error"] .fdap-veil { animation: none; background: var(--fdap-media-bg); }
@@ -124,7 +122,6 @@
   font-weight: 600;
 }
 .fdap-retry svg { width: 14px; height: 14px; }
-.fdap-spin { animation: fdap-spin 0.9s linear infinite; }
 
 /* Transport */
 .fdap-bar { padding: 8px 10px; border-top: 1px solid var(--fdap-border); }
@@ -230,9 +227,7 @@
   .fdap .fdap-speeds, .fdap .fdap-steps { display: none; }
 }
 
-@keyframes fdap-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@keyframes fdap-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .fdap-veil, .fdap-spin { animation: none; }
+  .fdap-veil { animation: none; }
   .fdap-box { transition: none; }
 }

@@ -216,9 +216,7 @@
   position: absolute;
   inset: 3px;
   border-radius: calc(var(--fdlt-seg-radius) - 1px);
-  background: linear-gradient(90deg, var(--fdlt-lane), color-mix(in srgb, var(--fdlt-border) 80%, var(--fdlt-lane)), var(--fdlt-lane));
-  background-size: 200% 100%;
-  animation: fdlt-shimmer 1.4s ease-in-out infinite;
+  background: color-mix(in srgb, var(--fdlt-border) 80%, var(--fdlt-lane));
 }
 .fdlt-empty {
   position: absolute;
@@ -235,7 +233,6 @@
   text-align: center;
 }
 .fdlt-empty strong { color: var(--fdlt-text); }
-@keyframes fdlt-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .fdlt-skel { animation: none; }
   .fdlt-seg { transition: none; }

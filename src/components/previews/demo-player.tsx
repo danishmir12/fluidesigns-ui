@@ -430,7 +430,8 @@ function ScriptedPreview({ slug }: { slug: string }) {
 
   const id = useId();
   const cardRef = useRef<HTMLElement>(null);
-  const userPaused = useRef(false);
+  // A definition with `autoplay: false` starts paused, as if paused by hand.
+  const userPaused = useRef(def.autoplay === false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeedState] = useState(1);
 

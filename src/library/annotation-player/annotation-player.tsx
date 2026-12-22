@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { ChevronLeft, ChevronRight, ImageOff, LoaderCircle, Pause, Play, RotateCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Hourglass, ImageOff, Pause, Play, RotateCw } from "lucide-react";
 import type { AnnotationPlayerProps, AnnotationPlayerSize, AnnotationPlayerTokens, AnnotationPlayerVariant } from "./types";
 import "./annotation-player.css";
 
@@ -274,7 +274,7 @@ export function AnnotationPlayer({
 
         {status === "loading" && (
           <span className="fdap-veil">
-            <LoaderCircle className="fdap-spin" aria-hidden />
+            <Hourglass aria-hidden />
             <span>Loading media</span>
           </span>
         )}

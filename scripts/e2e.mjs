@@ -18,7 +18,7 @@ page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
 const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const AR = "/data/annotation-review";
-const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "annotator-votes", "review-decision", "guideline-card", "agreement-meter"];
+const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
 const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
@@ -54,9 +54,14 @@ await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPage: true });
 {
   const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()));
-  ok(`kit page lists its 7 components (${cards.join(", ")})`, cards.join() === KIT.join());
-  const parts = await page.$eval(ex, (r) => [".fdrq", ".fdap", ".fdlt", ".fdav", ".fdrd", ".fdgc", ".fdam"].filter((c) => r.querySelector(c)).length);
-  ok(`the example screen is composed from all 7 (${parts})`, parts === 7);
+  ok(`kit page lists its 6 components (${cards.join(", ")})`, cards.join() === KIT.join());
+  const parts = await page.$eval(ex, (r) => [".fdrq", ".fdap", ".fdlt", ".fdrd", ".fdgc", ".fdam"].filter((c) => r.querySelector(c)).length);
+  ok(`the example screen is composed from all 6 (${parts})`, parts === 6);
+  await sleep(1200);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => a.animationName ?? a.transitionProperty ?? "?"));
+  ok(`nothing on the kit page moves by itself (${moving.length} running)`, moving.length === 0);
+  const auto = await page.$eval(`${ex} .fdrq-switch input`, (i) => i.checked);
+  ok("auto-advance starts off", auto === false);
   const tl = await page.$eval(ex, (r) => ({
     segs: r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg").length,
     people: r.querySelectorAll(".fdlt-row[data-kind=person]").length,
@@ -70,7 +75,6 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const side = () => page.$eval(ex, (r) => ({
     label: r.querySelector(".fdars-span-label")?.textContent,
     time: r.querySelector(".fdars-span-time")?.textContent,
-    differs: r.querySelectorAll(".fdav-flag").length,
     guide: r.querySelector(".fdgc-label")?.textContent,
     progress: r.querySelector(".fdrq-progress-text strong")?.textContent,
     outcome: r.querySelector(".fdrd-outcome")?.textContent,
@@ -80,10 +84,17 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const consensusSeg = async (i) => (await page.$$(`${ex} .fdlt-row[data-kind=consensus] .fdlt-seg`))[i];
   await (await consensusSeg(1)).click(); await sleep(150);
   let s1 = await side();
-  ok(`selecting a segment updates the side panel (${s1.label} ${s1.time}, guideline ${s1.guide})`, s1.label === "Reach" && s1.time.startsWith("00:02.2") && s1.guide === "Reach" && s1.differs === 0);
+  ok(`selecting a segment updates the side panel (${s1.label} ${s1.time}, guideline ${s1.guide})`, s1.label === "Reach" && s1.time.startsWith("00:02.2") && s1.guide === "Reach");
   await (await consensusSeg(2)).click(); await sleep(150);
   s1 = await side();
-  ok(`a disputed span shows who differs (${s1.label}, ${s1.differs} differs)`, s1.label === "Grasp" && s1.differs === 1);
+  ok(`a disputed span is flagged on the timeline (${s1.label})`, s1.label === "Grasp" && (await page.$eval(ex, (r) => r.querySelectorAll(".fdlt-row[data-kind=consensus] .fdlt-seg")[2].hasAttribute("data-flagged"))));
+  const people = await page.$$(`${ex} .fdam-person-row`);
+  await people[1].click(); await sleep(100);
+  const note = await page.$eval(ex, (r) => ({ open: r.querySelectorAll(".fdam-people li[data-open]").length, text: r.querySelector(".fdam-person-note")?.textContent ?? "" }));
+  ok(`clicking a person on the agreement meter opens why (${note.text})`, note.open === 1 && note.text.includes("Differs on") && note.text.includes("below target"));
+  await people[1].click(); await sleep(100);
+  ok("clicking again closes it", (await page.$$(`${ex} .fdam-people li[data-open]`)).length === 0);
+  await page.click(`${ex} .fdrq-switch input`); await sleep(50);
   ok("Submit is disabled until every span is decided", s1.submit === true && s1.progress === "0 of 7");
 
   await key("a"); await sleep(600);
@@ -120,7 +131,6 @@ const PLAYGROUNDS = {
   "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
   "annotation-player": { root: ".fdap", variants: [["Default", "default"], ["Overlay", "overlay"], ["Minimal", "minimal"]], states: ["Loading", "Couldn't load"] },
   "label-timeline": { root: ".fdlt", variants: [["Tracks", "tracks"], ["Compact", "compact"]], states: ["Reviewed", "Loading", "No labels yet"] },
-  "annotator-votes": { root: ".fdav", variants: [["List", "list"], ["Grouped", "grouped"], ["Stack", "stack"]], states: ["Loading"] },
   "review-decision": { root: ".fdrd", variants: [["Buttons", "buttons"], ["Segmented", "segmented"], ["Compact", "compact"]], states: ["Decided", "Saving", "Disabled"] },
   "guideline-card": { root: ".fdgc", variants: [["Card", "card"], ["Inline", "inline"], ["Callout", "callout"]], states: ["Rule changed", "Loading"] },
   "agreement-meter": { root: ".fdam", variants: [["Ring", "ring"], ["Bar", "bar"], ["Badge", "badge"]], states: ["Low agreement", "Loading"] },
@@ -204,7 +214,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.goto(`${BASE}/data`, { waitUntil: "networkidle0" });
   const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.map((a) => a.textContent));
   const chips = await page.$$eval("[data-kit-parts] a", (as) => as.length);
-  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards[0] === "Annotation review" && cards.length === 4 && chips === 7);
+  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards[0] === "Annotation review" && cards.length === 4 && chips === 6);
   await page.goto(`${BASE}/agents/human-approval`, { waitUntil: "networkidle0" });
   const brief = await page.$$eval("[data-brief] li", (li) => li.map((l) => l.textContent));
   ok(`planned screens show their brief (${brief.join("; ")})`, brief.length === 4 && brief.includes("Recorded for audit"));
@@ -232,7 +242,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const kidCrumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
   const kidPn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
   const usedIn = await page.$$eval("[data-relations] [data-chip]", (c) => c.map((x) => x.dataset.chip).join());
-  ok(`a component links back to its kit (${kidCrumbs}; ${kidPn}; used in ${usedIn})`, kidCrumbs === "DataforAI/Annotationreview/Labeltimeline" && kidPn === "/data/annotation-player,/data/annotator-votes" && usedIn === "annotation-review");
+  ok(`a component links back to its kit (${kidCrumbs}; ${kidPn}; used in ${usedIn})`, kidCrumbs === "DataforAI/Annotationreview/Labeltimeline" && kidPn === "/data/annotation-player,/data/review-decision" && usedIn === "annotation-review");
 
   // Collapsible sidebar.
   const asideWidth = () => page.$eval("aside", (a) => Math.round(a.getBoundingClientRect().width));
@@ -258,9 +268,13 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
   ok(`previews has a tab per component (${tabs})`, tabs === KIT.join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
+  await sleep(2500);
+  const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
+  ok("the decision demo waits for Play (no autoplay)", !idle.playing && !idle.outcome);
+  await page.click('[data-demo="review-decision"] button[aria-label="Play"]');
   await page.waitForFunction(() => document.querySelector('[data-demo="review-decision"] .fdrd-outcome'), { timeout: 15000 }).catch(() => {});
   const demo = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), step: e.querySelector("[data-demo-step]").textContent, outcome: !!e.querySelector(".fdrd-outcome") }));
-  ok(`the decision demo autoplays (${demo.step})`, demo.playing && demo.outcome);
+  ok(`pressing Play runs it (${demo.step})`, demo.playing && demo.outcome);
   await page.click('[data-demo="review-decision"] button[aria-label="Pause"]');
   const clips = await page.$$eval("[data-clip]", (els) => els.map((e) => `${e.dataset.clip}(${e.dataset.trigger})`));
   ok(`interaction clips are listed (${clips.join(", ")})`, clips.length === 1);

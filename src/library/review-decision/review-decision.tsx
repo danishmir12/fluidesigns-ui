@@ -69,7 +69,10 @@ const ACTIONS: { type: ReviewVerdict; verb: string; key: string; Icon: typeof Ch
   { type: "rejected", verb: "Reject", key: "R", Icon: X },
 ];
 
-const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+/** True while the person is typing: text fields, selects and editable regions. Checkboxes, switches and buttons don't count. */
+const typing = (el: EventTarget | null) =>
+  el instanceof HTMLElement &&
+  (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|reset|range)$/.test(el.type)));
 
 function KeyHint({ show, k }: { show: boolean; k: string }) {
   return show ? (

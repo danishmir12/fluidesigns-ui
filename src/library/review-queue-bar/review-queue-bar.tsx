@@ -57,7 +57,10 @@ export function reviewQueueBarTokensToStyle(t: Partial<ReviewQueueBarTokens>): C
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+/** True while the person is typing: text fields, selects and editable regions. Checkboxes, switches and buttons don't count. */
+const typing = (el: EventTarget | null) =>
+  el instanceof HTMLElement &&
+  (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|reset|range)$/.test(el.type)));
 const noop = () => () => {};
 /** "⌘" on Apple devices, "Ctrl" elsewhere (and on the server, so hydration matches). */
 const useModKey = () => useSyncExternalStore(noop, () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"), () => "Ctrl");

@@ -15,9 +15,9 @@ import type { AgreementMeterStatus, AgreementMeterVariant, AgreementPerson } fro
 
 /** Each person's agreement with the consensus over their last 200 items. */
 const PEOPLE_AGREEMENT: AgreementPerson[] = [
-  { id: PEOPLE[0].id, name: PEOPLE[0].name, avatarUrl: PEOPLE[0].avatarUrl, value: 0.91 },
-  { id: PEOPLE[1].id, name: PEOPLE[1].name, avatarUrl: PEOPLE[1].avatarUrl, value: 0.58 },
-  { id: PEOPLE[2].id, name: PEOPLE[2].name, avatarUrl: PEOPLE[2].avatarUrl, value: 0.82 },
+  { id: PEOPLE[0].id, name: PEOPLE[0].name, avatarUrl: PEOPLE[0].avatarUrl, value: 0.91, note: "Matches the consensus on every span but Idle" },
+  { id: PEOPLE[1].id, name: PEOPLE[1].name, avatarUrl: PEOPLE[1].avatarUrl, value: 0.58, note: "Calls Stir early and marks short pauses as Pour" },
+  { id: PEOPLE[2].id, name: PEOPLE[2].name, avatarUrl: PEOPLE[2].avatarUrl, value: 0.82, note: "Differs on one Grasp, where the hand leaves the frame" },
 ];
 
 const SCORES = { item: 0.76, low: 0.48 };
@@ -121,7 +121,8 @@ export const agreementMeterDefinition = kitDefinition({
     { name: "metric", type: "{ name, value }", description: "The statistic behind the score, e.g. Fleiss' κ or Krippendorff's α." },
     { name: "target", type: "number", description: "Dataset bar, drawn as a tick, with an above/below chip." },
     { name: "delta", type: "number", description: "Points of change since the last batch." },
-    { name: "people", type: "AgreementPerson[]", description: "One row per person with their agreement with the consensus." },
+    { name: "people", type: "AgreementPerson[]", description: "One row per person with their agreement with the consensus. Click a row to open its note and the gap to the target." },
+    { name: "selectedPersonId / onSelectPerson", type: "string | null / (id) => void", description: "Control which person row is open." },
     { name: "goodAt / fairAt", type: "number", default: "0.8 / 0.6", description: "Thresholds for the strong and fair colours." },
     { name: "variant", type: '"ring" | "bar" | "badge"', default: '"ring"', description: "Dial, bar with target, or one inline pill." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Padding, ring size and type size." },
@@ -137,7 +138,7 @@ export const agreementMeterDefinition = kitDefinition({
     avoid: ["Ranking people publicly by agreement; show it to reviewers and leads only.", "Scores from fewer than three annotators; agreement between two people is noisy."],
     accessibility: ["The dial and bar have an image role named with the score and verdict.", "The verdict is written out, so colour is never the only signal."],
   },
-  features: [{ title: "Trustworthy at a glance", items: ["Verdict in words beside the number", "Target tick on the ring or bar", "Who is pulling the score down"] }],
+  features: [{ title: "Trustworthy at a glance", items: ["Verdict in words beside the number", "Target tick on the ring or bar", "Who is pulling the score down, with a note per person on click"] }],
   demo: {
     steps: [
       { action: "wait", label: "76% with Fleiss' kappa and the target", hold: 1500 },

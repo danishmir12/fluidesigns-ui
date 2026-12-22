@@ -15,7 +15,7 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
   "annotation-review": {
     Screen: AnnotationReviewScreen,
     component: "AnnotationReviewScreen",
-    note: "One clip, three annotators, seven spans. Click a segment on the timeline, then press A, F or R. With auto-advance on, the review moves to the next open span.",
+    note: "One clip, three annotators, seven spans. Click a segment on the timeline, then press A, F or R. Turn on auto-advance in the queue bar to jump to the next open span after each decision.",
   },
 };
 

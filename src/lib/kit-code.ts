@@ -26,7 +26,7 @@ export function kitCode(kit: string, component: string, parts: string[], depende
     {
       id: "react",
       label: "React",
-      note: "The example screen, its sample data and the seven components. Keep the component folders beside the screen. Works in React 18/19 projects whose bundler supports CSS imports.",
+      note: "The example screen, its sample data and the six components. Keep the component folders beside the screen. Works in React 18/19 projects whose bundler supports CSS imports.",
       files: [...screenFiles("./"), ...libFiles],
     },
     {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { kitDefinition, SWATCH } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { CLIP, REVIEWER } from "@/lib/annotation-samples";
@@ -73,13 +73,10 @@ export const reviewQueueBarDefinition = kitDefinition({
   ],
   Preview: function Preview({ config: c, tokens, status, setConfig, info }) {
     const [index, setIndex] = useState(CLIP.index);
-    const [auto, setAuto] = useState(true);
-    const [elapsed, setElapsed] = useState(84);
+    const [auto, setAuto] = useState(false);
+    // Time on this item, as a still value: nothing on the bar ticks by itself.
+    const elapsed = 84;
     const [log, setLog] = useState<string[]>([]);
-    useEffect(() => {
-      const id = setInterval(() => setElapsed((e) => e + 1), 1000);
-      return () => clearInterval(id);
-    }, []);
     const complete = status !== "ready";
     return (
       <>
@@ -121,7 +118,7 @@ export const reviewQueueBarDefinition = kitDefinition({
     const c2 = complete ? COMPLETE : PARTIAL;
     return {
       imports: `import { useState } from "react";`,
-      hooks: `const [index, setIndex] = useState(${CLIP.index});${c.showAutoAdvance && c.variant !== "minimal" ? "\nconst [autoAdvance, setAutoAdvance] = useState(true);" : ""}`,
+      hooks: `const [index, setIndex] = useState(${CLIP.index});${c.showAutoAdvance && c.variant !== "minimal" ? "\nconst [autoAdvance, setAutoAdvance] = useState(false);" : ""}`,
       props: {
         title: CLIP.title,
         meta: META,

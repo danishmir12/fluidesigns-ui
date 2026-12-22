@@ -7,7 +7,6 @@ import "./globals.css";
 import "@/library/review-queue-bar/review-queue-bar.css";
 import "@/library/annotation-player/annotation-player.css";
 import "@/library/label-timeline/label-timeline.css";
-import "@/library/annotator-votes/annotator-votes.css";
 import "@/library/review-decision/review-decision.css";
 import "@/library/guideline-card/guideline-card.css";
 import "@/library/agreement-meter/agreement-meter.css";

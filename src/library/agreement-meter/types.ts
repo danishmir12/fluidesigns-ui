@@ -10,6 +10,8 @@ export interface AgreementPerson {
   avatarUrl?: string;
   /** 0–1. */
   value: number;
+  /** Shown when the row is opened, e.g. "Differs on Pour and Stir". */
+  note?: string;
 }
 
 export interface AgreementMeterTokens {
@@ -46,8 +48,12 @@ export interface AgreementMeterProps {
   target?: number;
   /** Change since the last batch, in points (e.g. +4). */
   delta?: number;
-  /** One row per person. */
+  /** One row per person. Rows open on click to show the person's note and how far they are from the target. */
   people?: AgreementPerson[];
+  /** The open person row. Leave unset to let the meter keep it. */
+  selectedPersonId?: string | null;
+  /** Called when a person row is opened (id) or closed (null). */
+  onSelectPerson?: (id: string | null) => void;
   /** Thresholds for good and fair, 0–1. Defaults 0.8 and 0.6. */
   goodAt?: number;
   fairAt?: number;
