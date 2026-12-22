@@ -101,7 +101,21 @@ export const NAVIGATION: NavSection[] = [
     base: "/private-ai",
     description: "Running and tuning models inside the client's walls.",
     audience: "CIOs and security leads in regulated industries, who need to see where the model runs, who can reach it and what it costs.",
-    items: [],
+    items: [
+      {
+        slug: "security-access",
+        title: "Security and access",
+        tag: "Kit",
+        summary: "Six components for the page a security reviewer opens first: who gets in, what they may do, where data lives, who holds the keys, and the proof.",
+        composedOf: ["sign-on-policy", "role-matrix", "residency-map", "key-custody", "certification-shelf", "audit-export"],
+      },
+      { slug: "sign-on-policy", parent: "security-access", title: "Sign-on policy", summary: "Type an email to see how that person gets in, and as what." },
+      { slug: "role-matrix", parent: "security-access", title: "Role matrix", summary: "What each role may do, with a count of who a change touches." },
+      { slug: "residency-map", parent: "security-access", title: "Residency map", summary: "Where data lives and is backed up, on a dotted map." },
+      { slug: "key-custody", parent: "security-access", title: "Key custody", summary: "Who holds each key, when it is due, rotate or cut access." },
+      { slug: "certification-shelf", parent: "security-access", title: "Certification shelf", summary: "Audit periods on one time axis, with scope and auditor." },
+      { slug: "audit-export", parent: "security-access", title: "Audit export", summary: "Pick a period and events, see the real file, export it." },
+    ],
   },
   {
     title: "Testing and monitoring",

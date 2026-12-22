@@ -9,8 +9,9 @@ The site is grouped by the layers of the AI stack. Only built screens are listed
 | Layer | Route | Built |
 | --- | --- | --- |
 | **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail kit (licence record, transformation trail, access ledger, evidence pack) |
+| **Private AI and deployment** | `/private-ai` | Security and access kit (sign-on policy, role matrix, residency map, key custody, certification shelf, audit export) |
 
-Private AI and deployment (`/private-ai`), Testing and monitoring (`/evals`) and Agents and decisions (`/agents`) are defined in `src/registry/navigation.ts` and stay hidden until they have a screen.
+Testing and monitoring (`/evals`) and Agents and decisions (`/agents`) are defined in `src/registry/navigation.ts` and stay hidden until they have a screen.
 
 `/` lists every kit with its components; ⌘K / Ctrl+K jumps to anything. The sidebar is an accordion: one kit open at a time. The platform UI is a light, blue-tinted theme; library components ship their own light theme and are shown on a dotted stage.
 
@@ -36,7 +37,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm run verify:exports` | Generates exported code for every kit component's variant × size × state combination (with token overrides) and each kit's example screen, and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock; consent versions, chain check, day range, evidence pack), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run test:e2e` | Drives the running app in Chrome: the composed example (select, accept / fix / reject, auto-advance, submit, shared clock; consent versions, chain check, day range, evidence pack; sign-in check, role changes, map, keys, audit file), each component's variants, sizes, states, zoom and interactions, navigation, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 
@@ -56,6 +57,7 @@ src/
     annotation-review/         Example screen composed from the kit, its layout CSS and sample data
                                (exported verbatim on the kit page; also the playgrounds' sample data)
     provenance-trail/          The same for the Provenance and licence trail kit
+    security-access/           The same for the Security and access kit
   registry/
     navigation.ts              The layers, their screens and kits
                                (a kit lists its components in composedOf; each component names its parent)

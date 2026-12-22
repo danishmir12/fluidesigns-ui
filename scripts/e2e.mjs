@@ -21,6 +21,8 @@ const AR = "/data/annotation-review";
 const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
 const PT = "/data/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
+const SA = "/private-ai/security-access";
+const KIT3 = ["sign-on-policy", "role-matrix", "residency-map", "key-custody", "certification-shelf", "audit-export"];
 const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
@@ -197,6 +199,104 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok("Black out names covers the signature, and switching it off shows it", hidden === 1 && (await count("[data-preview-card] .fdep-redacted")) === 0 && (await text("[data-preview-card] .fdep-cover")).includes("Priya Nair"));
 }
 
+/* ----------------------- Security and access: the kit ----------------------- */
+{
+  await page.goto(`${BASE}${SA}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/security-access-kit-1440.png", fullPage: true });
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdsp", ".fdrm", ".fdrs", ".fdkc", ".fdcs", ".fdax"].filter((c) => r.querySelector(c)).length);
+  ok(`security kit lists its 6 components and the example uses all ${parts}`, cards === KIT3.join() && parts === 6);
+  await sleep(1000);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`nothing on the security page moves by itself (${moving} running)`, moving === 0);
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+  const clickText = (sel, t) => page.evaluate((s, x) => [...document.querySelectorAll(s)].find((b) => b.checkVisibility() && b.textContent.includes(x)).click(), sel, t);
+  const logged = () => page.$eval(`${ex} .fdax-go span`, (e) => Number(e.textContent.replace(/\D/g, "")));
+  const atStart = await logged();
+
+  // Sign-on: the answer follows the email, the rule and the domain.
+  const answer = () => page.$eval(`${ex} .fdsp-check`, (e) => `${e.dataset.tone}: ${[...e.querySelectorAll(".fdsp-path li")].map((l) => l.lastElementChild.textContent).join(" > ")}`);
+  const a1 = await answer();
+  await clickText(`${ex} .fdsp-rule label`, "Can use it"); await sleep(80);
+  const a2 = await answer();
+  await page.click(`${ex} .fdsp-field button`); await page.focus(`${ex} .fdsp-field input`); await page.keyboard.type("sam@gmail.com"); await sleep(80);
+  const a3 = await answer();
+  await page.click(`${ex} .fdsp-field button`); await page.focus(`${ex} .fdsp-field input`); await page.keyboard.type("jonas.lind@calder-research.eu"); await sleep(80);
+  const a4 = await answer();
+  await clickText(`${ex} .fdsp-btn`, "Verify"); await sleep(80); await clickText(`${ex} .fdsp-btn`, "Check record");
+  await page.waitForFunction((s) => document.querySelectorAll(s).length === 2, { timeout: 4000 }, `${ex} .fdsp-domains [data-tone=ok]`); await sleep(80);
+  const a5 = await answer();
+  ok(`the email check answers (${[a1, a2, a3, a4, a5].join("; ")})`, a1 === "ok: Amara Okafor > Entra ID > Reviewer" && a2.includes("Entra ID or password") && a3.startsWith("blocked") && a4.includes("Email link") && a5 === "warn: Jonas Lind > Entra ID or password > Member");
+  ok("changing the rule and verifying a domain are both in the audit log", (await logged()) === atStart + 2);
+
+  // Roles: a sensitive change warns with the number of people, Undo drops it, Save logs it.
+  const cell = (label) => `${ex} .fdrm-cell[aria-label^="${label}"]`;
+  await page.click(cell("Member, Read others' chats")); await sleep(80);
+  const bar = await text(`${ex} .fdrm-bar`);
+  await clickText(`${ex} .fdrm-bar button`, "Undo"); await sleep(80);
+  const undone = (await count(`${ex} .fdrm-bar`)) === 0;
+  await page.click(cell("Builder, Export the audit log")); await sleep(60);
+  await clickText(`${ex} .fdrm-bar button`, "Save");
+  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} .fdrm-bar`);
+  const label = await page.$eval(cell("Builder, Export the audit log"), (e) => e.getAttribute("aria-label"));
+  ok(`role changes wait, warn and save (${bar}; ${label})`, bar.includes("1 change for 358 people") && bar.includes("opens on approval to 358 people") && undone && label.endsWith("Needs approval") && (await logged()) === atStart + 3);
+
+  // Map: data shows its route, a closed place what was stopped.
+  await clickText(`${ex} .fdrs-data button`, "Audit log"); await sleep(80);
+  const route = await text(`${ex} .fdrs-line`);
+  const arc = await count(`${ex} .fdrs-arc`);
+  await clickText(`${ex} .fdrs-closed button`, "Virginia"); await sleep(80);
+  const closed = await text(`${ex} .fdrs-line`);
+  ok(`the map draws a route (${route}) and explains a closed place (${closed})`, arc === 1 && route.includes("Stored in Stockholm, backed up in Rotterdam") && closed.includes("11 attempts stopped"));
+
+  // Keys: rotating cuts new teeth; cutting access asks, then can be undone.
+  const teeth = () => page.$eval(`${ex} .fdkc-key`, (e) => [...e.querySelectorAll("rect")].map((x) => x.getAttribute("height")).join());
+  const t0 = await teeth();
+  await page.click(`${ex} .fdkc-acts button`);
+  await waitText(`${ex} .fdkc-keys li`, "New key in 90 days");
+  const t1 = await teeth();
+  await (await page.$$(`${ex} .fdkc-acts [data-quiet]`))[1].click(); await sleep(80);
+  const asks = await text(`${ex} .fdkc-confirm`);
+  await page.click(`${ex} .fdkc-confirm [data-danger]`);
+  const cut = await waitText(`${ex} li[data-suspended]`, "Tuned model weights can't be read");
+  await clickText(`${ex} .fdkc-acts button`, "Restore access");
+  await page.waitForFunction((s) => !document.querySelector(s), { timeout: 4000 }, `${ex} li[data-suspended]`);
+  ok(`rotating changes the key's teeth; cutting access asks first and can be restored`, t0 !== t1 && asks.includes("can't be read by anyone") && cut && (await logged()) === atStart + 6);
+
+  // Certificates: dates in words, scope, and asking for a report.
+  await clickText(`${ex} .fdcs-item`, "SOC 2"); await sleep(80);
+  const soc = await text(`${ex} li[data-open] .fdcs-item`);
+  await clickText(`${ex} .fdcs-btn`, "Ask for the report");
+  ok(`a certificate opens with its scope and the report can be asked for (${soc})`, soc.includes("Ends in 40 days") && (await waitText(`${ex} .fdcs-ask`, "Asked for")));
+
+  // Export: the file that downloads is the file described.
+  await page.evaluate(() => {
+    window.__blobs = [];
+    const make = URL.createObjectURL;
+    URL.createObjectURL = (b) => { window.__blobs.push(b); return make.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () { window.__name = this.download; };
+  });
+  await clickText(`${ex} .fdax-cats button`, "Sign-ins"); await page.click(`${ex} .fdax-hide input`); await sleep(80);
+  const wanted = await logged();
+  await page.click(`${ex} .fdax-go`);
+  await waitText(`${ex} .fdax-receipt`, "SHA-256");
+  const file = await page.evaluate(async () => {
+    const t = await window.__blobs[0].text();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return { t, hash, name: window.__name, shown: document.querySelector("[data-kit-example] .fdax-receipt code").title };
+  });
+  const lines = file.t.trim().split("\n");
+  ok(`the exported file matches (${file.name}, ${lines.length - 1} events)`, lines.length - 1 === wanted && lines[0] === "time,actor,action,target,result,ip" && !file.t.includes("session.started") && !/\d+\.\d+\.\d+\.\d+/.test(file.t) && file.t.includes("role.updated") && file.shown.endsWith(file.hash) && file.name.endsWith(".csv"));
+
+  // The boundary switch sits outside the stage and swaps the map.
+  await page.goto(`${BASE}/private-ai/residency-map`, { waitUntil: "networkidle0" });
+  await page.click("[data-preview-top] [data-region=in]"); await sleep(200);
+  const india = await text("[data-preview-card] .fdrs");
+  await pick("state", "Outside the boundary");
+  ok("the boundary switch sits above the card; a stray backup is called out", india.includes("Everything stays in India") && india.includes("Mumbai") && (await text("[data-preview-card] .fdrs-head")).includes("1 kind of data outside India"));
+}
+
 /* ------------------------- Each component's playground ------------------------ */
 const PLAYGROUNDS = {
   "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
@@ -209,9 +309,15 @@ const PLAYGROUNDS = {
   "transformation-trail": { kit: "Provenanceandlicencetrail", root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
   "access-ledger": { kit: "Provenanceandlicencetrail", root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
   "evidence-pack": { kit: "Provenanceandlicencetrail", root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
+  "sign-on-policy": { base: "/private-ai", kit: "Securityandaccess", root: ".fdsp", variants: [["Panel", "panel"], ["Email check", "check"], ["Strip", "strip"]], states: ["Certificate ending", "Not connected", "Loading"] },
+  "role-matrix": { base: "/private-ai", kit: "Securityandaccess", root: ".fdrm", variants: [["Matrix", "matrix"], ["One role", "single"], ["Compare", "compare"]], states: ["Read only", "Loading"] },
+  "residency-map": { base: "/private-ai", kit: "Securityandaccess", root: ".fdrs", variants: [["Map", "map"], ["Ledger", "ledger"], ["Mini", "mini"]], states: ["Outside the boundary", "Loading"] },
+  "key-custody": { base: "/private-ai", kit: "Securityandaccess", root: ".fdkc", variants: [["List", "list"], ["Cards", "cards"], ["Compact", "compact"]], states: ["Rotation overdue", "Loading"] },
+  "certification-shelf": { base: "/private-ai", kit: "Securityandaccess", root: ".fdcs", variants: [["Timeline", "timeline"], ["Seals", "seals"], ["Row", "row"]], states: ["One expired", "Loading"] },
+  "audit-export": { base: "/private-ai", kit: "Securityandaccess", root: ".fdax", variants: [["Panel", "panel"], ["Split", "split"], ["Bar", "bar"]], states: ["Nothing logged", "Loading"] },
 };
 for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
-  await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}${P.base ?? "/data"}/${slug}`, { waitUntil: "networkidle0" });
   const sel = `[data-preview-card] ${P.root}`;
   const seen = [];
   for (const [label, value] of P.variants) {
@@ -226,7 +332,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await resetAxis("state");
   const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`DataforAI/${P.kit ?? "Annotationreview"}/`));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`${P.base ? "PrivateAIanddeployment" : "DataforAI"}/${P.kit ?? "Annotationreview"}/`));
 }
 
 // Component behaviour.
@@ -347,12 +453,12 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
-  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI");
+  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI|Private AI and deployment");
   const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
-  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4");
+  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4,security-access:6");
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
-  ok(`sidebar groups screens by layer (${layers})`, layers === "data" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
+  ok(`sidebar groups screens by layer (${layers})`, layers === "data,private-ai" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
   const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
   ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
   // Accordion: nothing open on the home page, never more than one kit open.
@@ -365,7 +471,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
-  for (const path of ["/", "/data", "/previews", AR, PT]) {
+  for (const path of ["/", "/data", "/private-ai", "/previews", AR, PT, SA]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
     const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
     ok(`${path} has no "soon" items`, !soon);
@@ -408,7 +514,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
   ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 248 && wCollapsed === 56 && (await asideWidth()) === 56);
   const rail = await page.$$eval("aside nav a", (as) => as.map((a) => a.getAttribute("aria-label")).join("|"));
-  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI");
+  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI|Private AI and deployment");
   await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
   ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 248);
 
@@ -422,7 +528,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2].join());
+  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2, ...KIT3].join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
   await sleep(2500);
   const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
@@ -454,9 +560,9 @@ for (const [w, h] of [[768, 1024], [390, 844]]) {
   });
   ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
   const wide = [];
-  for (const slug of [...KIT, ...KIT2, "provenance-trail"]) {
-    await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
-    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
+  for (const path of [...[...KIT, ...KIT2, "provenance-trail"].map((s) => `/data/${s}`), ...[...KIT3, "security-access"].map((s) => `/private-ai/${s}`)]) {
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(path);
   }
   ok(`${w}px: no component page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);
 }
