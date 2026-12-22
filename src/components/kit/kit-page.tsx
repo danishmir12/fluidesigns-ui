@@ -9,6 +9,7 @@ import { CodePanel } from "@/components/playground/code-panel";
 import { WipTag } from "@/components/shell/wip-tag";
 import { kitCode } from "@/lib/kit-code";
 import { AnnotationReviewScreen } from "@/templates/annotation-review/annotation-review-screen";
+import { AgentRunScreen } from "@/templates/agent-run/agent-run-screen";
 import { ProvenanceTrailScreen } from "@/templates/provenance-trail/provenance-trail-screen";
 import { UsageCostScreen } from "@/templates/usage-cost/usage-cost-screen";
 
@@ -28,6 +29,11 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
     Screen: UsageCostScreen,
     component: "UsageCostScreen",
     note: "One company's December. Drag the limit and the forecast and the alerts follow it. Open a model, team or feature to see only its spend in the forecast. Point at the marked day to see what went wrong.",
+  },
+  "agent-run": {
+    Screen: AgentRunScreen,
+    component: "AgentRunScreen",
+    note: "One run, paused before the first booking. Press Resume to let it carry on, or take over and do a step yourself. Pick another sailing in the reasoning before it books. The run plays at four times its real speed.",
   },
 };
 

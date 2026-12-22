@@ -127,7 +127,19 @@ export const NAVIGATION: NavSection[] = [
     base: "/agents",
     description: "AI that does work and helps leaders decide.",
     audience: "Executives and operators, who need reasoning, sources and impact in business terms, with a person approving what matters.",
-    items: [],
+    items: [
+      {
+        slug: "agent-run",
+        title: "Agent run",
+        tag: "Kit",
+        summary: "Four components to watch an agent work: who has control, each step and the tools it used, why it did that, and what it cost.",
+        composedOf: ["run-controls", "run-steps", "step-reasoning", "run-meter"],
+      },
+      { slug: "run-controls", parent: "agent-run", title: "Run controls", summary: "Pause, stop or take over, and hand back with a note." },
+      { slug: "run-steps", parent: "agent-run", title: "Run steps", summary: "Each step and its tool calls, on a thread that loops where the agent tried again." },
+      { slug: "step-reasoning", parent: "agent-run", title: "Step reasoning", summary: "Why it did that, with the words it relied on and the options it turned down." },
+      { slug: "run-meter", parent: "agent-run", title: "Run meter", summary: "Time and cost joined step by step, with a limit you can change." },
+    ],
   },
 ];
 
