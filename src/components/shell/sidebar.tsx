@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Activity, Bot, ChevronDown, Database, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, ShieldCheck, X } from "lucide-react";
-import { LAYER_COLOR, layerSections } from "@/registry/navigation";
+import { LAYER_COLOR, childrenOf, layerSections, topLevel } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 import { WipTag } from "@/components/shell/wip-tag";
@@ -145,18 +145,35 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
               </div>
               {!isClosed && (
                 <ul className="flex flex-col gap-px">
-                  {section.items.map((item) => {
+                  {topLevel(section).map((item) => {
                     const href = `${section.base}/${item.slug}`;
+                    const kids = childrenOf(section, item.slug);
                     return (
                       <li key={item.slug}>
                         <NavLink href={href} active={pathname === href} onNavigate={onNavigate}>
                           <span className={cn("truncate", item.status === "planned" && "text-faint group-hover:text-muted")}>{item.title}</span>
                           {item.status === "planned" ? (
                             <span className="rounded px-1.5 text-[10.5px] font-medium text-faint">Soon</span>
+                          ) : kids.length ? (
+                            <span className="rounded px-1.5 font-mono text-[10.5px] text-subtle">{kids.length}</span>
                           ) : item.tag ? (
                             <WipTag>{item.tag}</WipTag>
                           ) : null}
                         </NavLink>
+                        {kids.length > 0 && (
+                          <ul data-nav-kit={item.slug} className="mt-px mb-1 ml-3.5 flex flex-col gap-px border-l border-line pl-2">
+                            {kids.map((kid) => {
+                              const kidHref = `${section.base}/${kid.slug}`;
+                              return (
+                                <li key={kid.slug}>
+                                  <NavLink href={kidHref} active={pathname === kidHref} onNavigate={onNavigate} className="h-7 text-[12.5px]">
+                                    <span className="truncate">{kid.title}</span>
+                                  </NavLink>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
                       </li>
                     );
                   })}

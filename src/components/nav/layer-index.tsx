@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { LAYER_COLOR, NAVIGATION, type NavSection } from "@/registry/navigation";
+import { LAYER_COLOR, NAVIGATION, childrenOf, topLevel, type NavSection } from "@/registry/navigation";
 import { WipTag } from "@/components/shell/wip-tag";
 import { cn } from "@/lib/cn";
 
@@ -8,8 +8,8 @@ import { cn } from "@/lib/cn";
 export function LayerIndex({ base }: { base: NavSection["base"] }) {
   const section = NAVIGATION.find((s) => s.base === base)!;
   const color = LAYER_COLOR[base];
-  const ready = section.items.filter((i) => i.status === "ready");
-  const planned = section.items.filter((i) => i.status === "planned");
+  const ready = topLevel(section).filter((i) => i.status === "ready");
+  const planned = topLevel(section).filter((i) => i.status === "planned");
   return (
     <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-10 px-5 py-10 md:px-8 lg:px-10">
       <header className="max-w-2xl">
@@ -49,6 +49,19 @@ export function LayerIndex({ base }: { base: NavSection["base"] }) {
                   <ArrowRight size={15} className="mt-1 flex-none text-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
                 )}
               </div>
+              {childrenOf(section, item.slug).length > 0 && (
+                <div data-kit-parts className="relative z-10 -mt-1 flex flex-wrap gap-1.5">
+                  {childrenOf(section, item.slug).map((kid) => (
+                    <Link
+                      key={kid.slug}
+                      href={`${base}/${kid.slug}`}
+                      className="inline-flex h-6 items-center rounded-full border border-line bg-surface-2 px-2 text-[11.5px] text-ink-2 hover:border-line-strong hover:text-ink"
+                    >
+                      {kid.title}
+                    </Link>
+                  ))}
+                </div>
+              )}
               {item.brief && (
                 <ul className="mt-auto flex flex-col gap-1 border-t border-line pt-3 text-[12.5px] text-subtle">
                   {item.brief.map((b) => (

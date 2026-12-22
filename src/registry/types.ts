@@ -143,6 +143,8 @@ export interface ComponentDefinition<C extends Config = Config> {
   previewLayout?: "padded" | "flush";
   /** Scripted interactions played on the Previews page. */
   demo?: DemoScript<C>;
+  /** false: the main preview waits for Play instead of starting when scrolled into view. */
+  autoplay?: boolean;
   /** Short interaction clips shown under the main demo on the Previews page. */
   clips?: DemoClip<C>[];
 }

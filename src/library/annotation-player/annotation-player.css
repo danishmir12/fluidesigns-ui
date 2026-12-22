@@ -1,0 +1,233 @@
+/* Fluidesigns Annotation player. Every value is a custom property set by annotationPlayerTokensToStyle(). */
+.fdap {
+  --fdap-radius: 14px;
+  --fdap-font: 12.5px;
+  --fdap-ctl: 32px;
+  --fdap-media-bg: #0d0f18;
+  --fdap-bar-bg: #ffffff;
+  --fdap-border: #e9e9eb;
+  --fdap-text: #181d27;
+  --fdap-muted: #717680;
+  --fdap-accent: #2a4bd7;
+  --fdap-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--fdap-border);
+  border-radius: var(--fdap-radius);
+  background: var(--fdap-bar-bg);
+  color: var(--fdap-text);
+  font-size: var(--fdap-font);
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+}
+.fdap *, .fdap *::before, .fdap *::after { box-sizing: border-box; }
+.fdap svg { flex: none; }
+.fdap button { font: inherit; color: inherit; cursor: pointer; }
+.fdap button:disabled { cursor: default; opacity: 0.45; }
+.fdap :focus-visible { outline: 2px solid var(--fdap-accent); outline-offset: 2px; }
+.fdap[data-variant="overlay"], .fdap[data-variant="minimal"] { border-color: transparent; background: var(--fdap-media-bg); }
+
+/* Stage */
+.fdap-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--fdap-media-bg); }
+.fdap[data-modality="audio"] .fdap-stage { aspect-ratio: 16 / 5; background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--fdap-accent) 30%, var(--fdap-media-bg)), var(--fdap-media-bg) 70%); }
+.fdap-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fdap-stage > :first-child:not(.fdap-poster):not(.fdap-wave) { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.fdap-title {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 20px);
+  height: 26px;
+  padding: 0 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(10 12 20 / 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-family: var(--fdap-mono);
+  font-size: 0.92em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fdap-title i { width: 7px; height: 7px; flex: none; border-radius: 999px; background: #ff5a4f; box-shadow: 0 0 0 3px rgb(255 90 79 / 0.25); }
+.fdap:not([data-playing]) .fdap-title i { background: rgb(255 255 255 / 0.6); box-shadow: none; }
+
+/* Boxes */
+.fdap-box {
+  position: absolute;
+  border: 2px solid var(--seg);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--seg) 10%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+.fdap-box[data-selected] { border-width: 2.5px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--seg) 35%, transparent), 0 0 0 1px rgb(0 0 0 / 0.25); }
+.fdap-box-tag {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  display: inline-flex;
+  gap: 5px;
+  transform: translateY(-100%);
+  padding: 2px 7px;
+  border-radius: 6px 6px 6px 0;
+  background: var(--seg);
+  color: #fff;
+  font-size: 0.88em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fdap-box-tag em { font-family: var(--fdap-mono); font-style: normal; font-weight: 500; opacity: 0.85; }
+
+/* Waveform */
+.fdap-wave { position: absolute; inset: 18% 16px 22%; display: flex; align-items: center; gap: 2px; }
+.fdap-wave > span:not(.fdap-wave-span) { flex: 1; min-width: 1px; border-radius: 2px; background: rgb(255 255 255 / 0.22); }
+.fdap-wave > span[data-played] { background: #fff; }
+.fdap-wave-span { position: absolute; bottom: -12px; height: 3px; border-radius: 2px; opacity: 0.9; }
+
+/* Veil for loading and error */
+.fdap-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--fdap-media-bg) 80%, #3a4270);
+  color: rgb(255 255 255 / 0.75);
+}
+.fdap[data-status="error"] .fdap-veil { animation: none; background: var(--fdap-media-bg); }
+.fdap-veil svg { width: 22px; height: 22px; }
+.fdap-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+  color: #fff !important;
+  font-weight: 600;
+}
+.fdap-retry svg { width: 14px; height: 14px; }
+
+/* Transport */
+.fdap-bar { padding: 8px 10px; border-top: 1px solid var(--fdap-border); }
+.fdap-transport { display: flex; align-items: center; gap: 10px; }
+.fdap-play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--fdap-ctl);
+  height: var(--fdap-ctl);
+  border: 0;
+  border-radius: 999px;
+  background: var(--fdap-text);
+  color: var(--fdap-bar-bg) !important;
+}
+.fdap-play svg { width: 42%; height: 42%; fill: currentColor; }
+.fdap-steps { display: inline-flex; }
+.fdap-icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--fdap-ctl) * 0.85);
+  height: calc(var(--fdap-ctl) * 0.85);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.fdap-icon:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); }
+.fdap-icon svg { width: 16px; height: 16px; }
+.fdap-time { display: inline-flex; gap: 5px; font-family: var(--fdap-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fdap-time span { color: var(--fdap-muted); }
+.fdap-frame {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: var(--fdap-muted);
+  font-family: var(--fdap-mono);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+.fdap-speeds { display: inline-flex; padding: 2px; border-radius: 8px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.fdap-speeds button {
+  height: calc(var(--fdap-ctl) * 0.7);
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fdap-muted) !important;
+  font-family: var(--fdap-mono);
+  font-size: 0.9em;
+}
+.fdap-speeds button[aria-pressed="true"] { background: var(--fdap-bar-bg); color: var(--fdap-text) !important; box-shadow: 0 1px 2px rgb(16 24 40 / 0.12); }
+
+.fdap-scrub { position: relative; flex: 1; min-width: 60px; height: 22px; cursor: pointer; touch-action: none; }
+.fdap-scrub-track { position: absolute; top: 50%; right: 0; left: 0; height: 6px; margin-top: -3px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.fdap-marker { position: absolute; top: 0; bottom: 0; opacity: 0.35; }
+.fdap-scrub-fill { position: absolute; inset: 0 auto 0 0; background: var(--fdap-accent); }
+.fdap-scrub-knob {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--fdap-bar-bg);
+  border-radius: 999px;
+  background: var(--fdap-accent);
+  box-shadow: 0 1px 3px rgb(16 24 40 / 0.3);
+}
+
+/* Overlay variant */
+.fdap-overlay-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(180deg, transparent, rgb(6 8 14 / 0.78));
+  color: #fff;
+  --fdap-muted: rgb(255 255 255 / 0.65);
+  --fdap-bar-bg: #ffffff;
+}
+.fdap-overlay-bar .fdap-play { background: #fff; color: #0d0f18 !important; }
+.fdap-overlay-bar .fdap-speeds button[aria-pressed="true"] { background: rgb(255 255 255 / 0.9); color: #0d0f18 !important; }
+
+/* Minimal variant */
+.fdap-chip-time {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-family: var(--fdap-mono);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow: drop the frame counter, then the speeds */
+@container (max-width: 520px) {
+  .fdap .fdap-frame { display: none; }
+}
+@container (max-width: 400px) {
+  .fdap .fdap-speeds, .fdap .fdap-steps { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fdap-veil { animation: none; }
+  .fdap-box { transition: none; }
+}
