@@ -14,6 +14,10 @@ import "@/library/licence-record/licence-record.css";
 import "@/library/transformation-trail/transformation-trail.css";
 import "@/library/access-ledger/access-ledger.css";
 import "@/library/evidence-pack/evidence-pack.css";
+import "@/library/spend-forecast/spend-forecast.css";
+import "@/library/spend-limit/spend-limit.css";
+import "@/library/cost-breakdown/cost-breakdown.css";
+import "@/library/spend-alerts/spend-alerts.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
