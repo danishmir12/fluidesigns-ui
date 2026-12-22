@@ -9,6 +9,10 @@ import { licenceRecordDefinition } from "@/library/licence-record/definition";
 import { transformationTrailDefinition } from "@/library/transformation-trail/definition";
 import { accessLedgerDefinition } from "@/library/access-ledger/definition";
 import { evidencePackDefinition } from "@/library/evidence-pack/definition";
+import { runControlsDefinition } from "@/library/run-controls/definition";
+import { runStepsDefinition } from "@/library/run-steps/definition";
+import { stepReasoningDefinition } from "@/library/step-reasoning/definition";
+import { runMeterDefinition } from "@/library/run-meter/definition";
 
 /** The Annotation review kit, in the order a review screen reads. */
 export const ANNOTATION_REVIEW_KIT = [
@@ -23,7 +27,10 @@ export const ANNOTATION_REVIEW_KIT = [
 /** The Provenance and licence trail kit, in the order a lawyer asks: may we use it, what was done to it, who touched it, can I have a copy. */
 export const PROVENANCE_TRAIL_KIT = [licenceRecordDefinition, transformationTrailDefinition, accessLedgerDefinition, evidencePackDefinition];
 
-const all = [...ANNOTATION_REVIEW_KIT, ...PROVENANCE_TRAIL_KIT] as ComponentDefinition<Config>[];
+/** The Agent run kit, in the order someone watching asks: who has control, what is it doing, why, what does it cost. */
+export const AGENT_RUN_KIT = [runControlsDefinition, runStepsDefinition, stepReasoningDefinition, runMeterDefinition];
+
+const all = [...ANNOTATION_REVIEW_KIT, ...PROVENANCE_TRAIL_KIT, ...AGENT_RUN_KIT] as ComponentDefinition<Config>[];
 
 /** Fully implemented components, keyed by their URL slug. */
 export const COMPONENTS: Record<string, ComponentDefinition<Config>> = Object.fromEntries(all.map((d) => [d.slug, d]));

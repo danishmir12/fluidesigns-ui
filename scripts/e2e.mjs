@@ -21,6 +21,8 @@ const AR = "/data/annotation-review";
 const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
 const PT = "/data/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
+const AG = "/agents/agent-run";
+const KIT3 = ["run-controls", "run-steps", "step-reasoning", "run-meter"];
 const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
@@ -197,6 +199,67 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok("Black out names covers the signature, and switching it off shows it", hidden === 1 && (await count("[data-preview-card] .fdep-redacted")) === 0 && (await text("[data-preview-card] .fdep-cover")).includes("Priya Nair"));
 }
 
+/* ----------------------------- Agent run: the kit ---------------------------- */
+{
+  await page.goto(`${BASE}${AG}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/agent-run-kit-1440.png", fullPage: true });
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+  const click = async (sel, wait = 100) => { await page.click(sel); await sleep(wait); };
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdrc", ".fdrs", ".fdsr", ".fdrm"].filter((c) => r.querySelector(c)).length);
+  ok(`agent run kit lists its 4 components and the example uses all ${parts}`, cards === KIT3.join() && parts === 4);
+  const look = () => page.$eval(ex, (r) => r.textContent);
+  const a = await look(); await sleep(1200);
+  const moving = await page.evaluate(() => document.getAnimations().filter((x) => x.playState === "running").length);
+  ok(`the run waits for Resume (${moving} animations)`, a === (await look()) && moving === 0 && (await text(`${ex} .fdrc-text strong`)) === "Skipper is paused");
+
+  // Reasoning: sources, and another pick changes the plan.
+  await click(`${ex} .fdsr-fact`);
+  ok("marked words open the source they rest on", (await text(`${ex} .fdsr-source`)).includes("Oakline contract, page 4"));
+  await click(`${ex} .fdsr-use[aria-label^="Use Blue Passage"]`);
+  const steps = () => page.$$eval(`${ex} .fdrs-list > li`, (l) => l.map((x) => `${x.querySelector("strong").textContent}:${x.dataset.state}`));
+  ok("picking another sailing changes the step ahead", (await steps())[5] === "Book Blue Passage:current" && (await text(`${ex} .fdsr-picked`)) === "Picked by Mara");
+
+  // Steps, reasoning and meter share the open step.
+  await (await page.$$(`${ex} .fdrs-row`))[3].click(); await sleep(100);
+  const calls = await page.$$eval(`${ex} .fdrs-detail > ul > li`, (l) => l.map((x) => x.dataset.state).join());
+  ok(`the retried step shows its failed call and a loop (${calls})`, calls === "done,failed,done" && (await count(`${ex} .fdrs-loop`)) === 1);
+  ok("the reasoning and the meter follow the open step", (await text(`${ex} .fdsr h3`)) === "Compared other sailings" && (await text(`${ex} .fdrm-figure[data-kind=time]`)) === "48sCompared other sailings");
+
+  // Resume, take over, mark done, hand back.
+  await click(`${ex} .fdrc-btn[data-kind=pause]`, 1200);
+  ok("Resume moves the run on, opens the step in hand and locks the pick", (await text(`${ex} .fdsr h3`)) === "Book Blue Passage" && (await count(`${ex} .fdrs-detail li[data-state=current]`)) === 1 && (await count(`${ex} .fdsr-use`)) === 0);
+  await click(`${ex} .fdrc-switch [data-side=person]`);
+  const held = await look(); await sleep(700);
+  ok("Take over holds the run", held === (await look()) && (await text(`${ex} .fdrc-text strong`)) === "You have control");
+  await click(`${ex} .fdrs-action[data-kind=done]`);
+  ok("a step done by hand carries the person's name", (await text(`${ex} .fdrs-list > li:nth-child(6)`)).includes("Done by Mara Lindqvist"));
+  await click(`${ex} .fdrc-switch [data-side=agent]`);
+  await page.type(`${ex} .fdrc-drawer textarea`, "Booked by phone.");
+  await click(`${ex} .fdrc-drawer [data-kind=primary]`);
+  ok("handing back passes the note on", (await text(`${ex} .fdrc-text`)).includes("Booked by phone."));
+
+  // Stop after this step, then run again to the end.
+  await click(`${ex} .fdrc-btn[data-kind=stop]`);
+  ok("Stop says what stays done first", (await text(`${ex} .fdrc-drawer`)).includes("3 of 3 containers booked"));
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrc-drawer button")].find((b) => b.textContent === "Stop after this step").click());
+  ok("it finishes the step, then stops", (await waitText(`${ex} .fdrc-text`, "Run stopped", 8000)) && (await steps()).slice(-2).join() === "Told the customers:done,Update the delivery dates:skipped");
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrc-btn")].find((b) => b.textContent === "Run again").click());
+  for (let i = 0; i < 2; i++) await click(`${ex} .fdrm-stepper button:first-child`, 60);
+  ok("the run pauses at its cost limit", (await waitText(`${ex} .fdrm-limit`, "Limit reached", 15000)) && (await text(`${ex} .fdrc-text`)).includes("Reached the cost limit"));
+  for (let i = 0; i < 2; i++) await click(`${ex} .fdrm-stepper button:last-child`, 60);
+  await click(`${ex} .fdrc-btn[data-kind=pause]`);
+  ok("raising the limit lets it finish", (await waitText(`${ex} .fdrc-text`, "Skipper is done", 20000)) && (await text(`${ex} .fdrs-head p`)) === "8 of 8 done");
+
+  // The playground's own Play control.
+  await page.goto(`${BASE}/agents/run-steps`, { waitUntil: "networkidle0" });
+  const s0 = await text("[data-preview-card] .fdrs"); await sleep(500);
+  const still = s0 === (await text("[data-preview-card] .fdrs"));
+  await click("[data-preview-top] [data-run-player]", 900);
+  ok("Run steps plays only when asked, from a button outside the stage", still && s0 !== (await text("[data-preview-card] .fdrs")));
+}
+
 /* ------------------------- Each component's playground ------------------------ */
 const PLAYGROUNDS = {
   "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
@@ -209,9 +272,13 @@ const PLAYGROUNDS = {
   "transformation-trail": { kit: "Provenanceandlicencetrail", root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
   "access-ledger": { kit: "Provenanceandlicencetrail", root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
   "evidence-pack": { kit: "Provenanceandlicencetrail", root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
+  "run-controls": { layer: "agents", kit: "Agentrun", root: ".fdrc", variants: [["Bar", "bar"], ["Panel", "panel"], ["Pill", "pill"]], states: ["Paused", "You have control", "Stopped", "Done"] },
+  "run-steps": { layer: "agents", kit: "Agentrun", root: ".fdrs", variants: [["Thread", "thread"], ["Table", "table"], ["Now", "now"]], states: ["Paused", "You have control", "Step failed", "Finished", "No steps yet", "Loading"] },
+  "step-reasoning": { layer: "agents", kit: "Agentrun", root: ".fdsr", variants: [["Note", "note"], ["Margin", "margin"], ["Line", "line"]], states: ["Changed by a person", "Loading"] },
+  "run-meter": { layer: "agents", kit: "Agentrun", root: ".fdrm", variants: [["Ribbon", "ribbon"], ["Receipt", "receipt"], ["Line", "line"]], states: ["Close to the limit", "Limit reached", "Finished", "Nothing used yet", "Loading"] },
 };
 for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
-  await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/${P.layer ?? "data"}/${slug}`, { waitUntil: "networkidle0" });
   const sel = `[data-preview-card] ${P.root}`;
   const seen = [];
   for (const [label, value] of P.variants) {
@@ -226,7 +293,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await resetAxis("state");
   const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`DataforAI/${P.kit ?? "Annotationreview"}/`));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`${P.layer === "agents" ? "Agentsanddecisions" : "DataforAI"}/${P.kit ?? "Annotationreview"}/`));
 }
 
 // Component behaviour.
@@ -347,12 +414,12 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
-  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI");
+  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI|Agents and decisions");
   const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
-  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4");
+  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4,agent-run:4");
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
-  ok(`sidebar groups screens by layer (${layers})`, layers === "data" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
+  ok(`sidebar groups screens by layer (${layers})`, layers === "data,agents" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
   const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
   ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
   // Accordion: nothing open on the home page, never more than one kit open.
@@ -365,7 +432,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
-  for (const path of ["/", "/data", "/previews", AR, PT]) {
+  for (const path of ["/", "/data", "/previews", AR, PT, "/agents", AG]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
     const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
     ok(`${path} has no "soon" items`, !soon);
@@ -408,7 +475,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
   ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 248 && wCollapsed === 56 && (await asideWidth()) === 56);
   const rail = await page.$$eval("aside nav a", (as) => as.map((a) => a.getAttribute("aria-label")).join("|"));
-  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI");
+  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI|Agents and decisions");
   await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
   ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 248);
 
@@ -422,7 +489,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2].join());
+  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2, ...KIT3].join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
   await sleep(2500);
   const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
@@ -454,8 +521,8 @@ for (const [w, h] of [[768, 1024], [390, 844]]) {
   });
   ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
   const wide = [];
-  for (const slug of [...KIT, ...KIT2, "provenance-trail"]) {
-    await page.goto(`${BASE}/data/${slug}`, { waitUntil: "networkidle0" });
+  for (const slug of [...KIT, ...KIT2, "provenance-trail", ...KIT3, "agent-run"]) {
+    await page.goto(`${BASE}/${slug === "agent-run" || KIT3.includes(slug) ? "agents" : "data"}/${slug}`, { waitUntil: "networkidle0" });
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
   }
   ok(`${w}px: no component page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);

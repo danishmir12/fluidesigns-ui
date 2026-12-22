@@ -9,6 +9,7 @@ import { CodePanel } from "@/components/playground/code-panel";
 import { WipTag } from "@/components/shell/wip-tag";
 import { kitCode } from "@/lib/kit-code";
 import { AnnotationReviewScreen } from "@/templates/annotation-review/annotation-review-screen";
+import { AgentRunScreen } from "@/templates/agent-run/agent-run-screen";
 import { ProvenanceTrailScreen } from "@/templates/provenance-trail/provenance-trail-screen";
 
 /** Example screens per kit. */
@@ -22,6 +23,11 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
     Screen: ProvenanceTrailScreen,
     component: "ProvenanceTrailScreen",
     note: "One licensed dataset, start to finish. Step through the consent versions, open a step to see why clips were left out, drag across the days in the ledger. Build an evidence pack and it appears in the ledger as a new entry.",
+  },
+  "agent-run": {
+    Screen: AgentRunScreen,
+    component: "AgentRunScreen",
+    note: "One run, paused before the first booking. Press Resume to let it carry on, or take over and do a step yourself. Pick another sailing in the reasoning before it books. The run plays at four times its real speed.",
   },
 };
 
