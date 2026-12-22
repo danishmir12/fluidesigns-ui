@@ -14,7 +14,7 @@ execFileSync("node", [`${root}/scripts/gen-sources.mjs`], { stdio: "inherit" });
 await build({
   stdin: {
     contents: `
-      export { ANNOTATION_REVIEW_KIT, PROVENANCE_TRAIL_KIT, DEPLOYMENT_CONSOLE_KIT } from "${root}/src/registry/components.ts";
+      export { ANNOTATION_REVIEW_KIT, PROVENANCE_TRAIL_KIT, DEPLOYMENT_CONSOLE_KIT, USAGE_COST_KIT, AGENT_RUN_KIT } from "${root}/src/registry/components.ts";
       export { kitCode } from "${root}/src/lib/kit-code.ts";
     `,
     resolveDir: root,
@@ -64,7 +64,7 @@ function emit(def, name, cfg) {
 }
 // Every kit component: each variant x size x state, with booleans flipped and
 // tokens nudged on every other one so overrides are exported too.
-for (const D of [...mod.ANNOTATION_REVIEW_KIT, ...mod.PROVENANCE_TRAIL_KIT, ...mod.DEPLOYMENT_CONSOLE_KIT]) {
+for (const D of [...mod.ANNOTATION_REVIEW_KIT, ...mod.PROVENANCE_TRAIL_KIT, ...mod.DEPLOYMENT_CONSOLE_KIT, ...mod.USAGE_COST_KIT, ...mod.AGENT_RUN_KIT]) {
   const states = ["", ...D.axes.states.options.map((o) => o.value)];
   let k = 0;
   for (const v of D.axes.variants.options.map((o) => o.value)) for (const sz of D.axes.sizes.options.map((o) => o.value)) for (const st of states) {
@@ -86,6 +86,8 @@ for (const [kit, screen, defs] of [
   ["annotation-review", "AnnotationReviewScreen", mod.ANNOTATION_REVIEW_KIT],
   ["provenance-trail", "ProvenanceTrailScreen", mod.PROVENANCE_TRAIL_KIT],
   ["deployment-console", "DeploymentConsoleScreen", mod.DEPLOYMENT_CONSOLE_KIT],
+  ["usage-cost", "UsageCostScreen", mod.USAGE_COST_KIT],
+  ["agent-run", "AgentRunScreen", mod.AGENT_RUN_KIT],
 ]) {
   const tabs = mod.kitCode(kit, screen, defs.map((d) => d.slug));
   for (const tab of tabs) for (const f of tab.files) {

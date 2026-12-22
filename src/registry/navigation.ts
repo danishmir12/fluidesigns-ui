@@ -120,14 +120,38 @@ export const NAVIGATION: NavSection[] = [
     base: "/evals",
     description: "Knowing the AI works, before and after launch.",
     audience: "Engineering and AI platform leads, who want regressions caught, every step explained and spend kept in check.",
-    items: [],
+    items: [
+      {
+        slug: "usage-cost",
+        title: "Usage and cost",
+        tag: "Kit",
+        summary: "Four components to keep AI spend in check: where the month is heading, the limit, what the money goes on, and who hears about it.",
+        composedOf: ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"],
+      },
+      { slug: "spend-forecast", parent: "usage-cost", title: "Spend forecast", summary: "The month so far, where it is heading, and the days that stood out." },
+      { slug: "spend-limit", parent: "usage-cost", title: "Spend limit", summary: "Spend against a limit you can drag, with the day you will reach it." },
+      { slug: "cost-breakdown", parent: "usage-cost", title: "Cost breakdown", summary: "Cost by model, team or feature, set against the requests behind it." },
+      { slug: "spend-alerts", parent: "usage-cost", title: "Spend alerts", summary: "Alert points you place on the budget, and the alerts that have fired." },
+    ],
   },
   {
     title: "Agents and decisions",
     base: "/agents",
     description: "AI that does work and helps leaders decide.",
     audience: "Executives and operators, who need reasoning, sources and impact in business terms, with a person approving what matters.",
-    items: [],
+    items: [
+      {
+        slug: "agent-run",
+        title: "Agent run",
+        tag: "Kit",
+        summary: "Four components to watch an agent work: who has control, each step and the tools it used, why it did that, and what it cost.",
+        composedOf: ["run-controls", "run-steps", "step-reasoning", "run-meter"],
+      },
+      { slug: "run-controls", parent: "agent-run", title: "Run controls", summary: "Pause, stop or take over, and hand back with a note." },
+      { slug: "run-steps", parent: "agent-run", title: "Run steps", summary: "Each step and its tool calls, on a thread that loops where the agent tried again." },
+      { slug: "step-reasoning", parent: "agent-run", title: "Step reasoning", summary: "Why it did that, with the words it relied on and the options it turned down." },
+      { slug: "run-meter", parent: "agent-run", title: "Run meter", summary: "Time and cost joined step by step, with a limit you can change." },
+    ],
   },
 ];
 

@@ -24,7 +24,7 @@ for (const page of existsSync(tplDir) ? readdirSync(tplDir) : []) {
   const dir = join(tplDir, page);
   if (!statSync(dir).isDirectory()) continue;
   for (const file of readdirSync(dir)) {
-    if (/\.(tsx|css)$/.test(file) || file === "sample-data.ts") sources[`templates/${page}/${file}`] = readFileSync(join(dir, file), "utf8");
+    if (/\.(tsx?|css)$/.test(file)) sources[`templates/${page}/${file}`] = readFileSync(join(dir, file), "utf8");
   }
 }
 

@@ -22,7 +22,21 @@ const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-
 const PT = "/data/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
 const DC = "/private-ai/deployment-console";
-const KIT3 = ["model-placement", "trust-check", "traffic-split", "live-logs"];
+const KIT_DC = ["model-placement", "trust-check", "traffic-split", "live-logs"];
+const UC = "/evals/usage-cost";
+const KIT3 = ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"];
+const AG = "/agents/agent-run";
+const KIT4 = ["run-controls", "run-steps", "step-reasoning", "run-meter"];
+/** Every kit on the site, in navigation order. A new kit needs one line here; the structure checks below read it. */
+const SCREENS = [
+  { base: "/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
+  { base: "/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
+  { base: "/private-ai", layer: "Private AI and deployment", slug: "deployment-console", title: "Deployment console", parts: KIT_DC },
+  { base: "/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
+  { base: "/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
+];
+const BASES = [...new Set(SCREENS.map((s) => s.base))];
+const LAYERS = [...new Set(SCREENS.map((s) => s.layer))];
 const ex = "[data-kit-example]";
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
@@ -207,7 +221,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const parts = await page.$eval(ex, (r) => [".fdmp", ".fdtc", ".fdts", ".fdll"].filter((c) => r.querySelector(c)).length);
   await sleep(1500);
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
-  ok(`deployment kit lists its 4 components, the example uses all ${parts}, nothing moves by itself (${moving} running)`, cards === KIT3.join() && parts === 4 && moving === 0);
+  ok(`deployment kit lists its 4 components, the example uses all ${parts}, nothing moves by itself (${moving} running)`, cards === KIT_DC.join() && parts === 4 && moving === 0);
   const text = (sel) => page.$eval(sel, (e) => e.textContent);
   const count = (sel) => page.$$eval(sel, (e) => e.length);
   const clickText = (sel, t) => page.evaluate((s, x) => [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && e.textContent.includes(x)).click(), sel, t);
@@ -271,6 +285,150 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`Follow adds lines only until Pause (${n0}, ${n1}, then ${n2}, ${n3}) and holds still when scrolled up`, n0 === n1 && n2 > n1 && n2 === n3 && jump && held === 0);
 }
 
+/* --------------------------- Usage and cost: the kit -------------------------- */
+{
+  await page.goto(`${BASE}${UC}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/usage-cost-kit-1440.png", fullPage: true });
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdusf", ".fdul", ".fducb", ".fdual"].filter((c) => r.querySelector(c)).length);
+  ok(`usage kit lists its 4 components and the example uses all ${parts}`, cards === KIT3.join() && parts === 4);
+  await sleep(1000);
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`nothing on the usage page moves by itself (${moving} running)`, moving === 0);
+
+  // Every split adds up to the same total.
+  const splits = [];
+  for (const tab of await page.$$(`${ex} .fducb-tabs button`)) {
+    await tab.click(); await sleep(60);
+    splits.push(await page.$$eval(`${ex} .fducb-row > strong`, (e) => e.reduce((a, x) => a + Number(x.textContent.replace(/\D/g, "")), 0)));
+  }
+  const spent = Number((await text(`${ex} .fdul-amount strong`)).replace(/\D/g, ""));
+  ok(`model, team and feature all add up to the amount spent (${splits.join(", ")}; ${spent})`, splits.length === 3 && splits.every((s) => s === spent));
+
+  // Dragging the limit moves the date, the forecast's line and the alerts.
+  const pace0 = await text(`${ex} .fdul-pace`);
+  const over0 = await text(`${ex} .fdusf-sub`);
+  const handle = await page.$(`${ex} .fdul-handle`);
+  await handle.scrollIntoView();
+  const h = await handle.boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2 - 40, h.y + h.height / 2, { steps: 6 });
+  await page.mouse.up(); await sleep(100);
+  const dragged = Number(await page.$eval(`${ex} .fdul-handle`, (e) => e.getAttribute("aria-valuenow")));
+  const line = await text(`${ex} .fdusf-limit`);
+  ok(`dragging the limit down (${dragged}) brings the date forward and moves the forecast's line (${pace0} -> ${await text(`${ex} .fdul-pace`)}; ${line})`, dragged < 20000 && dragged % 500 === 0 && (await text(`${ex} .fdul-pace`)) !== pace0 && line.replace(/\D/g, "") === String(dragged) && (await text(`${ex} .fdusf-sub`)) !== over0);
+  await page.focus(`${ex} .fdul-handle`);
+  for (let i = 0; i < 3; i++) await key("PageUp");
+  ok(`Page Up raises the limit until the month is on track (${await text(`${ex} .fdul-pace`)})`, (await text(`${ex} .fdul-pace`)).startsWith("On track") && (await text(`${ex} .fdusf-sub`)).includes("under the limit"));
+
+  // The breakdown filters the forecast; an alert's button does the same.
+  const title = () => text(`${ex} .fdusf h3`);
+  await (await page.$$(`${ex} .fducb-row`))[0].click(); await sleep(80);
+  const t1 = await title();
+  await (await page.$$(`${ex} .fducb-row`))[0].click(); await sleep(80);
+  const t2 = await title();
+  await page.click(`${ex} .fdual-go`); await sleep(120);
+  const t3 = await title();
+  const tab = await text(`${ex} .fducb-tabs [aria-pressed=true]`);
+  ok(`opening an item shows its own forecast (${t1}), closing it goes back (${t2}), an alert opens its cause (${t3}, ${tab})`, t1 !== "All spend" && t2 === "All spend" && t3 === "Task planner" && tab === "Feature" && !!(await page.$(`${ex} .fducb-parts`)));
+
+  // On their own playgrounds.
+  await page.goto(`${BASE}/evals/spend-forecast`, { waitUntil: "networkidle0" });
+  const card = "[data-preview-card]";
+  await page.focus(`${card} .fdusf-plot`);
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowLeft");
+  await sleep(80);
+  const tip = await text(`${card} .fdusf-tip`);
+  ok(`arrow keys walk the days, and the marked one says why (${tip})`, tip.startsWith("16 Dec") && tip.includes("1,900 times"));
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => [...document.querySelectorAll("[data-preview-card] .fdusf-views button")][1].click()); await sleep(80);
+  const bars = await page.$$eval(`${card} .fdusf-bars span`, (b) => [b.length, b.filter((x) => x.hasAttribute("data-expected")).length].join());
+  ok(`Per day shows 31 bars, 9 of them expected (${bars})`, bars === "31,9");
+
+  await page.goto(`${BASE}/evals/spend-alerts`, { waitUntil: "networkidle0" });
+  const bells = () => page.$$eval(`${card} .fdual-point`, (b) => b.map((x) => x.getAttribute("aria-valuenow")).join());
+  const b0 = await bells();
+  const bell = await (await page.$$(`${card} .fdual-point`))[1].boundingBox();
+  const rail = await (await page.$(`${card} .fdual-track`)).boundingBox();
+  await page.mouse.move(bell.x + 14, bell.y + 14); await page.mouse.down();
+  await page.mouse.move(rail.x + rail.width * 0.65, bell.y + 14, { steps: 6 }); await page.mouse.up(); await sleep(80);
+  const b1 = await bells();
+  await page.click(`${card} .fdual-add`); await sleep(80);
+  const b2 = await bells();
+  await page.click(`${card} .fdual-remove`); await sleep(80);
+  ok(`bells drag in steps of five (${b0} -> ${b1}), Add places one (${b2}), Remove takes it away`, b1 === "50,65,95" && b2.split(",").length === 4 && (await bells()) === b1);
+  while (await page.$(`${card} .fdual-done`)) { await page.click(`${card} .fdual-done`); await sleep(50); }
+  ok("Done clears the alerts", (await text(`${card} .fdual`)).includes("Nothing needs you right now"));
+
+  await page.goto(`${BASE}/evals/spend-limit`, { waitUntil: "networkidle0" });
+  await pick("state", "No limit set");
+  await page.click(`${card} .fdul-set`); await sleep(80);
+  ok(`Set a limit starts above what is expected (${await text(`${card} .fdul-amount`)})`, (await text(`${card} .fdul-pace`)).startsWith("On track"));
+}
+
+/* ----------------------------- Agent run: the kit ---------------------------- */
+{
+  await page.goto(`${BASE}${AG}`, { waitUntil: "networkidle0" });
+  await page.screenshot({ path: SHOTS + "/agent-run-kit-1440.png", fullPage: true });
+  const text = (sel) => page.$eval(sel, (e) => e.textContent);
+  const count = (sel) => page.$$eval(sel, (e) => e.length);
+  const click = async (sel, wait = 100) => { await page.click(sel); await sleep(wait); };
+  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const parts = await page.$eval(ex, (r) => [".fdrc", ".fdrs", ".fdsr", ".fdrm"].filter((c) => r.querySelector(c)).length);
+  ok(`agent run kit lists its 4 components and the example uses all ${parts}`, cards === KIT4.join() && parts === 4);
+  const look = () => page.$eval(ex, (r) => r.textContent);
+  const a = await look(); await sleep(1200);
+  const moving = await page.evaluate(() => document.getAnimations().filter((x) => x.playState === "running").length);
+  ok(`the run waits for Resume (${moving} animations)`, a === (await look()) && moving === 0 && (await text(`${ex} .fdrc-text strong`)) === "Skipper is paused");
+
+  // Reasoning: sources, and another pick changes the plan.
+  await click(`${ex} .fdsr-fact`);
+  ok("marked words open the source they rest on", (await text(`${ex} .fdsr-source`)).includes("Oakline contract, page 4"));
+  await click(`${ex} .fdsr-use[aria-label^="Use Blue Passage"]`);
+  const steps = () => page.$$eval(`${ex} .fdrs-list > li`, (l) => l.map((x) => `${x.querySelector("strong").textContent}:${x.dataset.state}`));
+  ok("picking another sailing changes the step ahead", (await steps())[5] === "Book Blue Passage:current" && (await text(`${ex} .fdsr-picked`)) === "Picked by Mara");
+
+  // Steps, reasoning and meter share the open step.
+  await (await page.$$(`${ex} .fdrs-row`))[3].click(); await sleep(100);
+  const calls = await page.$$eval(`${ex} .fdrs-detail > ul > li`, (l) => l.map((x) => x.dataset.state).join());
+  ok(`the retried step shows its failed call and a loop (${calls})`, calls === "done,failed,done" && (await count(`${ex} .fdrs-loop`)) === 1);
+  ok("the reasoning and the meter follow the open step", (await text(`${ex} .fdsr h3`)) === "Compared other sailings" && (await text(`${ex} .fdrm-figure[data-kind=time]`)) === "48sCompared other sailings");
+
+  // Resume, take over, mark done, hand back.
+  await click(`${ex} .fdrc-btn[data-kind=pause]`, 1200);
+  ok("Resume moves the run on, opens the step in hand and locks the pick", (await text(`${ex} .fdsr h3`)) === "Book Blue Passage" && (await count(`${ex} .fdrs-detail li[data-state=current]`)) === 1 && (await count(`${ex} .fdsr-use`)) === 0);
+  await click(`${ex} .fdrc-switch [data-side=person]`);
+  const held = await look(); await sleep(700);
+  ok("Take over holds the run", held === (await look()) && (await text(`${ex} .fdrc-text strong`)) === "You have control");
+  await click(`${ex} .fdrs-action[data-kind=done]`);
+  ok("a step done by hand carries the person's name", (await text(`${ex} .fdrs-list > li:nth-child(6)`)).includes("Done by Mara Lindqvist"));
+  await click(`${ex} .fdrc-switch [data-side=agent]`);
+  await page.type(`${ex} .fdrc-drawer textarea`, "Booked by phone.");
+  await click(`${ex} .fdrc-drawer [data-kind=primary]`);
+  ok("handing back passes the note on", (await text(`${ex} .fdrc-text`)).includes("Booked by phone."));
+
+  // Stop after this step, then run again to the end.
+  await click(`${ex} .fdrc-btn[data-kind=stop]`);
+  ok("Stop says what stays done first", (await text(`${ex} .fdrc-drawer`)).includes("3 of 3 containers booked"));
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrc-drawer button")].find((b) => b.textContent === "Stop after this step").click());
+  ok("it finishes the step, then stops", (await waitText(`${ex} .fdrc-text`, "Run stopped", 8000)) && (await steps()).slice(-2).join() === "Told the customers:done,Update the delivery dates:skipped");
+  await page.evaluate(() => [...document.querySelectorAll("[data-kit-example] .fdrc-btn")].find((b) => b.textContent === "Run again").click());
+  for (let i = 0; i < 2; i++) await click(`${ex} .fdrm-stepper button:first-child`, 60);
+  ok("the run pauses at its cost limit", (await waitText(`${ex} .fdrm-limit`, "Limit reached", 15000)) && (await text(`${ex} .fdrc-text`)).includes("Reached the cost limit"));
+  for (let i = 0; i < 2; i++) await click(`${ex} .fdrm-stepper button:last-child`, 60);
+  await click(`${ex} .fdrc-btn[data-kind=pause]`);
+  ok("raising the limit lets it finish", (await waitText(`${ex} .fdrc-text`, "Skipper is done", 20000)) && (await text(`${ex} .fdrs-head p`)) === "8 of 8 done");
+
+  // The playground's own Play control.
+  await page.goto(`${BASE}/agents/run-steps`, { waitUntil: "networkidle0" });
+  const s0 = await text("[data-preview-card] .fdrs"); await sleep(500);
+  const still = s0 === (await text("[data-preview-card] .fdrs"));
+  await click("[data-preview-top] [data-run-player]", 900);
+  ok("Run steps plays only when asked, from a button outside the stage", still && s0 !== (await text("[data-preview-card] .fdrs")));
+}
+
 /* ------------------------- Each component's playground ------------------------ */
 const PLAYGROUNDS = {
   "review-queue-bar": { root: ".fdrq", variants: [["Bar", "bar"], ["Floating", "floating"], ["Minimal", "minimal"]], states: ["Ready to submit", "Submitting", "Submitted", "Submit failed"] },
@@ -279,17 +437,26 @@ const PLAYGROUNDS = {
   "review-decision": { root: ".fdrd", variants: [["Buttons", "buttons"], ["Segmented", "segmented"], ["Compact", "compact"]], states: ["Decided", "Saving", "Disabled"] },
   "guideline-card": { root: ".fdgc", variants: [["Card", "card"], ["Inline", "inline"], ["Callout", "callout"]], states: ["Rule changed", "Loading"] },
   "agreement-meter": { root: ".fdam", variants: [["Ring", "ring"], ["Bar", "bar"], ["Badge", "badge"]], states: ["Low agreement", "Loading"] },
-  "licence-record": { kit: "Provenanceandlicencetrail", root: ".fdlr", variants: [["Deed", "deed"], ["Panel", "panel"], ["Strip", "strip"]], states: ["Ending soon", "Withdrawn", "Loading"] },
-  "transformation-trail": { kit: "Provenanceandlicencetrail", root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
-  "access-ledger": { kit: "Provenanceandlicencetrail", root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
-  "evidence-pack": { kit: "Provenanceandlicencetrail", root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
-  "model-placement": { base: DC, root: ".fdmp", variants: [["Floor plan", "plan"], ["List", "list"], ["Panel", "panel"]], states: ["All healthy", "A model is down", "Nothing deployed", "Loading"] },
-  "trust-check": { base: DC, root: ".fdtc", variants: [["Card", "card"], ["Rows", "rows"], ["Badge", "badge"]], states: ["Build changed", "Check ran out", "Memory not encrypted", "Checking", "Loading"] },
-  "traffic-split": { base: DC, root: ".fdts", variants: [["Flow", "flow"], ["List", "list"], ["Bar", "bar"]], states: ["One version live", "Change fails", "View only", "Loading"] },
-  "live-logs": { base: DC, root: ".fdll", variants: [["Console", "console"], ["Errors", "errors"], ["Tail", "tail"]], states: ["No errors", "Connection lost", "No lines yet", "Loading"] },
+  "licence-record": { root: ".fdlr", variants: [["Deed", "deed"], ["Panel", "panel"], ["Strip", "strip"]], states: ["Ending soon", "Withdrawn", "Loading"] },
+  "transformation-trail": { root: ".fdtt", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
+  "access-ledger": { root: ".fdal", variants: [["Table", "table"], ["Feed", "feed"], ["Recent", "recent"]], states: ["No entries yet", "Loading"] },
+  "evidence-pack": { root: ".fdep", variants: [["Builder", "builder"], ["Panel", "panel"], ["Bar", "bar"]], states: ["Building", "Built", "Failed"] },
+  "model-placement": { root: ".fdmp", variants: [["Floor plan", "plan"], ["List", "list"], ["Panel", "panel"]], states: ["All healthy", "A model is down", "Nothing deployed", "Loading"] },
+  "trust-check": { root: ".fdtc", variants: [["Card", "card"], ["Rows", "rows"], ["Badge", "badge"]], states: ["Build changed", "Check ran out", "Memory not encrypted", "Checking", "Loading"] },
+  "traffic-split": { root: ".fdts", variants: [["Flow", "flow"], ["List", "list"], ["Bar", "bar"]], states: ["One version live", "Change fails", "View only", "Loading"] },
+  "live-logs": { root: ".fdll", variants: [["Console", "console"], ["Errors", "errors"], ["Tail", "tail"]], states: ["No errors", "Connection lost", "No lines yet", "Loading"] },
+  "spend-forecast": { root: ".fdusf", variants: [["Chart", "chart"], ["Tile", "tile"], ["Inline", "inline"]], states: ["Early in the month", "Nothing spent", "Loading"] },
+  "spend-limit": { root: ".fdul", variants: [["Meter", "meter"], ["Dial", "dial"], ["Strip", "strip"]], states: ["On track", "Over the limit", "No limit set", "Loading"] },
+  "cost-breakdown": { root: ".fducb", variants: [["Ribbon", "ribbon"], ["Bars", "bars"], ["Receipt", "receipt"]], states: ["Nothing spent", "Loading"] },
+  "spend-alerts": { root: ".fdual", variants: [["Rail", "rail"], ["Inbox", "inbox"], ["Banner", "banner"]], states: ["All clear", "No alerts set", "Loading"] },
+  "run-controls": { root: ".fdrc", variants: [["Bar", "bar"], ["Panel", "panel"], ["Pill", "pill"]], states: ["Paused", "You have control", "Stopped", "Done"] },
+  "run-steps": { root: ".fdrs", variants: [["Thread", "thread"], ["Table", "table"], ["Now", "now"]], states: ["Paused", "You have control", "Step failed", "Finished", "No steps yet", "Loading"] },
+  "step-reasoning": { root: ".fdsr", variants: [["Note", "note"], ["Margin", "margin"], ["Line", "line"]], states: ["Changed by a person", "Loading"] },
+  "run-meter": { root: ".fdrm", variants: [["Ribbon", "ribbon"], ["Receipt", "receipt"], ["Line", "line"]], states: ["Close to the limit", "Limit reached", "Finished", "Nothing used yet", "Loading"] },
 };
 for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
-  await page.goto(`${BASE}${P.base ? "/private-ai" : "/data"}/${slug}`, { waitUntil: "networkidle0" });
+  const screen = SCREENS.find((s) => s.parts.includes(slug));
+  await page.goto(`${BASE}${screen.base}/${slug}`, { waitUntil: "networkidle0" });
   const sel = `[data-preview-card] ${P.root}`;
   const seen = [];
   for (const [label, value] of P.variants) {
@@ -304,7 +471,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await resetAxis("state");
   const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(P.base ? "PrivateAIanddeployment/Deploymentconsole/" : `DataforAI/${P.kit ?? "Annotationreview"}/`));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`${screen.layer}/${screen.title}/`.replace(/\s/g, "")));
 }
 
 // Component behaviour.
@@ -425,12 +592,12 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
   const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
-  ok(`/ shows only the layers with something built (${map})`, map === "Data for AI|Private AI and deployment");
+  ok(`/ shows only the layers with something built (${map})`, map === LAYERS.join("|"));
   const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
-  ok(`/ lists each kit with its components (${homeKits})`, homeKits === "annotation-review:6,provenance-trail:4,deployment-console:4");
+  ok(`/ lists each kit with its components (${homeKits})`, homeKits === SCREENS.map((s) => `${s.slug}:${s.parts.length}`).join());
   const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
   const navText = await page.$eval("aside nav", (n) => n.textContent);
-  ok(`sidebar groups screens by layer (${layers})`, layers === "data,private-ai" && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
+  ok(`sidebar groups screens by layer (${layers})`, layers === BASES.map((x) => x.slice(1)).join() && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
   const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
   ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
   // Accordion: nothing open on the home page, never more than one kit open.
@@ -443,7 +610,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
   await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
   ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
-  for (const path of ["/", "/data", "/previews", AR, PT, "/private-ai", DC]) {
+  for (const path of ["/", "/previews", ...BASES, ...SCREENS.map((s) => `${s.base}/${s.slug}`)]) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
     const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
     ok(`${path} has no "soon" items`, !soon);
@@ -486,7 +653,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
   ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 248 && wCollapsed === 56 && (await asideWidth()) === 56);
   const rail = await page.$$eval("aside nav a", (as) => as.map((a) => a.getAttribute("aria-label")).join("|"));
-  ok(`the rail links Previews and every built layer (${rail})`, rail === "Previews|Data for AI|Private AI and deployment");
+  ok(`the rail links Previews and every built layer (${rail})`, rail === ["Previews", ...LAYERS].join("|"));
   await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
   ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 248);
 
@@ -500,7 +667,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === [...KIT, ...KIT2, ...KIT3].join());
+  ok(`previews has a tab per component (${tabs})`, tabs === SCREENS.flatMap((s) => s.parts).join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
   await sleep(2500);
   const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
@@ -532,9 +699,9 @@ for (const [w, h] of [[768, 1024], [390, 844]]) {
   });
   ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
   const wide = [];
-  for (const path of [...[...KIT, ...KIT2, "provenance-trail"].map((s) => `/data/${s}`), ...[...KIT3, "deployment-console"].map((s) => `/private-ai/${s}`)]) {
-    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
-    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(path);
+  for (const [slug, base] of SCREENS.flatMap((s) => [...s.parts, s.slug].map((x) => [x, s.base]))) {
+    await page.goto(`${BASE}${base}/${slug}`, { waitUntil: "networkidle0" });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
   }
   ok(`${w}px: no component page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);
 }
