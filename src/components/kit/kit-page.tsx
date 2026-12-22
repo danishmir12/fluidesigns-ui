@@ -10,6 +10,7 @@ import { WipTag } from "@/components/shell/wip-tag";
 import { kitCode } from "@/lib/kit-code";
 import { AnnotationReviewScreen } from "@/templates/annotation-review/annotation-review-screen";
 import { ProvenanceTrailScreen } from "@/templates/provenance-trail/provenance-trail-screen";
+import { UsageCostScreen } from "@/templates/usage-cost/usage-cost-screen";
 
 /** Example screens per kit. */
 const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: string; note: string }> = {
@@ -22,6 +23,11 @@ const EXAMPLES: Record<string, { Screen: () => React.ReactNode; component: strin
     Screen: ProvenanceTrailScreen,
     component: "ProvenanceTrailScreen",
     note: "One licensed dataset, start to finish. Step through the consent versions, open a step to see why clips were left out, drag across the days in the ledger. Build an evidence pack and it appears in the ledger as a new entry.",
+  },
+  "usage-cost": {
+    Screen: UsageCostScreen,
+    component: "UsageCostScreen",
+    note: "One company's December. Drag the limit and the forecast and the alerts follow it. Open a model, team or feature to see only its spend in the forecast. Point at the marked day to see what went wrong.",
   },
 };
 

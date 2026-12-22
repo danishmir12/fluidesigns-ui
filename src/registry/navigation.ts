@@ -108,7 +108,19 @@ export const NAVIGATION: NavSection[] = [
     base: "/evals",
     description: "Knowing the AI works, before and after launch.",
     audience: "Engineering and AI platform leads, who want regressions caught, every step explained and spend kept in check.",
-    items: [],
+    items: [
+      {
+        slug: "usage-cost",
+        title: "Usage and cost",
+        tag: "Kit",
+        summary: "Four components to keep AI spend in check: where the month is heading, the limit, what the money goes on, and who hears about it.",
+        composedOf: ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"],
+      },
+      { slug: "spend-forecast", parent: "usage-cost", title: "Spend forecast", summary: "The month so far, where it is heading, and the days that stood out." },
+      { slug: "spend-limit", parent: "usage-cost", title: "Spend limit", summary: "Spend against a limit you can drag, with the day you will reach it." },
+      { slug: "cost-breakdown", parent: "usage-cost", title: "Cost breakdown", summary: "Cost by model, team or feature, set against the requests behind it." },
+      { slug: "spend-alerts", parent: "usage-cost", title: "Spend alerts", summary: "Alert points you place on the budget, and the alerts that have fired." },
+    ],
   },
   {
     title: "Agents and decisions",

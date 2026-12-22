@@ -1,0 +1,17 @@
+/* Layout for the example Usage and cost screen. The components bring their own styles. */
+.fduc { container-type: inline-size; box-sizing: border-box; width: 100%; padding: 14px; border: 1px solid #e5e7ef; border-radius: 20px; background: #f3f4f9; color: #1a1d2b; font-size: 13px; }
+.fduc *, .fduc *::before, .fduc *::after { box-sizing: border-box; }
+.fduc-head { padding: 4px 4px 16px; }
+.fduc-head h2 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -0.018em; }
+.fduc-head p { margin: 1px 0 0; color: #686e82; }
+.fduc-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 14px; align-items: start; }
+.fduc-work, .fduc-side { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+
+/* Below ~900px the limit and the alerts move under the charts, side by side while there's room. */
+@container (max-width: 900px) {
+  .fduc-main { grid-template-columns: minmax(0, 1fr); }
+  .fduc-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@container (max-width: 640px) {
+  .fduc-side { display: flex; align-items: stretch; }
+}
