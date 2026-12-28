@@ -1,62 +1,64 @@
-/** "ring": a dial with the score inside. "bar": a big number over a bar with a target tick. "badge": one inline pill. */
-export type AgreementMeterVariant = "ring" | "bar" | "badge";
+/** "full": the meter, with the picked item under it. "compact": the meter alone. "badge": one inline pill. */
+export type AgreementMeterVariant = "full" | "compact" | "badge";
 export type AgreementMeterSize = "sm" | "md" | "lg";
 export type AgreementMeterStatus = "ready" | "loading";
 
-/** One person's agreement with the consensus (or with the other annotators). */
+export interface AgreementLabel {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface AgreementPerson {
   id: string;
   name: string;
   avatarUrl?: string;
-  /** 0–1. */
-  value: number;
-  /** Shown when the row is opened, e.g. "Differs on Pour and Stir". */
-  note?: string;
+}
+
+/** One thing several people labelled: a clip, a photo, a message. */
+export interface AgreementItem {
+  id: string;
+  name: string;
+  /** What each person said, by person id: the id of a label. Items with fewer than two answers are left out. */
+  votes: Record<string, string>;
+  /** A picture of it. */
+  image?: string;
 }
 
 export interface AgreementMeterTokens {
   radius: number;
   padding: number;
   fontSize: number;
-  /** Ring diameter, in px. */
-  ringSize: number;
-  /** Ring and bar thickness, in px. */
-  thickness: number;
+  /** Height of one person's row. */
+  rowHeight: number;
+  cellRadius: number;
+  /** Width of the picture of the picked item. */
+  pictureWidth: number;
   background: string;
   borderColor: string;
   textColor: string;
   mutedColor: string;
-  trackColor: string;
-  /** Colour at or above `goodAt`. */
-  goodColor: string;
-  /** Colour at or above `fairAt`. */
-  fairColor: string;
-  /** Colour below `fairAt`. */
-  lowColor: string;
+  /** Items everyone agrees on. */
+  agreeColor: string;
+  /** An answer that differs from the others. */
+  differColor: string;
 }
 
 export interface AgreementMeterProps {
-  /** Agreement, 0–1. */
-  value: number;
-  /** Heading, e.g. "Reviewer agreement". */
-  label?: string;
-  /** Sentence under the number, e.g. "2.6 of 3 people agree on an average span". */
-  caption?: string;
-  /** A statistic to show beside the score, e.g. { name: "Fleiss' κ", value: "0.61" }. */
-  metric?: { name: string; value: string };
-  /** Bar for the dataset, 0–1. Drawn as a tick; the score reads "above" or "below target". */
+  /** Everything that was labelled. The score, the rows and the order are all worked out from the votes. */
+  items: AgreementItem[];
+  people: AgreementPerson[];
+  labels: AgreementLabel[];
+  /** What one item is called, and many. Default ["item", "items"]. */
+  noun?: [one: string, many: string];
+  /** Share of items everyone should agree on, 0–1. Drawn as a line across the meter. */
   target?: number;
-  /** Change since the last batch, in points (e.g. +4). */
-  delta?: number;
-  /** One row per person. Rows open on click to show the person's note and how far they are from the target. */
-  people?: AgreementPerson[];
-  /** The open person row. Leave unset to let the meter keep it. */
-  selectedPersonId?: string | null;
-  /** Called when a person row is opened (id) or closed (null). */
-  onSelectPerson?: (id: string | null) => void;
-  /** Thresholds for good and fair, 0–1. Defaults 0.8 and 0.6. */
-  goodAt?: number;
-  fairAt?: number;
+  /** Adds Fleiss' kappa: agreement beyond what chance alone would give. */
+  showKappa?: boolean;
+  /** The picked item. Leave out to let the meter keep it; it starts on the first one people differ on. */
+  selectedId?: string;
+  defaultSelectedId?: string;
+  onSelect?: (id: string) => void;
   variant?: AgreementMeterVariant;
   size?: AgreementMeterSize;
   status?: AgreementMeterStatus;

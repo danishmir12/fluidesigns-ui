@@ -18,7 +18,7 @@ export const LIBRARY: NavItem[] = [
   { slug: "video-annotation", title: "Video annotation", summary: "Draw boxes on real footage and follow things through it." },
   { slug: "label-timeline", title: "Video label timeline", summary: "What happens in a clip, under its own frames." },
   { slug: "call-timeline", title: "Call label timeline", summary: "What happened in a support call, word by word." },
-  { slug: "agreement-meter", title: "Agreement meter", summary: "How far annotators agree, and who differs on what." },
+  { slug: "agreement-meter", title: "Agreement meter", summary: "How far people agree, drawn from the clips they labelled." },
   { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, and what each one removed." },
 ];
 
