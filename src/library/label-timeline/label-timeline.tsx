@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { Check, ChevronDown, ChevronRight, Maximize2, Minimize2, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, Maximize2, Minimize2, Minus, Pause, Pencil, Play, Plus, Undo2 } from "lucide-react";
 import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelTimelineVariant, TimelineLabel, TimelinePerson, TimelineSegment } from "./types";
 import "./label-timeline.css";
 
@@ -106,6 +106,136 @@ function Faces({ people }: { people: TimelinePerson[] }) {
   );
 }
 
+/** White on a dark label, dark on a light one. */
+const inkOn = (color: string) => {
+  const hex = /^#([\da-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return undefined;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128 ? "#ffffff" : undefined;
+};
+
+/** Colours offered for a new label. Any other can be mixed. */
+const LABEL_COLORS = ["#bce3f8", "#d8cbfb", "#fae08a", "#c1e7bb", "#fbc8b6", "#fab9d3", "#b4e6dc", "#c9d3fb", "#f8cd96", "#e2d5c3", "#e4e5e9"];
+
+interface LabelMenuProps {
+  labels: TimelineLabel[];
+  /** The label it has now; null when that is still open. */
+  value: string | null;
+  onPick: (id: string) => void;
+  /** Leave out to keep to the labels given. */
+  onLabels?: (labels: TimelineLabel[], added?: string) => void;
+  /** Labels in use can be renamed and recoloured, but not deleted. */
+  inUse: (id: string) => boolean;
+  /** What else to say on its row. */
+  note?: (id: string) => ReactNode;
+}
+
+/** Pick a label, add one, or change one. */
+function LabelMenu({ labels, value, onPick, onLabels, inUse, note, ...place }: LabelMenuProps) {
+  const [form, setForm] = useState<{ id?: string; name: string; color: string } | null>(null);
+  /** Back from the form, whose buttons are gone: New label takes the keyboard, so Escape still closes. */
+  const [back, setBack] = useState(false);
+  const leave = () => {
+    setBack(true);
+    setForm(null);
+  };
+  const name = form?.name.trim() ?? "";
+  const taken = labels.some((l) => l.id !== form?.id && l.name.toLowerCase() === name.toLowerCase());
+
+  const save = () => {
+    if (!form || !name || taken) return;
+    if (form.id) {
+      onLabels?.(labels.map((l) => (l.id === form.id ? { ...l, name, color: form.color } : l)));
+      return leave();
+    }
+    const base = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
+    let id = base;
+    for (let n = 2; labels.some((l) => l.id === id); n++) id = `${base}-${n}`;
+    onLabels?.([...labels, { id, name, color: form.color }], id);
+  };
+
+  if (form)
+    return (
+      <span
+        {...place}
+        className="fdlt-menu fdlt-form"
+        role="dialog"
+        aria-label={form.id ? "Edit label" : "New label"}
+        // Typing here is only typing: no shortcuts. Escape still closes it.
+        onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+      >
+        <span className="fdlt-field">
+          <i style={{ background: form.color }} />
+          <input
+            type="text"
+            autoFocus
+            maxLength={40}
+            placeholder="Label name"
+            aria-label="Label name"
+            aria-invalid={taken || undefined}
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
+        </span>
+        <span className="fdlt-colors" role="group" aria-label="Colour">
+          {LABEL_COLORS.map((c) => (
+            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={form.color === c} style={{ background: c }} onClick={() => setForm({ ...form, color: c })} />
+          ))}
+          <label title="Any colour" data-on={!LABEL_COLORS.includes(form.color) || undefined}>
+            <input type="color" aria-label="Any colour" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+          </label>
+        </span>
+        <span className="fdlt-actions">
+          {taken ? (
+            <span role="alert">That name is taken</span>
+          ) : (
+            form.id &&
+            !inUse(form.id) && (
+              <button type="button" onClick={() => { onLabels?.(labels.filter((l) => l.id !== form.id)); leave(); }}>
+                Delete
+              </button>
+            )
+          )}
+          <button type="button" onClick={leave}>
+            Cancel
+          </button>
+          <button type="button" className="fdlt-save" disabled={!name || taken} onClick={save}>
+            {form.id ? "Save" : "Add"}
+          </button>
+        </span>
+      </span>
+    );
+
+  return (
+    <span {...place} className="fdlt-menu" role="menu" aria-label="Label">
+      <span className="fdlt-options" role="none">
+        {labels.map((l) => (
+          <span key={l.id} className="fdlt-option" role="none">
+            <button type="button" role="menuitemradio" aria-checked={l.id === value} autoFocus={l.id === value} onClick={() => onPick(l.id)}>
+              <i style={{ background: l.color }} />
+              {l.name}
+              {l.id === value && <Check aria-hidden />}
+              {note?.(l.id)}
+            </button>
+            {onLabels && (
+              <button type="button" className="fdlt-edit" aria-label={`Edit ${l.name}`} title="Change name or colour" onClick={() => setForm(l)}>
+                <Pencil aria-hidden />
+              </button>
+            )}
+          </span>
+        ))}
+      </span>
+      {onLabels && (
+        <button type="button" className="fdlt-add" autoFocus={back} onClick={() => setForm({ name: "", color: LABEL_COLORS.find((c) => !labels.some((l) => l.color.toLowerCase() === c)) ?? LABEL_COLORS[0] })}>
+          <Plus aria-hidden />
+          New label
+        </button>
+      )}
+    </span>
+  );
+}
+
 interface BlockProps {
   segment: TimelineSegment;
   labelOf: (id: string) => TimelineLabel;
@@ -136,7 +266,7 @@ function Block({ segment: s, labelOf, on, duration, fits, editable, dragging, on
         aria-pressed={on}
         aria-label={`${what}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${open ? ", to settle" : ""}`}
         // White until it is settled: a colour would say it had been decided.
-        style={open ? undefined : { background: l.color }}
+        style={open ? undefined : { background: l.color, color: inkOn(l.color) }}
         // A press already moved the playhead here; this is for the keyboard.
         onClick={(e) => e.detail === 0 && onGo()}
         onKeyDown={onArrow}
@@ -183,7 +313,9 @@ function follow(move: (e: globalThis.PointerEvent) => void, end: (cancelled: boo
 
 export function LabelTimeline({
   duration,
-  labels,
+  labels: givenLabels,
+  onLabelsChange,
+  fixedLabels = false,
   people = [],
   video,
   audio,
@@ -203,6 +335,7 @@ export function LabelTimeline({
   className,
 }: LabelTimelineProps) {
   const t = resolveLabelTimelineTokens(size, tokens);
+  const [ownLabels, setOwnLabels] = useState<TimelineLabel[] | null>(null);
   const [ownSegments, setOwnSegments] = useState(defaultSegments);
   const [ownTime, setOwnTime] = useState(defaultTime);
   /** Segments mid-drag; written back once, when the drag ends. */
@@ -224,6 +357,8 @@ export function LabelTimeline({
   const anchor = useRef<{ time: number; x: number } | null>(null);
 
   const ready = status === "ready";
+  // Kept here until somebody else does.
+  const labels = (!onLabelsChange && ownLabels) || givenLabels;
   const canEdit = ready && !readOnly;
   const committed = segments ?? ownSegments;
   const list = [...(draft ?? committed)].sort((a, b) => a.start - b.start);
@@ -404,6 +539,14 @@ export function LabelTimeline({
     // Going back to what everyone said is agreement again, not a call.
     commit(committed.map((x) => (x.id === id ? { ...x, label, settled: !(x.votes && Object.values(x.votes).every((v) => v === label)) } : x)));
   };
+  /** Saves the labels. One that was just added goes straight on the current segment. */
+  const changeLabels = (next: TimelineLabel[], added?: string) => {
+    setOwnLabels(next);
+    onLabelsChange?.(next);
+    if (added && current) settle(current.id, added);
+  };
+  /** On a segment, in an answer, or somewhere Undo could bring it back. */
+  const labelInUse = (id: string) => [committed, ...past].some((l) => l.some((s) => s.label === id || Object.values(s.votes ?? {}).includes(id)));
   /** Takes the final label off one segment, however long ago it was given. What people said is untouched. */
   const reopen = (id: string) => {
     setMenu(false);
@@ -585,16 +728,14 @@ export function LabelTimeline({
         </span>
       )}
       {menu && canEdit && (
-        <span className="fdlt-menu" role="menu" aria-label="Label">
-          {labels.map((l) => (
-            <button key={l.id} type="button" role="menuitemradio" aria-checked={!split && l.id === current.label} autoFocus={l.id === current.label} onClick={() => settle(current.id, l.id)}>
-              <i style={{ background: l.color }} />
-              {l.name}
-              {!split && l.id === current.label && <Check aria-hidden />}
-              {(split || decided) && <Faces people={peopleOf(answers.find((a) => a.label === l.id)?.people ?? [])} />}
-            </button>
-          ))}
-        </span>
+        <LabelMenu
+          labels={labels}
+          value={split ? null : current.label}
+          onPick={(id) => settle(current.id, id)}
+          onLabels={fixedLabels ? undefined : changeLabels}
+          inUse={labelInUse}
+          note={(id) => (split || decided) && <Faces people={peopleOf(answers.find((a) => a.label === id)?.people ?? [])} />}
+        />
       )}
     </span>
   );

@@ -6,7 +6,7 @@ export type VideoAnnotationStatus = "ready" | "loading" | "error";
 export interface VideoLabel {
   id: string;
   name: string;
-  /** Drawn over the footage, so pick something light. Names on it are set in dark text. */
+  /** Drawn over the footage, so pick something light. Names on it are dark, or white if the colour is. */
   color: string;
 }
 
@@ -66,6 +66,10 @@ export interface VideoAnnotationProps {
   /** Frames of the video side by side in one image, evenly spaced over its length. */
   filmstrip?: { src: string; frames: number };
   labels: VideoLabel[];
+  /** Called when a label is added, renamed, recoloured or deleted. Pass the result back as `labels`; leave this out and the component keeps them. */
+  onLabelsChange?: (labels: VideoLabel[]) => void;
+  /** Only the labels given: nobody can add or change one here. */
+  fixedLabels?: boolean;
   /** Controlled objects. Leave undefined and pass `defaultObjects` to let the component keep them. */
   objects?: VideoObject[];
   defaultObjects?: VideoObject[];

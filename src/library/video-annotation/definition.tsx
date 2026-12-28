@@ -40,9 +40,10 @@ export const videoAnnotationDefinition = kitDefinition({
     { value: "error", label: "Didn't load", description: "Message with Try again" },
   ],
   stateToProp: (s) => (s === "empty" ? "ready" : s),
-  options: { readOnly: false, showPath: true, showFilmstrip: true },
+  options: { fixedLabels: false, readOnly: false, showPath: true, showFilmstrip: true },
   contentControls: [
     { type: "toggle", key: "readOnly", label: "View only" },
+    { type: "toggle", key: "fixedLabels", label: "Only these labels", when: (c) => !c.readOnly },
     { type: "toggle", key: "showPath", label: "Path of the selected object" },
     { type: "toggle", key: "showFilmstrip", label: "Frames in the strip", when: (c) => c.variant !== "frame" },
   ],
@@ -86,6 +87,7 @@ export const videoAnnotationDefinition = kitDefinition({
           defaultObjects={empty ? [] : VIDEO_OBJECTS}
           defaultSelectedId={empty ? null : "w1"}
           defaultTime={OPENS_AT}
+          fixedLabels={c.fixedLabels}
           readOnly={c.readOnly}
           showPath={c.showPath}
           onRetry={() => {
@@ -115,11 +117,13 @@ export const videoAnnotationDefinition = kitDefinition({
     return {
       imports: `import { useState } from "react";`,
       types: ["VideoLabel", "VideoObject"],
-      data: `const labels: VideoLabel[] = ${ts(VIDEO_LABELS)};
+      data: `const firstLabels: VideoLabel[] = ${ts(VIDEO_LABELS)};
 
 const firstObjects: VideoObject[] = ${ts(empty ? [] : VIDEO_OBJECTS)};`,
       hooks: `// Called once per finished edit, so this is the place to save.
-const [objects, setObjects] = useState(firstObjects);`,
+const [objects, setObjects] = useState(firstObjects);
+// Changes when somebody adds a label or gives one another name or colour.
+const [labels, setLabels] = useState(firstLabels);`,
       props: {
         src: raw(ts(FOOTAGE.src.map((s) => HOST + s))),
         poster: HOST + FOOTAGE.poster,
@@ -127,6 +131,8 @@ const [objects, setObjects] = useState(firstObjects);`,
         duration: FOOTAGE.duration,
         fps: FOOTAGE.fps,
         labels: raw("labels"),
+        onLabelsChange: raw("setLabels"),
+        fixedLabels: c.fixedLabels || undefined,
         objects: raw("objects"),
         onObjectsChange: raw("setObjects"),
         defaultTime: OPENS_AT,
@@ -147,6 +153,8 @@ const [objects, setObjects] = useState(firstObjects);`,
     { name: "duration / fps / aspectRatio", type: "number", default: "– / 30 / 16÷9", description: "Length in seconds, frame rate and shape. Boxes snap to frames." },
     { name: "filmstrip", type: "{ src: string; frames: number }", description: "Evenly spaced frames side by side in one image. It fills the scrubber." },
     { name: "labels", type: "VideoLabel[]", description: "What a box can be: id, name and a light colour that shows over footage." },
+    { name: "onLabelsChange", type: "(labels: VideoLabel[]) => void", description: "Called when somebody adds a label or changes one. Leave it out and the component keeps them." },
+    { name: "fixedLabels", type: "boolean", default: "false", description: "Only the labels given: no New label, no editing." },
     { name: "objects / defaultObjects", type: "VideoObject[]", description: "Each thing on screen: its label, when it comes and goes, and its keyframes. Positions are 0–1 of the frame." },
     { name: "onObjectsChange", type: "(objects: VideoObject[]) => void", description: "Called once per finished edit, never during a drag. Undo calls it too." },
     { name: "selectedId / defaultSelectedId / onSelectedChange", type: "string | null", description: "The selected object." },
@@ -185,7 +193,7 @@ const [objects, setObjects] = useState(firstObjects);`,
       { action: "click", target: ".fdva-play", label: "Play: the boxes follow", hold: 2600 },
       { action: "click", target: ".fdva-play", label: "Stop on a frame", hold: 900 },
       { action: "click", target: ".fdva-new", label: "Add a box", hold: 1100 },
-      { action: "click", target: byText(".fdva-menu button", "Hard hat"), label: "Say what it is", hold: 1300 },
+      { action: "click", target: byText(".fdva-menu [role=menuitemradio]", "Hard hat"), label: "Say what it is", hold: 1300 },
       { action: "click", target: ".fdva-btn[aria-label='Undo']", label: "Undo the label", hold: 900 },
       { action: "click", target: ".fdva-btn[aria-label='Undo']", label: "Undo the box", hold: 1200 },
     ],

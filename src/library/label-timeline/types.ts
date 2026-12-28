@@ -6,7 +6,7 @@ export type LabelTimelineStatus = "ready" | "loading";
 export interface TimelineLabel {
   id: string;
   name: string;
-  /** Fill of its segments. Pick light colours: names are written on them in dark ink. */
+  /** Fill of its segments. Light colours read best. Names on a dark one turn white. */
   color: string;
 }
 
@@ -69,6 +69,10 @@ export interface LabelTimelineProps {
   /** Length in seconds. */
   duration: number;
   labels: TimelineLabel[];
+  /** Called when a label is added, renamed, recoloured or deleted. Pass the result back as `labels`; leave this out and the component keeps them. */
+  onLabelsChange?: (labels: TimelineLabel[]) => void;
+  /** Only the labels given: nobody can add or change one here. */
+  fixedLabels?: boolean;
   people?: TimelinePerson[];
   /** The clip being labelled. Shows its picture, and its frames above the labels. */
   video?: TimelineVideo;
