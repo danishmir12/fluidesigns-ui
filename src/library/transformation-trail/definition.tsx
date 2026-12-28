@@ -22,7 +22,7 @@ const special = (s: string) => s === "tampered" || s === "empty";
 export const transformationTrailDefinition = kitDefinition({
   slug: "transformation-trail",
   name: "Transformation trail",
-  description: "What was done to a dataset, step by step. Follow one clip from the camera to the finished set, and see how many were taken out on the way and why.",
+  description: "What was done to a dataset, step by step. Each line says how many clips were taken out and how many are left, and the picture shows the same clip after that step.",
   file: "transformation-trail",
   component: "TransformationTrail",
   selector: ".fdtt",
@@ -34,7 +34,7 @@ export const transformationTrailDefinition = kitDefinition({
   defaultVariant: "full",
   readyLabel: "Ready",
   states: [
-    { value: "tampered", label: "Step edited later", description: "The check finds it" },
+    { value: "tampered", label: "Step changed later", description: "The check finds it" },
     { value: "empty", label: "No steps yet", description: "Nothing has been done to the data" },
     { value: "loading", label: "Loading", description: "Still placeholders" },
   ],
@@ -47,18 +47,17 @@ export const transformationTrailDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 8, max: 32, unit: "px" },
-        { type: "slider", key: "pictureWidth", label: "Picture width", min: 200, max: 520, unit: "px", when: (c) => c.variant === "full" },
-        { type: "slider", key: "flowHeight", label: "Column height", min: 40, max: 140, unit: "px" },
-        { type: "slider", key: "columnRadius", label: "Column radius", min: 0, max: 12, unit: "px" },
+        { type: "slider", key: "listWidth", label: "List width", min: 260, max: 420, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "rowHeight", label: "Row height", min: 30, max: 56, unit: "px" },
+        { type: "slider", key: "rowRadius", label: "Row radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
     },
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "keptColor", label: "Left", swatches: ["#bcdcf5", "#c1e7bb", "#d8cbfb", "#d5d7dd"] },
         { type: "color", key: "removedColor", label: "Taken out", swatches: ["#f0702c", "#d99a00", "#9f4a6b"] },
-        { type: "color", key: "editedColor", label: "Edited later", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
+        { type: "color", key: "editedColor", label: "Changed later", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
@@ -68,17 +67,19 @@ export const transformationTrailDefinition = kitDefinition({
   ],
   Preview: ({ config: c, tokens, status, info }) => (
     <>
-      <TransformationTrail
-        key={status}
-        steps={stepsFor(status)}
-        unit="clips"
-        defaultStepId={OPENS_ON}
-        variant={c.variant as TransformationTrailVariant}
-        size={c.size}
-        status={(special(status) ? "ready" : status) as TransformationTrailStatus}
-        tokens={tokens}
-      />
-      {info(<p>Drag along the columns to follow the clip through every step. For a check that finds something, set the state to Step edited later.</p>)}
+      <div style={{ maxWidth: c.variant === "compact" ? 440 : undefined, margin: "0 auto" }}>
+        <TransformationTrail
+          key={status}
+          steps={stepsFor(status)}
+          unit="clips"
+          defaultStepId={OPENS_ON}
+          variant={c.variant as TransformationTrailVariant}
+          size={c.size}
+          status={(special(status) ? "ready" : status) as TransformationTrailStatus}
+          tokens={tokens}
+        />
+      </div>
+      {info(<p>{c.variant === "full" && "Press a step to see the clip as it was then. "}For a check that finds something, set the state to Step changed later.</p>)}
     </>
   ),
   usage: (_c, _tok, status) => ({
@@ -93,8 +94,8 @@ export const transformationTrailDefinition = kitDefinition({
     { name: "stepId / defaultStepId / onStepChange", type: "string / (id: string) => void", description: "The picked step. Starts on the last one." },
     { name: "verifyStep", type: "(step, previous) => boolean | Promise<boolean>", description: "Checks one link of the chain. The default compares the stored fingerprints." },
     { name: "onVerified", type: "({ ok, editedId? }) => void", description: "Called when the check ends." },
-    { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With the picked step, or the steps alone." },
-    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, picture and column height." },
+    { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With the picked step, or the steps alone. Compact is only to read unless onStepChange is given." },
+    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, list width and row height." },
     { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },
     { name: "tokens", type: "Partial<TransformationTrailTokens>", description: "Override any visual value." },
   ],
@@ -111,23 +112,23 @@ export const transformationTrailDefinition = kitDefinition({
     ],
     accessibility: [
       "The steps are tabs: arrow keys move between them, and each says how many are left.",
-      "Counts are written out, so the columns are never the only cue.",
+      "Counts are written out, so colour is never the only cue.",
       "The compare handle is a slider that arrow keys move.",
       "The result of the check is announced.",
     ],
   },
   features: [
-    { title: "One clip, all the way through", items: ["The same picture after every step", "Drag to compare before and after the blur", "Drag along the steps to follow it"] },
-    { title: "Shows what was taken out", items: ["Each column is as full as the data was", "How many, and why", "The number left changes as you go"] },
-    { title: "Finds later edits", items: ["Checks each step against the next", "Goes to the one that changed", "Your own check, if you have one"] },
+    { title: "Reads like a statement", items: ["A line for every step", "What was taken out, and what is left", "Press a line for the reasons"] },
+    { title: "One clip, all the way through", items: ["The same picture after every step", "Drag to compare before and after the blur"] },
+    { title: "Finds later changes", items: ["Checks each step against the next", "Goes to the one that changed", "Your own check, if you have one"] },
   ],
   demo: {
     steps: [
-      { action: "wait", label: "One clip, after its faces were blurred", hold: 1300 },
-      { action: "click", target: nth(".fdtt-moves button", 0), label: "The step before: who had signed", hold: 1800 },
-      { action: "click", target: nth(".fdtt-moves button", 0), label: "And before that, damaged files", hold: 1500 },
-      { action: "click", target: ".fdtt-check", label: "Has anything been edited since?", hold: 2200 },
-      { action: "config", patch: { state: "tampered" }, label: "The same trail with one step edited", hold: 700 },
+      { action: "wait", label: "Every step, and how many clips are left", hold: 1500 },
+      { action: "click", target: nth(".fdtt-list [role=tab]", 2), label: "908 were taken out here, and why", hold: 1900 },
+      { action: "click", target: nth(".fdtt-list [role=tab]", 4), label: "The same clip, labelled", hold: 1500 },
+      { action: "click", target: ".fdtt-check", label: "Has anything been changed since?", hold: 2200 },
+      { action: "config", patch: { state: "tampered" }, label: "The same trail with one step changed", hold: 700 },
       { action: "click", target: ".fdtt-check", label: "The check finds it", hold: 2400 },
     ],
   },
