@@ -12,14 +12,15 @@ const noop = () => {};
 /** The live component (or a screen's example), small and out of reach of the pointer and keyboard. Mounts when it is near the viewport. */
 function Thumb({ slug, screen }: { slug: string; screen: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
+  /** Width of the card when it came near the viewport; 0 until then. */
+  const [width, setWidth] = useState(0);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
-        setNear(true);
+        setWidth(e.boundingClientRect.width);
         io.disconnect();
       },
       { rootMargin: "300px" },
@@ -35,11 +36,11 @@ function Thumb({ slug, screen }: { slug: string; screen: boolean }) {
       ref={ref}
       inert
       aria-hidden
-      className={cn("fd-stage pointer-events-none relative flex justify-center overflow-hidden", screen ? "h-[264px] items-start pt-6" : "h-[232px] [align-items:safe_center] py-7")}
+      className={cn("fd-stage pointer-events-none relative flex justify-center overflow-hidden", screen ? "h-[248px] items-start pt-6" : "h-[248px] [align-items:safe_center] py-7")}
     >
-      {near &&
+      {width > 0 &&
         (screen && Example ? (
-          <div style={{ width: 1180, zoom: 0.39 }} className="flex-none">
+          <div style={{ width: 1180, zoom: (width * 0.92) / 1180 }} className="flex-none">
             <Example />
           </div>
         ) : def ? (
