@@ -26,7 +26,7 @@ const PLAYGROUNDS = {
   "label-timeline": { root: ".fdlt", title: "Video label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "call-timeline": { root: ".fdlt", title: "Call label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "agreement-meter": { root: ".fdam", title: "Agreement meter", variants: [["Full", "full"], ["Compact", "compact"], ["Badge", "badge"]], states: ["Low agreement", "Everyone agrees", "Loading", "No answers yet"] },
-  "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
+  "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step edited later", "No steps yet", "Loading"] },
 };
 const PARTS = Object.keys(PLAYGROUNDS);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
@@ -363,12 +363,27 @@ for (const [slug, T] of Object.entries({
   await open("/components/agreement-meter", { state: "all" });
   ok("agreement: its pictures load, and nothing is left when everyone agrees", broken === 0 && (await text(`${m} .fdam-head`)).includes("Target reached") && (await count(`${m} .fdam-steps`)) === 0);
 
-  await open("/components/transformation-trail");
-  await pick("state", "Step edited later");
-  await page.click("[data-preview-card] .fdtt-btn");
-  ok("an edited step breaks the chain, and the check names the step", await waitText("[data-preview-card] .fdtt-verdict", "Chain breaks at step 6, Quality checked"));
-  await page.focus("[data-preview-card] .fdtt-compare input"); await page.keyboard.press("ArrowLeft"); await sleep(50);
-  ok("the before and after handle moves with the arrow keys", (await page.$eval("[data-preview-card] .fdtt-compare", (e) => e.style.getPropertyValue("--at"))) === "49%");
+  await open("/components/transformation-trail"); await sleep(300);
+  const tt = `${card} .fdtt`;
+  const title = () => text(`${tt} .fdtt-title > b`);
+  const left = () => text(`${tt} .fdtt-head > strong`);
+  const t0 = await title(); const l0 = await left();
+  await page.focus(`${tt} .fdtt-picture input`); await page.keyboard.press("ArrowLeft"); await sleep(50);
+  ok(`trail: opens on ${t0}, and the compare handle moves with the arrow keys`, t0 === "De-identified" && (await page.$eval(`${tt} .fdtt-picture`, (e) => e.style.getPropertyValue("--at"))) === "49%");
+  await page.click(`${tt} .fdtt-moves button:nth-of-type(2)`); await sleep(80);
+  const t1 = await title();
+  const flow = await page.$eval(`${tt} .fdtt-flow`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 30, w: r.width }; });
+  await page.mouse.move(flow.x + flow.w * 0.95, flow.y); await page.mouse.down(); await sleep(60);
+  const l1 = await left();
+  await page.mouse.move(flow.x + flow.w * 0.36, flow.y, { steps: 6 }); await page.mouse.up(); await sleep(80);
+  const t2 = await title(); const why = await text(`${tt} .fdtt-about ul`);
+  await page.keyboard.press("Tab"); await page.focus(`${tt} .fdtt-flow [aria-selected=true]`); await page.keyboard.press("ArrowLeft"); await sleep(80);
+  ok(`trail: the arrows (${t1}), dragging along the steps (${l0} -> ${l1} -> ${t2}) and arrow keys (${await title()}) follow the clip`, t1 === "Annotated" && l0 === "11,306" && l1 === "10,412" && t2 === "Matched to consent" && why.includes("864") && (await title()) === "Ingested");
+  await page.click(`${tt} .fdtt-check`);
+  ok("trail: the check passes when nothing was edited", await waitText(`${tt} .fdtt-check`, "No later edits"));
+  await open("/components/transformation-trail", { state: "tampered" });
+  await page.click(`${tt} .fdtt-check`);
+  ok("trail: an edited step is found and opened", (await waitText(`${tt} .fdtt-check`, "Annotated was edited later")) && (await title()) === "Annotated" && (await text(`${tt} .fdtt-about`)).includes("5f03…77c1"));
 }
 
 /* ------------------------------- Site structure ------------------------------ */
