@@ -260,22 +260,24 @@ for (const [slug, T] of Object.entries({
   }
 
   // What reviewers marked stays once a block is settled, and its own Undo works later too.
-  const marked = () => page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => `${e.getAttribute("aria-label")}${e.getAttribute("aria-pressed") === "true" ? " (final)" : ""}`).join("; "));
-  const height = () => page.$eval(root, (e) => e.offsetHeight);
+  const labelsOf = (said) => said.split("; ").map((x) => x.split(", said by")[0]).join("; ");
+  const marked = () => page.$$eval(`${root} .fdlt-record li > b`, (b) => b.map((e) => e.textContent).join("; "));
+  const height = () => page.$eval(root, (e) => `${e.offsetHeight} ${Math.round(e.querySelector(".fdlt-name").getBoundingClientRect().y - e.getBoundingClientRect().y)}`);
   const h0 = await height();
   await press(".fdlt-next"); await press(".fdlt-next");
   while (!(await now()).startsWith(`${T.first} or`)) await press(".fdlt-next");
   await press(".fdlt-name");
   await page.$$eval(`${root} .fdlt-menu [role=menuitemradio]`, (b) => b[b.length - 1].click()); await sleep(100);
   const third = await now(); const kept = await marked(); const h1 = await height();
-  await press(".fdlt-answers button:nth-child(2)");
-  const switched = await marked(); const at = await on();
+  const choices = await count(`${root} .fdlt-answers button, ${root} .fdlt-record button`);
+  const at = await on();
   await press(".fdlt-next"); await press(".fdlt-answers button");
+  const focused = await page.evaluate(() => document.activeElement.className);
   await page.$$eval(`${root} .fdlt-seg button`, (b, i) => b[i].focus(), at);
   await page.keyboard.press("Enter"); await sleep(100);
   const back = await marked();
   await press(".fdlt-undo");
-  ok(`${slug}: settled as ${third}, what reviewers marked is still there (${kept}); switching marks the pick; its Undo reopens it after a later edit`, kept === answers && h1 === h0 && switched === answers + " (final)" && back === switched && (await now()).includes("to settle") && (await marked()) === answers && (await left()) === T.open - 1 && (await count(`${root} .fdlt-undo`)) === 0);
+  ok(`${slug}: settled as ${third}, what reviewers marked stays as a record (${kept}) with nothing to press; its Undo reopens it after a later edit`, kept === labelsOf(answers) && h1 === h0 && choices === 0 && focused === "fdlt-name" && back === kept && (await now()).includes("to settle") && (await count(`${root} .fdlt-answers button`)) === 2 && (await left()) === T.open - 1 && (await count(`${root} .fdlt-undo`)) === 0);
   while (await count(`${root} [aria-label=Undo]`)) await press("[aria-label=Undo]");
 
   // Any label can be changed from its name.
@@ -318,7 +320,7 @@ for (const [slug, T] of Object.entries({
   await page.screenshot({ path: `${SHOTS}/${slug}.png` });
 
   await open(`/components/${slug}`, { readOnly: true });
-  ok(`${slug}: view only shows who said what, with nothing to change`, (await count(`${root} .fdlt-edge, ${root} .fdlt-answers button:not(:disabled), ${root} button.fdlt-name`)) === 0 && (await count(`${root} .fdlt-answers button`)) === 2);
+  ok(`${slug}: view only shows who said what, with nothing to change`, (await count(`${root} .fdlt-edge, ${root} .fdlt-answers button, ${root} button.fdlt-name`)) === 0 && (await count(`${root} .fdlt-record li`)) === 2);
 }
 {
   // The two recordings: the picture follows the playhead; the words do too.

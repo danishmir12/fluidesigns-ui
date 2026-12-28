@@ -109,10 +109,10 @@ const timelineDefinition = (call: boolean) => {
           />
           {info(
             call ? (
-              <p>A white block is waiting for an answer: pick one to settle it. What reviewers marked stays beside the final label, with an Undo. Click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
+              <p>A white block is waiting for an answer: pick one to settle it. What reviewers marked stays as a record under the final label, with an Undo. Click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
             ) : (
               <p>
-                A white block is waiting for an answer: pick one to settle it. What reviewers marked stays beside the final label, with an Undo. You can also drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
+                A white block is waiting for an answer: pick one to settle it. What reviewers marked stays as a record under the final label, with an Undo. You can also drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
                 <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                   CC BY 4.0
                 </a>
