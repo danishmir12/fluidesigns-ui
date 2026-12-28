@@ -1,44 +1,35 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Bot, Camera, Check, ChevronDown, FileSignature, HardDriveDownload, Link2, ListChecks, LoaderCircle, Package, ScanFace, Tags, Unlink } from "lucide-react";
-import type {
-  TrailActor,
-  TrailCompare,
-  TrailStep,
-  TrailStepKind,
-  TransformationTrailProps,
-  TransformationTrailSize,
-  TransformationTrailTokens,
-  TransformationTrailVariant,
-} from "./types";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Check, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import type { TrailArea, TrailPicture, TransformationTrailProps, TransformationTrailSize, TransformationTrailTokens, TransformationTrailVariant } from "./types";
 import "./transformation-trail.css";
 
 export const TRANSFORMATION_TRAIL_BASE_TOKENS: TransformationTrailTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
-  bandWidth: 64,
+  pictureWidth: 408,
+  flowHeight: 76,
+  columnRadius: 4,
   background: "#ffffff",
-  surface: "#f7f8fa",
-  borderColor: "#e6e7ec",
-  textColor: "#1b1f2a",
-  mutedColor: "#6a7080",
-  bandColor: "#1f6f5c",
-  removedColor: "#b0601a",
-  brokenColor: "#b93a32",
+  borderColor: "#e6e6e8",
+  textColor: "#17181c",
+  mutedColor: "#696b73",
+  keptColor: "#bcdcf5",
+  removedColor: "#f0702c",
+  editedColor: "#c8321f",
 };
 
 export const TRANSFORMATION_TRAIL_SIZES: Record<TransformationTrailSize, Partial<TransformationTrailTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, bandWidth: 52 },
-  md: { fontSize: 13, padding: 18, radius: 14, bandWidth: 64 },
-  lg: { fontSize: 14, padding: 24, radius: 16, bandWidth: 84 },
+  sm: { padding: 14, fontSize: 12, pictureWidth: 336, flowHeight: 60 },
+  md: { padding: 18, fontSize: 13, pictureWidth: 408, flowHeight: 76 },
+  lg: { padding: 22, fontSize: 14.5, pictureWidth: 456, flowHeight: 96 },
 };
 
 export const TRANSFORMATION_TRAIL_VARIANTS: Record<TransformationTrailVariant, { label: string; description: string }> = {
-  ribbon: { label: "Ribbon", description: "A band as wide as the data left, narrowing where items were removed" },
-  rail: { label: "Rail", description: "A plain line of steps, for narrow panels" },
-  strip: { label: "Strip", description: "Steps side by side with the open one below" },
+  full: { label: "Full", description: "The steps, with the picked one above them" },
+  compact: { label: "Compact", description: "The steps alone, for a summary" },
 };
 
 export function resolveTransformationTrailTokens(size: TransformationTrailSize = "md", overrides?: Partial<TransformationTrailTokens>): TransformationTrailTokens {
@@ -51,102 +42,74 @@ export function transformationTrailTokensToStyle(t: Partial<TransformationTrailT
     "--fdtt-radius": px(t.radius),
     "--fdtt-pad": px(t.padding),
     "--fdtt-font": px(t.fontSize),
-    "--fdtt-band-w": px(t.bandWidth),
+    "--fdtt-picture": px(t.pictureWidth),
+    "--fdtt-flow": px(t.flowHeight),
+    "--fdtt-column-radius": px(t.columnRadius),
     "--fdtt-bg": t.background,
-    "--fdtt-surface": t.surface,
     "--fdtt-border": t.borderColor,
     "--fdtt-text": t.textColor,
     "--fdtt-muted": t.mutedColor,
-    "--fdtt-band": t.bandColor,
+    "--fdtt-kept": t.keptColor,
     "--fdtt-removed": t.removedColor,
-    "--fdtt-broken": t.brokenColor,
+    "--fdtt-edited": t.editedColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
 }
 
-const ICONS: Record<TrailStepKind, typeof Check> = {
-  capture: Camera,
-  ingest: HardDriveDownload,
-  consent: FileSignature,
-  deidentify: ScanFace,
-  annotate: Tags,
-  check: ListChecks,
-  package: Package,
-};
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const two = (n: number) => String(n).padStart(2, "0");
-const day = (iso: string) => {
+/** Written out by hand, so the server and the browser agree. */
+const dayOf = (iso: string) => {
   const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
-const stamp = (iso: string) => {
-  const d = new Date(iso);
-  return `${day(iso)} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
-};
-const count = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+const count = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const pct = (v: number) => `${v * 100}%`;
+const place = (a: TrailArea): CSSProperties => ({ left: pct(a.x), top: pct(a.y), width: pct(a.w), height: pct(a.h) });
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function Actor({ actor }: { actor: TrailActor }) {
-  return (
-    <span className="fdtt-actor">
-      <span className="fdtt-avatar" data-system={actor.system || undefined} aria-hidden>
-        {/* Plain <img>: the library stays framework-free. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {actor.avatarUrl ? <img src={actor.avatarUrl} alt="" /> : actor.system ? <Bot /> : initials(actor.name)}
-      </span>
-      {actor.name}
-    </span>
-  );
-}
-
-/** The same frame twice: the right side shows what the step hid. Drag the handle or use the arrow keys. */
-function Compare({ compare }: { compare: TrailCompare }) {
+function Picture({ picture }: { picture: TrailPicture }) {
+  /** How far across the comparison is: blurred to the right of it. */
   const [at, setAt] = useState(50);
+  const compare = !!picture.compare && !!picture.hidden?.length;
   return (
-    <figure className="fdtt-compare" style={{ ["--at" as string]: `${at}%` }}>
+    <figure className="fdtt-picture" style={{ "--at": compare ? `${at}%` : "0%" } as CSSProperties}>
+      {/* Plain <img>: the library stays framework-free. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={compare.imageUrl} alt={compare.alt} draggable={false} />
-      <div className="fdtt-after" aria-hidden>
-        {compare.masks.map((m, i) => (
-          <Fragment key={i}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={compare.imageUrl} alt="" draggable={false} style={{ clipPath: `inset(${m.y * 100}% ${(1 - m.x - m.w) * 100}% ${(1 - m.y - m.h) * 100}% ${m.x * 100}% round 8px)` }} />
-            <span style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%`, width: `${m.w * 100}%`, height: `${m.h * 100}%` }}>
-              <em>{m.label}</em>
-            </span>
-          </Fragment>
-        ))}
-      </div>
-      <i className="fdtt-handle" aria-hidden />
-      <span className="fdtt-side" data-side="before">Before</span>
-      <span className="fdtt-side" data-side="after">After</span>
-      <input type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label="Compare before and after" />
+      <img src={picture.src} alt={picture.alt} draggable={false} />
+      {picture.hidden?.map((a, i) => (
+        <span key={i} className="fdtt-blur" aria-hidden style={{ ...place(a), "--x": pct(a.x), "--w": a.w } as CSSProperties} />
+      ))}
+      {picture.marks?.map((a, i) => (
+        <span key={i} className="fdtt-mark" data-low={a.y < 0.08 || undefined} style={place(a)}>
+          {a.label && <span>{a.label}</span>}
+        </span>
+      ))}
+      {compare && (
+        <>
+          <span className="fdtt-side">Before</span>
+          <span className="fdtt-side" data-after>
+            After
+          </span>
+          <span className="fdtt-handle" aria-hidden />
+          <input type="range" min={0} max={100} value={at} aria-label="Compare before and after" aria-valuetext={`${at}% before`} onChange={(e) => setAt(Number(e.target.value))} />
+        </>
+      )}
     </figure>
   );
 }
 
-type LinkState = "idle" | "checking" | "ok" | "broken";
+type Checking = { phase: "idle" | "checking" | "ok" | "edited"; passed: number };
 
 export function TransformationTrail({
   steps,
-  title = "What was done to this data",
   unit = "items",
-  openId,
-  defaultOpenId = null,
-  onOpenChange,
+  stepId,
+  defaultStepId,
+  onStepChange,
   verifyStep = (step, previous) => !previous || step.previousHash === previous.hash,
   onVerified,
-  onOpenConsent,
-  variant = "ribbon",
+  variant = "full",
   size = "md",
   status = "ready",
   tokens,
@@ -154,11 +117,8 @@ export function TransformationTrail({
 }: TransformationTrailProps) {
   const t = resolveTransformationTrailTokens(size, tokens);
   const uid = useId();
-  const [own, setOwn] = useState<string | null>(defaultOpenId);
-  const open = openId === undefined ? own : openId;
-  const [phase, setPhase] = useState<LinkState>("idle");
-  /** Steps that have passed so far. */
-  const [passed, setPassed] = useState(0);
+  const [own, setOwn] = useState(defaultStepId);
+  const [check, setCheck] = useState<Checking>({ phase: "idle", passed: 0 });
   const run = useRef(0);
   useEffect(
     () => () => {
@@ -167,241 +127,197 @@ export function TransformationTrail({
     [],
   );
 
-  const setOpen = (id: string | null) => {
-    if (openId === undefined) setOwn(id);
-    onOpenChange?.(id);
-  };
-
-  const verify = async () => {
-    const me = ++run.current;
-    setPhase("checking");
-    setPassed(0);
-    for (let i = 0; i < steps.length; i++) {
-      const [ok] = await Promise.all([verifyStep(steps[i], steps[i - 1]), pause(140)]);
-      if (run.current !== me) return;
-      if (!ok) {
-        setPhase("broken");
-        onVerified?.({ ok: false, brokenId: steps[i].id });
-        return;
-      }
-      setPassed(i + 1);
-    }
-    setPhase("ok");
-    onVerified?.({ ok: true });
-  };
-  const checkOf = (i: number): LinkState => (phase === "idle" ? "idle" : i < passed ? "ok" : i === passed ? (phase === "broken" ? "broken" : "checking") : "idle");
-
   const root = {
     className: className ? `fdtt ${className}` : "fdtt",
     "data-variant": variant,
     "data-size": size,
     "data-status": status,
     style: transformationTrailTokensToStyle(t),
+    "aria-label": "What was done to this data",
   };
 
-  if (status === "loading" || !steps.length) {
+  if (status === "loading")
     return (
-      <div {...root} aria-busy={status === "loading"} aria-label="Transformation trail">
+      <section {...root} aria-busy>
         <div className="fdtt-head">
-          <h3>{title}</h3>
+          <span className="fdtt-wait" />
         </div>
-        {status === "loading" ? (
-          <div className="fdtt-skeleton">
-            {[0, 1, 2, 3].map((i) => (
-              <span key={i} />
-            ))}
-          </div>
-        ) : (
-          <p className="fdtt-empty">Nothing has been done to this data yet.</p>
-        )}
-      </div>
-    );
-  }
-
-  const first = steps[0].in;
-  const last = steps[steps.length - 1].out;
-  const share = (n: number) => (first ? n / first : 0);
-
-  const detail = (s: TrailStep, i: number) => {
-    const state = checkOf(i);
-    return (
-      <div className="fdtt-detail" id={`${uid}-${s.id}`}>
-        <p>{s.summary}</p>
-        {s.compare && <Compare compare={s.compare} />}
-        {(s.removed?.length || s.facts?.length) && (
-          <div className="fdtt-figures">
-            {s.removed?.length ? (
-              <dl data-kind="removed">
-                <dt>Left out</dt>
-                {s.removed.map((r) => (
-                  <dd key={r.reason}>
-                    <span>{r.reason}</span>
-                    <strong>{count(r.count)}</strong>
-                  </dd>
-                ))}
-              </dl>
-            ) : null}
-            {s.facts?.length ? (
-              <dl>
-                <dt>Recorded</dt>
-                {s.facts.map((f) => (
-                  <dd key={f.label}>
-                    <span>{f.label}</span>
-                    <strong>{f.value}</strong>
-                  </dd>
-                ))}
-              </dl>
-            ) : null}
+        {variant === "full" && (
+          <div className="fdtt-step">
+            <span className="fdtt-picture" />
           </div>
         )}
-        <div className="fdtt-meta">
-          <Actor actor={s.actor} />
-          {s.tool && <code>{s.tool}</code>}
-          <time dateTime={s.at}>{stamp(s.at)}</time>
-          {s.consent &&
-            (onOpenConsent ? (
-              <button type="button" className="fdtt-consent" onClick={() => onOpenConsent(s.consent!)}>
-                <FileSignature aria-hidden />
-                Consent {s.consent}
-              </button>
-            ) : (
-              <span className="fdtt-consent">
-                <FileSignature aria-hidden />
-                Consent {s.consent}
-              </span>
-            ))}
+        <div className="fdtt-flow">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} className="fdtt-bar" />
+          ))}
         </div>
-        <div className="fdtt-link" data-state={state}>
-          {state === "broken" ? <Unlink aria-hidden /> : <Link2 aria-hidden />}
-          <code>{s.previousHash ?? "start"}</code>
-          <span aria-hidden>→</span>
-          <code>{s.hash}</code>
-          {state === "broken" && <strong>The step before now reads {steps[i - 1]?.hash}</strong>}
-        </div>
-      </div>
+      </section>
     );
-  };
-
-  const badge = (i: number) => {
-    const state = checkOf(i);
-    if (state === "idle") return null;
+  if (!steps.length)
     return (
-      <span className="fdtt-check" data-state={state} aria-hidden>
-        {state === "ok" ? <Check /> : state === "broken" ? <Unlink /> : <LoaderCircle className="fdtt-spin" />}
-      </span>
+      <section {...root}>
+        <p>Nothing has been done to this data yet.</p>
+      </section>
     );
+
+  const wanted = steps.findIndex((s) => s.id === (stepId ?? own));
+  const at = wanted >= 0 ? wanted : steps.length - 1;
+  const step = steps[at];
+  const total = steps[0].in;
+  const end = steps[steps.length - 1].out;
+  const share = (n: number) => (total ? n / total : 0);
+
+  const go = (i: number) => {
+    const next = steps[Math.min(steps.length - 1, Math.max(0, i))];
+    if (next.id === step.id) return;
+    setOwn(next.id);
+    onStepChange?.(next.id);
   };
 
-  const verdict =
-    phase === "ok"
-      ? `All ${steps.length} steps link up. No fingerprint has changed.`
-      : phase === "broken"
-        ? `Chain breaks at step ${passed + 1}, ${steps[passed].title}.`
-        : phase === "checking"
-          ? `Checking step ${Math.min(passed + 1, steps.length)} of ${steps.length}`
-          : "";
-  const openStep = steps.findIndex((s) => s.id === open);
+  /* ------------------------------ Later edits ------------------------------- */
+
+  /** The step that no longer matches what the one after it recorded. */
+  const edited = check.phase === "edited" ? Math.max(0, check.passed - 1) : -1;
+  const verify = async () => {
+    const me = ++run.current;
+    setCheck({ phase: "checking", passed: 0 });
+    for (let i = 0; i < steps.length; i++) {
+      // Slow enough to follow along the steps.
+      const [ok] = await Promise.all([verifyStep(steps[i], steps[i - 1]), pause(130)]);
+      if (run.current !== me) return;
+      if (!ok) {
+        setCheck({ phase: "edited", passed: i });
+        go(Math.max(0, i - 1));
+        return onVerified?.({ ok: false, editedId: steps[Math.max(0, i - 1)].id });
+      }
+      setCheck({ phase: "checking", passed: i + 1 });
+    }
+    setCheck({ phase: "ok", passed: steps.length });
+    onVerified?.({ ok: true });
+  };
+
+  /* -------------------------------- Steps ----------------------------------- */
+
+  const scrub = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.type === "pointerdown") {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } else if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    go(Math.floor(((e.clientX - box.left) / box.width) * steps.length));
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: steps.length - 1 }[e.key];
+    if (to === undefined || !steps[to]) return;
+    e.preventDefault();
+    go(to);
+    (e.currentTarget.children[to] as HTMLElement).focus();
+  };
 
   return (
-    <section {...root} aria-label={title}>
+    <section {...root}>
       <header className="fdtt-head">
-        <div>
-          <h3>{title}</h3>
-          <p>
-            {count(first)} {unit} in, <strong>{count(last)}</strong> out, {steps.length} steps
-          </p>
-        </div>
-        <button type="button" className="fdtt-btn" onClick={verify} disabled={phase === "checking"}>
-          {phase === "checking" ? <LoaderCircle className="fdtt-spin" aria-hidden /> : <Link2 aria-hidden />}
-          {phase === "ok" || phase === "broken" ? "Check again" : "Check the chain"}
+        <strong>{count(step.out)}</strong>
+        <p>
+          of {count(total)} {unit} left
+          <span>{at === steps.length - 1 ? `${count(total - end)} taken out along the way` : `${count(end)} by the end`}</span>
+        </p>
+        <button type="button" className="fdtt-check" data-phase={check.phase} disabled={check.phase === "checking"} title="Compares each step with what the next one recorded" onClick={verify}>
+          {check.phase === "ok" && <Check aria-hidden />}
+          {check.phase === "edited" && <TriangleAlert aria-hidden />}
+          <span role="status">
+            {check.phase === "checking"
+              ? `Checking ${Math.min(check.passed + 1, steps.length)} of ${steps.length}`
+              : check.phase === "ok"
+                ? "No later edits"
+                : check.phase === "edited"
+                  ? `${steps[edited].title} was edited later`
+                  : "Check for later edits"}
+          </span>
         </button>
       </header>
-      <div className="fdtt-verdict" data-state={phase} role="status">
-        {verdict && (
-          <span>
-            {phase === "ok" ? <Check aria-hidden /> : phase === "broken" ? <Unlink aria-hidden /> : <LoaderCircle className="fdtt-spin" aria-hidden />}
-            {verdict}
-            {phase === "broken" && (
-              <button type="button" onClick={() => setOpen(steps[passed].id)}>
-                Show it
-              </button>
-            )}
-          </span>
-        )}
-      </div>
 
-      {variant === "strip" ? (
-        <>
-          <ol className="fdtt-cells" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(104px, 1fr))` }}>
-            {steps.map((s, i) => {
-              const Icon = ICONS[s.kind];
-              return (
-                <li key={s.id}>
-                  <button type="button" aria-expanded={open === s.id} aria-controls={`${uid}-${s.id}`} data-check={checkOf(i)} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                    <span className="fdtt-column" aria-hidden>
-                      {s.in > s.out && <i style={{ bottom: `${share(s.out) * 100}%`, height: `${(share(s.in) - share(s.out)) * 100}%` }} />}
-                      <b style={{ height: `${share(s.out) * 100}%` }} />
-                    </span>
-                    <span className="fdtt-cell-title">
-                      <Icon aria-hidden />
-                      {s.title}
-                    </span>
-                    <span className="fdtt-cell-count">
-                      {count(s.out)}
-                      {s.in > s.out && <em>−{count(s.in - s.out)}</em>}
-                    </span>
-                    {badge(i)}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          {openStep >= 0 && <div className="fdtt-below">{detail(steps[openStep], openStep)}</div>}
-        </>
-      ) : (
-        <ol className="fdtt-steps">
-          {steps.map((s, i) => {
-            const Icon = ICONS[s.kind];
-            const isOpen = open === s.id;
-            const a = share(s.in) * 100;
-            const b = share(s.out) * 100;
-            const isLast = i === steps.length - 1;
-            return (
-              <li key={s.id} data-open={isOpen || undefined} data-check={checkOf(i)}>
-                <span className="fdtt-band" data-first={i === 0 || undefined} data-last={isLast || undefined} aria-hidden>
-                  {variant === "ribbon" && (
-                    <>
-                      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
-                        {a > b && <path className="fdtt-peel" d={`M${b} 0H${a}C${a} 18 ${a + 5} 28 ${a + 15} 33C${a + 4} 37 ${b} 34 ${b} 20Z`} />}
-                        <path className="fdtt-flow" d={`M0 0H${a}C${a} 20 ${b} 14 ${b} 40H0Z`} />
-                      </svg>
-                      <i style={{ width: `${b}%` }} />
-                    </>
-                  )}
-                  <span className="fdtt-node">
-                    <Icon />
-                    {badge(i)}
-                  </span>
+      {variant === "full" && (
+        <div className="fdtt-step" role="tabpanel" id={`${uid}-step`} aria-labelledby={`${uid}-${at}`}>
+          {step.picture && <Picture key={step.picture.compare ? step.id : "same"} picture={step.picture} />}
+          <div className="fdtt-about">
+            <div className="fdtt-title">
+              <b>{step.title}</b>
+              <span className="fdtt-moves">
+                <span>
+                  {at + 1} of {steps.length}
                 </span>
-                <div className="fdtt-body">
-                  <button type="button" className="fdtt-row" aria-expanded={isOpen} aria-controls={`${uid}-${s.id}`} onClick={() => setOpen(isOpen ? null : s.id)}>
-                    <span className="fdtt-row-main">
-                      <strong>{s.title}</strong>
-                      <small>
-                        {s.actor.name}, {day(s.at)}
-                      </small>
-                    </span>
-                    {s.in > s.out && <span className="fdtt-removed">−{count(s.in - s.out)}</span>}
-                    <span className="fdtt-out">{count(s.out)}</span>
-                    <ChevronDown className="fdtt-chev" aria-hidden />
-                  </button>
-                  {isOpen && detail(s, i)}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                <button type="button" disabled={at === 0} onClick={() => go(at - 1)} aria-label="Previous step" title="Previous">
+                  <ChevronLeft aria-hidden />
+                </button>
+                <button type="button" disabled={at === steps.length - 1} onClick={() => go(at + 1)} aria-label="Next step" title="Next">
+                  <ChevronRight aria-hidden />
+                </button>
+              </span>
+            </div>
+            <p>{step.summary}</p>
+            <ul>
+              {step.removed?.map((r) => (
+                <li key={r.reason} data-removed>
+                  {r.reason}
+                  <b>−{count(r.count)}</b>
+                </li>
+              ))}
+              {step.facts?.map((f) => (
+                <li key={f.label}>
+                  {f.label}
+                  <b>{f.value}</b>
+                </li>
+              ))}
+              {at === edited && (
+                <li data-edited>
+                  <span>
+                    Recorded as <code>{steps[at + 1]?.previousHash}</code>
+                  </span>
+                  <span>
+                    Now <code>{step.hash}</code>
+                  </span>
+                </li>
+              )}
+            </ul>
+            <p className="fdtt-by">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {step.by.avatarUrl && <img src={step.by.avatarUrl} alt="" />}
+              <span>
+                {step.by.name}, {dayOf(step.at)}
+                {step.tool && <span title="Tool and version">, {step.tool}</span>}
+              </span>
+            </p>
+          </div>
+        </div>
       )}
+
+      <div className="fdtt-flow" role="tablist" aria-label="Steps" onPointerDown={scrub} onPointerMove={scrub} onKeyDown={onKey}>
+        {steps.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            id={`${uid}-${i}`}
+            aria-selected={i === at}
+            aria-controls={variant === "full" ? `${uid}-step` : undefined}
+            tabIndex={i === at ? 0 : -1}
+            aria-label={`${s.title}: ${count(s.out)} ${unit} left${s.in > s.out ? `, ${count(s.in - s.out)} taken out` : ""}${i === edited ? ", edited later" : ""}`}
+            title={variant === "compact" ? s.title : undefined}
+            data-edited={i === edited || undefined}
+            // A press already picked it; this is for the keyboard.
+            onClick={(e) => e.detail === 0 && go(i)}
+          >
+            <span className="fdtt-bar">
+              {s.in > s.out && <i style={{ height: pct(share(s.in - s.out)) }} />}
+              <b style={{ height: pct(share(s.out)) }}>{check.phase !== "idle" && i < check.passed && i !== edited && <Check aria-hidden />}</b>
+            </span>
+            <span className="fdtt-name">{s.title}</span>
+            {s.in > s.out && <span className="fdtt-less">−{count(s.in - s.out)}</span>}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

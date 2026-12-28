@@ -1,47 +1,48 @@
-/** "ribbon": a band that narrows as items are removed. "rail": a plain line of steps. "strip": steps side by side, detail below. */
-export type TransformationTrailVariant = "ribbon" | "rail" | "strip";
+/** "full": the steps, with the picked one above them. "compact": the steps alone. */
+export type TransformationTrailVariant = "full" | "compact";
 export type TransformationTrailSize = "sm" | "md" | "lg";
 export type TransformationTrailStatus = "ready" | "loading";
 
-/** Picks the step's icon. */
-export type TrailStepKind = "capture" | "ingest" | "consent" | "deidentify" | "annotate" | "check" | "package";
-
-export interface TrailActor {
-  name: string;
-  avatarUrl?: string;
-  /** A job or model rather than a person. */
-  system?: boolean;
+/** Part of a picture, as 0–1 of its width and height. */
+export interface TrailArea {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label?: string;
 }
 
-/** A frame shown before and after the step, with a handle to compare them. */
-export interface TrailCompare {
-  imageUrl: string;
+/** What one item looked like after a step. Use the same item in every step, so people can follow it. */
+export interface TrailPicture {
+  src: string;
   alt: string;
-  /** Areas the step hid, as fractions of the frame (0 to 1). */
-  masks: { x: number; y: number; w: number; h: number; label: string }[];
+  /** Areas to blur. Drawn in the browser, so the file itself still shows them: use an already blurred file where that matters. */
+  hidden?: TrailArea[];
+  /** Areas drawn round, with their label. */
+  marks?: TrailArea[];
+  /** Adds a handle to compare it with the picture before the blur. */
+  compare?: boolean;
 }
 
 export interface TrailStep {
   id: string;
-  kind: TrailStepKind;
   title: string;
-  /** What happened, in a sentence. */
+  /** What happened, in a sentence or two. */
   summary: string;
-  actor: TrailActor;
+  /** Who or what did it. */
+  by: { name: string; avatarUrl?: string };
   /** Tool and version, e.g. "facemask 2.4". */
   tool?: string;
-  /** ISO date and time (shown in UTC). */
+  /** ISO date and time. Shown as a date in UTC. */
   at: string;
   /** Items coming in and going out. */
   in: number;
   out: number;
-  /** Why items were left out. */
+  /** Why items were taken out. */
   removed?: { reason: string; count: number }[];
   /** Other figures for this step. */
   facts?: { label: string; value: string }[];
-  compare?: TrailCompare;
-  /** Consent version this step was checked against. */
-  consent?: string;
+  picture?: TrailPicture;
   /** Fingerprint of this step, and of the one before it as this step recorded it. */
   hash: string;
   previousHash?: string;
@@ -51,32 +52,36 @@ export interface TransformationTrailTokens {
   radius: number;
   padding: number;
   fontSize: number;
-  bandWidth: number;
+  /** Width of the picture. */
+  pictureWidth: number;
+  /** Height of a column that has everything left in it. */
+  flowHeight: number;
+  columnRadius: number;
   background: string;
-  surface: string;
   borderColor: string;
   textColor: string;
   mutedColor: string;
-  bandColor: string;
+  /** What is left. */
+  keptColor: string;
+  /** What was taken out. */
   removedColor: string;
-  brokenColor: string;
+  /** A step that was edited later. */
+  editedColor: string;
 }
 
 export interface TransformationTrailProps {
   /** In the order they happened. */
   steps: TrailStep[];
-  title?: string;
-  /** What is being counted. */
+  /** What is being counted. Default "items". */
   unit?: string;
-  /** Controlled open step. Null closes them all; undefined lets the component keep its own. */
-  openId?: string | null;
-  defaultOpenId?: string | null;
-  onOpenChange?: (id: string | null) => void;
+  /** The picked step. Leave out to let the trail keep it; it starts on the last one. */
+  stepId?: string;
+  defaultStepId?: string;
+  onStepChange?: (id: string) => void;
   /** Checks one link of the chain. By default a step passes when its previousHash equals the hash of the step before. */
   verifyStep?: (step: TrailStep, previous: TrailStep | undefined) => boolean | Promise<boolean>;
-  onVerified?: (result: { ok: boolean; brokenId?: string }) => void;
-  /** Called with a step's consent version when its chip is clicked. */
-  onOpenConsent?: (consent: string) => void;
+  /** Called when the check ends. `editedId` is the step that no longer matches what came after it. */
+  onVerified?: (result: { ok: boolean; editedId?: string }) => void;
   variant?: TransformationTrailVariant;
   size?: TransformationTrailSize;
   status?: TransformationTrailStatus;
