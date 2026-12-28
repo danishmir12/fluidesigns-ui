@@ -346,6 +346,8 @@ for (const [slug, T] of Object.entries({
   const cells = await page.$$eval(`${m} .fdam-bar > span`, (c) => ({ all: c.length, agreed: c.filter((e) => !e.hasAttribute("data-differ")).length }));
   const head = await text(`${m} .fdam-head`);
   ok(`agreement: the score is counted from the clips (${head})`, cells.all === 50 && cells.agreed === 38 && head.includes("76%") && head.includes("38 of 50 clips") && head.includes("Target is 80%, 2 more clips to go") && (await text(`${m} .fdam-key`)) === "38 agreed12 not agreed");
+  const off = await page.$eval(`${m} .fdam-target`, (e) => { const r = e.getBoundingClientRect(); const c = e.parentElement.children; return Math.abs(r.x + r.width / 2 - (c[39].getBoundingClientRect().right + c[40].getBoundingClientRect().left) / 2); });
+  ok(`agreement: the target line sits after the 40th of 50 blocks (${off.toFixed(1)}px off)`, off < 1);
   const f0 = await picked(); const s0 = await steps();
   await page.click(`${m} .fdam-steps button:last-child`); await sleep(80);
   ok(`agreement: opens on a difference and steps to the next (${f0}, ${s0} -> ${await picked()}, ${await steps()})`, s0.startsWith("1 of 12") && (await steps()).startsWith("2 of 12") && (await picked()) !== f0 && (await count(`${m} .fdam-said li`)) === 3 && new Set(await page.$$eval(`${m} .fdam-said li > span:last-child`, (e) => e.map((x) => x.textContent))).size > 1);
