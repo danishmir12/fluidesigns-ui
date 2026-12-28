@@ -193,9 +193,17 @@ for (const [slug, T] of Object.entries({
   const answers = await page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => e.getAttribute("aria-label")).join("; "));
   ok(`${slug}: waits for Play, opens on a split block and asks (${answers})`, (await clock()) === c0 && (await left()) === T.open && answers.startsWith(`${T.first}, said by`) && answers.includes(`${T.other}, said by`) && (await count(`${root} .fdlt-seg`)) === T.count);
 
+  // White until settled, then the colour of the answer.
+  const paint = () => page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => getComputedStyle(b).backgroundColor);
+  const blank = await page.$$eval(`${root} .fdlt-seg button`, (b) => b.filter((e) => getComputedStyle(e).backgroundColor === "rgb(255, 255, 255)").length);
+  const white = await paint();
+
   // Settle, next, undo.
   await press(".fdlt-answers button:nth-child(2)");
   const settled = await now(); const after = await left();
+  await sleep(250);
+  const filled = await paint();
+  ok(`${slug}: the ${blank} blocks to settle are white, and settling fills in the colour (${white} -> ${filled})`, blank === T.open && white === "rgb(255, 255, 255)" && filled !== white);
   await press(".fdlt-next");
   const next = await now();
   await press("[aria-label=Undo]");
@@ -250,6 +258,9 @@ for (const [slug, T] of Object.entries({
   await page.click(`${card} .fdlt-next`); await sleep(500);
   const to = await page.$eval(`${card} .fdlt video`, (v) => v.currentTime);
   ok(`the picture goes where the playhead goes (${at.toFixed(1)} -> ${to.toFixed(1)})`, Math.abs(at - 4.6) < 0.1 && Math.abs(to - 9.3) < 0.1);
+  const pic = () => page.$eval(`${card} .fdlt-picture`, (e) => Math.round(e.getBoundingClientRect().width));
+  const p0 = await pic(); await page.click(`${card} .fdlt-expand`); await sleep(150); const p1 = await pic(); await page.click(`${card} .fdlt-expand`); await sleep(150);
+  ok(`the picture opens to full width and back (${p0} -> ${p1})`, p1 > p0 * 1.6 && (await pic()) === p0);
   await open("/components/call-timeline"); await sleep(300);
   const said = await text(`${card} .fdlt-words [data-now]`);
   await page.$$eval(`${card} .fdlt-words button`, (b) => b.find((e) => e.textContent.includes("charged twice")).click()); await sleep(600);

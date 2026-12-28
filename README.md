@@ -7,7 +7,7 @@ Every component has a live playground (variants × sizes × states), a Customise
 | Component | What it does |
 | --- | --- |
 | **Video annotation** | Draw boxes on real footage and follow things through it: keyframes, interpolation, filmstrip, undo |
-| **Video label timeline** | What happens in a clip, under its own frames. Blocks split where people differ; settle them with a click |
+| **Video label timeline** | What happens in a clip, under its own frames. Blocks stay white where people differ, until you settle them |
 | **Call label timeline** | The same for a support call, under its words and waveform (exports the same `LabelTimeline` component) |
 | **Agreement meter** | How far annotators agree, and who differs on what |
 | **Transformation trail** | Every step done to a dataset, and what each one removed |

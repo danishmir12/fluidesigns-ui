@@ -23,7 +23,7 @@ export interface TimelineSegment {
   end: number;
   /** The label it carries now: what most people said, or what it was settled as. */
   label: string;
-  /** What each person said, by person id. When answers differ, the segment is drawn split between them until it is settled. */
+  /** What each person said, by person id. When answers differ, the segment stays white until it is settled. */
   votes?: Record<string, string>;
   /** Somebody made the call, so differing votes no longer matter. */
   settled?: boolean;
@@ -87,6 +87,8 @@ export interface LabelTimelineProps {
   snap?: number;
   /** Play, scrub and zoom only. */
   readOnly?: boolean;
+  /** Starts with the picture at full width. A button on the picture switches it. */
+  defaultExpanded?: boolean;
   variant?: LabelTimelineVariant;
   size?: LabelTimelineSize;
   status?: LabelTimelineStatus;

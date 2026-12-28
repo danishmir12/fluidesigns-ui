@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { Check, ChevronDown, ChevronRight, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Maximize2, Minimize2, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
 import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelTimelineVariant, TimelineLabel, TimelinePerson, TimelineSegment } from "./types";
 import "./label-timeline.css";
 
 export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
   radius: 12,
   fontSize: 13,
-  pictureWidth: 312,
+  pictureWidth: 408,
   mediaHeight: 48,
   rowHeight: 40,
   segmentRadius: 5,
@@ -20,9 +20,9 @@ export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
 };
 
 export const LABEL_TIMELINE_SIZES: Record<LabelTimelineSize, Partial<LabelTimelineTokens>> = {
-  sm: { fontSize: 12, pictureWidth: 248, mediaHeight: 38, rowHeight: 34 },
-  md: { fontSize: 13, pictureWidth: 312, mediaHeight: 48, rowHeight: 40 },
-  lg: { fontSize: 14.5, pictureWidth: 376, mediaHeight: 60, rowHeight: 46 },
+  sm: { fontSize: 12, pictureWidth: 312, mediaHeight: 38, rowHeight: 34 },
+  md: { fontSize: 13, pictureWidth: 408, mediaHeight: 48, rowHeight: 40 },
+  lg: { fontSize: 14.5, pictureWidth: 456, mediaHeight: 60, rowHeight: 46 },
 };
 
 export const LABEL_TIMELINE_VARIANTS: Record<LabelTimelineVariant, { label: string; description: string }> = {
@@ -120,29 +120,25 @@ interface BlockProps {
 
 function Block({ segment: s, labelOf, on, duration, fits, editable, dragging, onGo, onArrow, onEdgeDrag, onEdgeKey }: BlockProps) {
   const l = labelOf(s.label);
-  const layers = isOpen(s) ? answersOf(s) : [];
-  const total = layers.reduce((n, a) => n + a.people.length, 0);
-  const what = layers.length ? layers.map((a) => labelOf(a.label).name).join(" or ") : l.name;
+  const open = isOpen(s);
+  const what = open ? answersOf(s).map((a) => labelOf(a.label).name).join(" or ") : l.name;
   return (
     <span className="fdlt-seg" data-on={on || undefined} style={{ left: `${(s.start / duration) * 100}%`, width: `${((s.end - s.start) / duration) * 100}%` }}>
       <button
         type="button"
         data-segment={s.id}
-        data-split={layers.length > 0 || undefined}
+        data-open={open || undefined}
         aria-pressed={on}
-        aria-label={`${what}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${layers.length ? ", to settle" : ""}`}
-        style={{ background: l.color }}
+        aria-label={`${what}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${open ? ", to settle" : ""}`}
+        // White until it is settled: a colour would say it had been decided.
+        style={open ? undefined : { background: l.color }}
         // A press already moved the playhead here; this is for the keyboard.
         onClick={(e) => e.detail === 0 && onGo()}
         onKeyDown={onArrow}
       >
-        {/* A layer each, as thick as the share who said it. */}
-        {layers.map((a, i) => (
-          <i key={a.label} style={{ top: `${(layers.slice(0, i).reduce((n, b) => n + b.people.length, 0) / total) * 100}%`, background: labelOf(a.label).color }} />
-        ))}
-        {fits && <span>{l.name}</span>}
+        {fits && <span>{open ? "?" : l.name}</span>}
       </button>
-      {!fits && !dragging && <span className="fdlt-tip">{l.name}</span>}
+      {(open || !fits) && !dragging && <span className="fdlt-tip">{what}</span>}
       {on &&
         editable &&
         (["start", "end"] as const).map((side) => (
@@ -194,6 +190,7 @@ export function LabelTimeline({
   onTimeChange,
   snap = 1 / 30,
   readOnly = false,
+  defaultExpanded = false,
   variant = "full",
   size = "md",
   status = "ready",
@@ -208,6 +205,7 @@ export function LabelTimeline({
   const [past, setPast] = useState<TimelineSegment[][]>([]);
   const [playing, setPlaying] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [zoom, setZoomValue] = useState(1);
   const [width, setWidth] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -563,20 +561,20 @@ export function LabelTimeline({
     <span className="fdlt-pick">
       {canEdit ? (
         <button type="button" className="fdlt-name" aria-haspopup="menu" aria-expanded={menu} title="Change label" onClick={() => { setPlaying(false); setMenu(!menu); }}>
-          <i style={{ background: labelOf(current.label).color }} />
-          {labelOf(current.label).name}
+          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
+          {split ? "Which is it?" : labelOf(current.label).name}
           <ChevronDown aria-hidden />
         </button>
       ) : (
         <span className="fdlt-name">
-          <i style={{ background: labelOf(current.label).color }} />
-          {labelOf(current.label).name}
+          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
+          {split ? "To settle" : labelOf(current.label).name}
         </span>
       )}
       {menu && canEdit && (
         <span className="fdlt-menu" role="menu" aria-label="Label">
           {labels.map((l) => (
-            <button key={l.id} type="button" role="menuitemradio" aria-checked={l.id === current.label} autoFocus={l.id === current.label} onClick={() => settle(current.id, l.id)}>
+            <button key={l.id} type="button" role="menuitemradio" aria-checked={!split && l.id === current.label} autoFocus={l.id === current.label} onClick={() => settle(current.id, l.id)}>
               <i style={{ background: l.color }} />
               {l.name}
               {split ? <Faces people={peopleOf(answers.find((a) => a.label === l.id)?.people ?? [])} /> : l.id === current.label && <Check aria-hidden />}
@@ -604,6 +602,7 @@ export function LabelTimeline({
       data-status={status}
       data-media={video ? "video" : audio ? "audio" : undefined}
       data-playing={playing || undefined}
+      data-expanded={(video && expanded) || undefined}
       data-dragging={draft ? true : undefined}
       role="group"
       tabIndex={-1}
@@ -630,6 +629,11 @@ export function LabelTimeline({
                     <source key={s} src={s} />
                   ))}
                 </video>
+              )}
+              {ready && (
+                <button type="button" className="fdlt-expand" aria-pressed={expanded} aria-label="Bigger picture" title={expanded ? "Smaller picture" : "Bigger picture"} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+                </button>
               )}
             </div>
           )}
@@ -745,7 +749,7 @@ export function LabelTimeline({
                     labelOf={labelOf}
                     on={s.id === current?.id}
                     duration={duration}
-                    fits={((s.end - s.start) / duration) * content >= (nameWidths[s.label] ?? labelOf(s.label).name.length * t.fontSize * 0.55) + 19}
+                    fits={((s.end - s.start) / duration) * content >= (isOpen(s) ? 24 : (nameWidths[s.label] ?? labelOf(s.label).name.length * t.fontSize * 0.55) + 19)}
                     editable={canEdit}
                     dragging={!!draft}
                     onGo={() => seek(s.start)}

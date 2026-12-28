@@ -40,8 +40,8 @@ const timelineDefinition = (call: boolean) => {
     slug: call ? "call-timeline" : "label-timeline",
     name: call ? "Call label timeline" : "Video label timeline",
     description: call
-      ? "What happened in a support call, under the words and the sound of it. Where people labelled it differently the block is split, and you settle it with a click."
-      : "What happens in a clip, under its own frames. Where people labelled it differently the block is split, and you settle it with a click.",
+      ? "What happened in a support call, under the words and the sound of it. Where people labelled it differently the block stays white until you settle it with a click."
+      : "What happens in a clip, under its own frames. Where people labelled it differently the block stays white until you settle it with a click.",
     file: "label-timeline",
     component: "LabelTimeline",
     selector: ".fdlt",
@@ -58,14 +58,17 @@ const timelineDefinition = (call: boolean) => {
       { value: "empty", label: "No labels yet", description: "The recording on its own" },
     ],
     stateToProp: (s) => (s === "loading" ? s : "ready"),
-    options: { readOnly: false },
-    contentControls: [{ type: "toggle", key: "readOnly", label: "View only" }],
+    options: { readOnly: false, expanded: false },
+    contentControls: [
+      { type: "toggle", key: "readOnly", label: "View only" },
+      { type: "toggle", key: "expanded", label: "Start with the big picture", when: (c) => !call && c.variant === "full" },
+    ],
     tokenControls: [
       {
         title: "Shape",
         controls: [
           { type: "slider", key: "radius", label: "Radius", min: 0, max: 24, unit: "px" },
-          { type: "slider", key: "pictureWidth", label: "Picture width", min: 160, max: 440, unit: "px", when: (c) => !call && c.variant === "full" },
+          { type: "slider", key: "pictureWidth", label: "Picture width", min: 160, max: 520, unit: "px", when: (c) => !call && c.variant === "full" },
           { type: "slider", key: "mediaHeight", label: call ? "Waveform height" : "Filmstrip height", min: 24, max: 96, unit: "px" },
           { type: "slider", key: "rowHeight", label: "Label height", min: 24, max: 56, unit: "px" },
           { type: "slider", key: "segmentRadius", label: "Label radius", min: 0, max: 14, unit: "px" },
@@ -87,7 +90,7 @@ const timelineDefinition = (call: boolean) => {
       return (
         <>
           <LabelTimeline
-            key={status}
+            key={`${status}-${c.expanded}`}
             duration={duration}
             labels={labels}
             people={people}
@@ -96,6 +99,7 @@ const timelineDefinition = (call: boolean) => {
             defaultSegments={segmentsFor(status)}
             defaultTime={opensAt}
             readOnly={c.readOnly}
+            defaultExpanded={c.expanded}
             variant={c.variant as LabelTimelineVariant}
             size={c.size}
             status={(status === "loading" ? "loading" : "ready") as LabelTimelineStatus}
@@ -103,10 +107,10 @@ const timelineDefinition = (call: boolean) => {
           />
           {info(
             call ? (
-              <p>Pick an answer to settle a split block, click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
+              <p>A white block is waiting for an answer: pick one to settle it. Click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
             ) : (
               <p>
-                Pick an answer to settle a split block, or drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
+                A white block is waiting for an answer: pick one to settle it. You can also drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
                 <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                   CC BY 4.0
                 </a>
@@ -147,6 +151,7 @@ const [segments, setSegments] = useState(firstSegments);`,
         onSegmentsChange: raw("setSegments"),
         defaultTime: opensAt,
         readOnly: c.readOnly || undefined,
+        defaultExpanded: (!call && c.expanded) || undefined,
       },
     }),
     reactNote: "Interactive client component. Works in React 18/19 projects whose bundler supports CSS imports.",
@@ -163,11 +168,12 @@ const [segments, setSegments] = useState(firstSegments);`,
       call
         ? { name: "audio", type: "TimelineAudio", description: "The recording, its peaks for one or two channels, and what was said line by line. `src` is optional." }
         : { name: "video", type: "TimelineVideo", description: "The clip, its poster and its filmstrip. The picture follows the playhead." },
-      { name: "segments / defaultSegments", type: "TimelineSegment[]", description: "Blocks on the timeline. `votes` holds what each person said; the block stays split until they match or `settled` is true." },
+      { name: "segments / defaultSegments", type: "TimelineSegment[]", description: "Blocks on the timeline. `votes` holds what each person said; the block stays white until they match or `settled` is true." },
       { name: "onSegmentsChange", type: "(segments: TimelineSegment[]) => void", description: "Called once per finished edit, never during a drag. Undo calls it too." },
       { name: "currentTime / defaultTime / onTimeChange", type: "number", default: "defaultTime 0", description: "The playhead, in seconds. The block under it is the current one. Share it with a player to keep both on one clock." },
       { name: "snap", type: "number", default: "1/30", description: "Edges move in steps of this many seconds." },
       { name: "readOnly", type: "boolean", default: "false", description: "Play, scrub and zoom only." },
+      ...(call ? [] : [{ name: "defaultExpanded", type: "boolean", default: "false", description: "Starts with the picture at full width. The button on the picture switches it." }]),
       { name: "variant", type: '"full" | "strip"', default: '"full"', description: "Strip leaves out the picture or the words, for use under your own player." },
       { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, picture and row height." },
       { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },
@@ -188,12 +194,12 @@ const [segments, setSegments] = useState(firstSegments);`,
         "Each block is a button named with its label, its times and whether it is still to settle. Left and right arrows move between them.",
         "The ends of the current block are sliders: arrow keys move them one step, Shift ten.",
         "Names are on the blocks, and appear on hover for short ones, so colour is never the only cue.",
-        "A split block shows layers, not only a second colour.",
+        "A block to settle shows a question mark as well as staying white, and names the answers on hover.",
         "Zoom has buttons as well as Ctrl or ⌘ + scroll.",
       ],
     },
     features: [
-      { title: "One row to read", items: ["The label everyone agrees on", "Split blocks where they don't", "Short blocks name themselves on hover"] },
+      { title: "One row to read", items: ["The label everyone agrees on", "White where they don't, until it is settled", "Short blocks name themselves on hover"] },
       { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Undo for every change"] },
       { title: "Exact when you need it", items: ["Drag an end to move the cut", "Zoom from the whole recording to milliseconds", "The time under the pointer stays put"] },
     ],
