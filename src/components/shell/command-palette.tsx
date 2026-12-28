@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { CornerDownLeft, Search } from "lucide-react";
-import { hrefFor, layerSections } from "@/registry/navigation";
+import { LIBRARY, hrefFor } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
 type Entry = { href: string; title: string; group: string; summary?: string; keywords: string };
@@ -13,15 +13,9 @@ function entries(): Entry[] {
   const out: Entry[] = [
     { href: "/", title: "Home", group: "Go to", keywords: "overview start" },
     { href: "/components", title: "Components", group: "Go to", keywords: "library all" },
-    { href: "/screens", title: "Screens", group: "Go to", keywords: "examples kits" },
     { href: "/previews", title: "Previews", group: "Go to", keywords: "demos motion clips" },
   ];
-  for (const s of layerSections()) out.push({ href: s.base, title: s.title, group: "Go to", keywords: `layer ${s.description}` });
-  // Screens first, then components, so each group has one heading.
-  for (const screens of [true, false]) for (const s of layerSections()) {
-    for (const i of s.items.filter((x) => !x.parent === screens))
-      out.push({ href: hrefFor(i.slug)!, title: i.title, group: i.parent ? "Components" : "Screens", summary: i.summary, keywords: `${i.slug} ${s.title} ${i.summary}` });
-  }
+  for (const i of LIBRARY) out.push({ href: hrefFor(i.slug), title: i.title, group: "Components", summary: i.summary, keywords: `${i.slug} ${i.summary}` });
   return out;
 }
 
@@ -31,7 +25,7 @@ export function openCommandPalette() {
   listeners.forEach((l) => l(true));
 }
 
-/** ⌘K / Ctrl+K: jump to any layer or screen from anywhere. */
+/** ⌘K / Ctrl+K: jump to any component or page from anywhere. */
 export function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -126,7 +120,7 @@ export function CommandPalette() {
                   go(highlighted);
                 }
               }}
-              placeholder="Jump to a screen or component…"
+              placeholder="Jump to a component…"
               aria-label="Search the library"
               role="combobox"
               aria-expanded

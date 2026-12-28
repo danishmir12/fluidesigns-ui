@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { PreviewsView, previewableComponents } from "@/components/previews/previews-view";
+import { LIBRARY } from "@/registry/navigation";
+import { PreviewsView } from "@/components/previews/previews-view";
 
 export const metadata: Metadata = { title: "Previews" };
 
 export default function PreviewsPage() {
-  return <PreviewsView slug={previewableComponents()[0].slug} />;
+  return <PreviewsView slug={LIBRARY[0].slug} />;
 }

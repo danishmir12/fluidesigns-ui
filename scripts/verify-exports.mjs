@@ -29,8 +29,7 @@ for (const name of readdirSync(`${root}/src/library`)) {
 await build({
   stdin: {
     contents: `
-      export { ANNOTATION_REVIEW_KIT, PROVENANCE_TRAIL_KIT, DEPLOYMENT_CONSOLE_KIT, SECURITY_ACCESS_KIT, USAGE_COST_KIT, AGENT_RUN_KIT } from "${root}/src/registry/components.ts";
-      export { kitCode } from "${root}/src/lib/kit-code.ts";
+      export { DEFINITIONS } from "${root}/src/registry/components.ts";
     `,
     resolveDir: root,
     loader: "ts",
@@ -77,9 +76,9 @@ function emit(def, name, cfg) {
   // library files for @/components/fluidesigns/... imports
   for (const f of tabs.find((t) => t.id === "react").files) if (f.filename.includes("/")) write(`components/fluidesigns/${f.filename}`, f.code);
 }
-// Every kit component: each variant x size x state, with booleans flipped and
+// Every component: each variant x size x state, with booleans flipped and
 // tokens nudged on every other one so overrides are exported too.
-for (const D of [...mod.ANNOTATION_REVIEW_KIT, ...mod.PROVENANCE_TRAIL_KIT, ...mod.DEPLOYMENT_CONSOLE_KIT, ...mod.SECURITY_ACCESS_KIT, ...mod.USAGE_COST_KIT, ...mod.AGENT_RUN_KIT]) {
+for (const D of mod.DEFINITIONS) {
   const states = ["", ...D.axes.states.options.map((o) => o.value)];
   let k = 0;
   for (const v of D.axes.variants.options.map((o) => o.value)) for (const sz of D.axes.sizes.options.map((o) => o.value)) for (const st of states) {
@@ -96,24 +95,6 @@ for (const D of [...mod.ANNOTATION_REVIEW_KIT, ...mod.PROVENANCE_TRAIL_KIT, ...m
   }
 }
 
-// Each kit's example screen, for React and Next.js.
-for (const [kit, screen, defs] of [
-  ["annotation-review", "AnnotationReviewScreen", mod.ANNOTATION_REVIEW_KIT],
-  ["provenance-trail", "ProvenanceTrailScreen", mod.PROVENANCE_TRAIL_KIT],
-  ["deployment-console", "DeploymentConsoleScreen", mod.DEPLOYMENT_CONSOLE_KIT],
-  ["security-access", "SecurityAccessScreen", mod.SECURITY_ACCESS_KIT],
-  ["usage-cost", "UsageCostScreen", mod.USAGE_COST_KIT],
-  ["agent-run", "AgentRunScreen", mod.AGENT_RUN_KIT],
-]) {
-  const tabs = mod.kitCode(kit, screen, defs.map((d) => d.slug));
-  for (const tab of tabs) for (const f of tab.files) {
-    if (!["tsx", "ts"].includes(f.language) && !f.filename.endsWith(".css")) continue;
-    write(tab.id === "react" ? `kit-react/${kit}/${f.filename}` : `kit-next/${f.filename}`, f.code);
-    n++;
-  }
-  // The Next.js files import the components from @/components/fluidesigns, which the loop above wrote.
-  for (const f of tabs.find((t) => t.id === "next").files) if (f.filename.startsWith("components/") || f.filename.startsWith("app/")) write(f.filename.replace(/^app\//, "app/kit-"), f.code);
-}
 console.log(`wrote ${n} files`);
 
 execFileSync(join(root, "node_modules/.bin/tsc"), ["-p", out], { stdio: "inherit" });

@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import { Logo, Sidebar } from "@/components/shell/sidebar";
 import { openCommandPalette } from "@/components/shell/command-palette";
-import { allComponents, allScreens, layerSections } from "@/registry/navigation";
+import { LIBRARY, hrefFor } from "@/registry/navigation";
 
 const TOP = [
   { href: "/components", label: "Components" },
-  { href: "/screens", label: "Screens" },
   { href: "/previews", label: "Previews" },
 ];
 
@@ -39,16 +38,13 @@ function HomeBar() {
 function Footer() {
   const columns = [
     { title: "Library", links: TOP },
-    { title: "Categories", links: layerSections().map((s) => ({ href: s.base as string, label: s.title })) },
+    { title: "Components", links: LIBRARY.map((i) => ({ href: hrefFor(i.slug), label: i.title })) },
     { title: "Design system", links: ["Colours", "Typography", "Spacing", "Icons"].map((l) => ({ href: `/foundations/${l.toLowerCase()}`, label: l })) },
   ];
   return (
     <footer className="flex flex-wrap justify-between gap-x-16 gap-y-10 px-6 py-12 text-[13px] text-muted md:px-8">
       <div>
         <Logo />
-        <p className="mt-3">
-          {allComponents().length} components, {allScreens().length} screens
-        </p>
       </div>
       <div className="flex flex-wrap gap-x-14 gap-y-8">
         {columns.map((c) => (
