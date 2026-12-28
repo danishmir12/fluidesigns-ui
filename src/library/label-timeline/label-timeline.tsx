@@ -1,35 +1,33 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { AudioLines, Check, CheckCheck, Maximize2, Minus, Pause, PencilLine, Play, Plus, Sparkles, X } from "lucide-react";
-import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelTimelineVariant, TimelineSegment, TimelineTrack } from "./types";
+import { Check, ChevronDown, ChevronRight, Maximize2, Minimize2, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
+import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelTimelineVariant, TimelineLabel, TimelinePerson, TimelineSegment } from "./types";
 import "./label-timeline.css";
 
 export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
-  radius: 14,
-  trackHeight: 30,
-  segmentRadius: 6,
-  headerWidth: 164,
-  waveHeight: 44,
-  fontSize: 12.5,
+  radius: 12,
+  fontSize: 13,
+  pictureWidth: 408,
+  mediaHeight: 48,
+  rowHeight: 40,
+  segmentRadius: 5,
   background: "#ffffff",
-  laneColor: "#f7f7f9",
-  borderColor: "#ececf0",
-  textColor: "#1b1f2a",
-  mutedColor: "#7a7f8c",
-  accent: "#3b5bdb",
-  flagColor: "#e8590c",
+  borderColor: "#e6e6e8",
+  textColor: "#17181c",
+  mutedColor: "#696b73",
+  accent: "#ee4023",
 };
 
 export const LABEL_TIMELINE_SIZES: Record<LabelTimelineSize, Partial<LabelTimelineTokens>> = {
-  sm: { trackHeight: 24, fontSize: 11.5, headerWidth: 140, segmentRadius: 6, waveHeight: 36 },
-  md: { trackHeight: 30, fontSize: 12.5, headerWidth: 164, segmentRadius: 6, waveHeight: 44 },
-  lg: { trackHeight: 36, fontSize: 13.5, headerWidth: 184, segmentRadius: 7, waveHeight: 52 },
+  sm: { fontSize: 12, pictureWidth: 312, mediaHeight: 38, rowHeight: 34 },
+  md: { fontSize: 13, pictureWidth: 408, mediaHeight: 48, rowHeight: 40 },
+  lg: { fontSize: 14.5, pictureWidth: 456, mediaHeight: 60, rowHeight: 46 },
 };
 
 export const LABEL_TIMELINE_VARIANTS: Record<LabelTimelineVariant, { label: string; description: string }> = {
-  tracks: { label: "Tracks", description: "Header column with avatar, name and role" },
-  compact: { label: "Compact", description: "Avatars only, for narrow panels" },
+  full: { label: "Full", description: "The picture or the words, with the timeline under them" },
+  strip: { label: "Timeline only", description: "To sit under your own player" },
 };
 
 export function resolveLabelTimelineTokens(size: LabelTimelineSize = "md", overrides?: Partial<LabelTimelineTokens>): LabelTimelineTokens {
@@ -40,562 +38,765 @@ export function labelTimelineTokensToStyle(t: Partial<LabelTimelineTokens>): CSS
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
     "--fdlt-radius": px(t.radius),
-    "--fdlt-track-h": px(t.trackHeight),
-    "--fdlt-seg-radius": px(t.segmentRadius),
-    "--fdlt-head-w": px(t.headerWidth),
-    "--fdlt-wave-h": px(t.waveHeight),
     "--fdlt-font": px(t.fontSize),
+    "--fdlt-picture": px(t.pictureWidth),
+    "--fdlt-media": px(t.mediaHeight),
+    "--fdlt-row": px(t.rowHeight),
+    "--fdlt-seg-radius": px(t.segmentRadius),
     "--fdlt-bg": t.background,
-    "--fdlt-lane": t.laneColor,
     "--fdlt-border": t.borderColor,
     "--fdlt-text": t.textColor,
     "--fdlt-muted": t.mutedColor,
     "--fdlt-accent": t.accent,
-    "--fdlt-flag": t.flagColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
 }
 
-/** 00:06.4, or with more decimals (00:06.412) when asked. */
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/** 0:06.4, or with more decimals when asked. */
 export function formatTimecode(seconds: number, decimals = 1) {
-  const s = Math.max(0, seconds);
+  // Floors, so the clock never shows a moment that hasn't come yet.
+  const unit = 10 ** decimals;
+  const s = Math.floor(Math.max(0, seconds) * unit + 1e-6) / unit;
   const m = Math.floor(s / 60);
-  const rest = (s - m * 60).toFixed(decimals);
-  return `${String(m).padStart(2, "0")}:${rest.padStart(decimals ? 3 + decimals : 2, "0")}`;
+  return `${m}:${(s - m * 60).toFixed(decimals).padStart(decimals ? 3 + decimals : 2, "0")}`;
 }
 
-/** Ruler steps, from 1 ms to 10 min. */
+/** Steps between times on the ruler, from 1 ms to 10 min, and the least room each needs. */
 const STEPS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-/** Space between labelled ticks, in px. */
-const TICK_PX = 56;
-
-/** The smallest step that keeps labelled ticks at least TICK_PX apart. */
-function stepFor(pxPerSecond: number, minStep: number) {
-  for (const s of STEPS) if (s >= minStep && s * pxPerSecond >= TICK_PX) return s;
-  return STEPS[STEPS.length - 1];
-}
-const minorCount = (step: number) => {
-  const lead = Number(step.toExponential().split("e")[0]);
-  return lead === 2 ? 4 : lead === 1.5 || lead === 3 ? 3 : 5;
-};
+const TICK_PX = 76;
+const stepFor = (pxPerSecond: number) => STEPS.find((s) => s * pxPerSecond >= TICK_PX) ?? STEPS[STEPS.length - 1];
 const decimalsFor = (step: number) => (step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
-const stepName = (step: number) => (step < 1 ? `${Math.round(step * 1000)} ms` : step < 60 ? `${step} s` : `${step / 60} min`);
-/** Tick label: 0:04, 0:04.5, 0:04.25, 0:04.125. */
-function tickLabel(seconds: number, step: number) {
-  const d = decimalsFor(step);
-  const m = Math.floor(seconds / 60 + 1e-9);
-  const s = Math.max(0, seconds - m * 60);
-  return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, "0")}`;
+
+/** Each answer given for a segment with who gave it, the most common first. */
+export function answersOf(s: TimelineSegment): { label: string; people: string[] }[] {
+  const out: { label: string; people: string[] }[] = [];
+  for (const [person, label] of Object.entries(s.votes ?? {})) {
+    const same = out.find((a) => a.label === label);
+    if (same) same.people.push(person);
+    else out.push({ label, people: [person] });
+  }
+  return out.sort((a, b) => b.people.length - a.people.length);
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+/** True while people gave different answers and nobody has made the call. */
+export const isOpen = (s: TimelineSegment) => !s.settled && answersOf(s).length > 1;
 
-function TrackMark({ track }: { track: TimelineTrack }) {
-  if (track.kind === "consensus")
-    return (
-      <span className="fdlt-mark" data-kind="consensus" aria-hidden>
-        <CheckCheck />
-      </span>
-    );
-  if (track.kind === "model")
-    return (
-      <span className="fdlt-mark" data-kind="model" aria-hidden>
-        <Sparkles />
-      </span>
-    );
+/** True when somebody made a call that the answers alone don't give: people differed, or all said something else. */
+export const isDecided = (s: TimelineSegment) => !!s.settled && answersOf(s).some((a) => a.label !== s.label);
+
+const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+function Faces({ people }: { people: TimelinePerson[] }) {
   return (
-    <span className="fdlt-mark" data-kind="person" aria-hidden>
-      {/* Plain <img>: the library stays framework-free. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {track.avatarUrl ? <img src={track.avatarUrl} alt="" /> : initials(track.name)}
+    <span className="fdlt-faces" title={listOf(people.map((p) => p.name))}>
+      {people.map((p) =>
+        p.avatarUrl ? (
+          // Plain <img>: the library stays framework-free.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={p.id} src={p.avatarUrl} alt="" />
+        ) : (
+          <span key={p.id}>{p.name.slice(0, 1)}</span>
+        ),
+      )}
     </span>
   );
 }
 
-const STATUS_ICON = { accepted: Check, fixed: PencilLine, rejected: X } as const;
+interface BlockProps {
+  segment: TimelineSegment;
+  labelOf: (id: string) => TimelineLabel;
+  on: boolean;
+  duration: number;
+  /** Whether the name fits. When it doesn't, the block is colour only and names itself on hover: never a clipped word. */
+  fits: boolean;
+  editable: boolean;
+  dragging: boolean;
+  onGo: () => void;
+  onArrow: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  onEdgeDrag: (e: PointerEvent, side: "start" | "end") => void;
+  onEdgeKey: (e: KeyboardEvent, side: "start" | "end") => void;
+}
 
-/**
- * How much of a segment's label fits. "full": the whole name (and icon).
- * "color": the name won't fit, so the segment is colour only, never a
- * clipped word; the readout, the selection pin and zooming in name it.
- * "sliver": a few pixels, drawn as a solid mark.
- */
-function fitFor(px: number, name: string, fontSize: number, icon: boolean, flagged = false) {
-  if (px < 8) return "sliver";
-  return px >= name.length * fontSize * 0.6 + 18 + (icon ? 16 : 0) + (flagged ? 10 : 0) ? "full" : "color";
+function Block({ segment: s, labelOf, on, duration, fits, editable, dragging, onGo, onArrow, onEdgeDrag, onEdgeKey }: BlockProps) {
+  const l = labelOf(s.label);
+  const open = isOpen(s);
+  const said = answersOf(s).map((a) => labelOf(a.label).name).join(" or ");
+  const what = open ? said : l.name;
+  const decided = isDecided(s);
+  return (
+    <span className="fdlt-seg" data-on={on || undefined} style={{ left: `${(s.start / duration) * 100}%`, width: `${((s.end - s.start) / duration) * 100}%` }}>
+      <button
+        type="button"
+        data-segment={s.id}
+        data-open={open || undefined}
+        aria-pressed={on}
+        aria-label={`${what}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${open ? ", to settle" : ""}`}
+        // White until it is settled: a colour would say it had been decided.
+        style={open ? undefined : { background: l.color }}
+        // A press already moved the playhead here; this is for the keyboard.
+        onClick={(e) => e.detail === 0 && onGo()}
+        onKeyDown={onArrow}
+      >
+        {fits && <span>{open ? "?" : l.name}</span>}
+      </button>
+      {(open || decided || !fits) && !dragging && <span className="fdlt-tip">{decided ? `${what}. Reviewers marked ${said}` : what}</span>}
+      {on &&
+        editable &&
+        (["start", "end"] as const).map((side) => (
+          <span
+            key={side}
+            className="fdlt-edge"
+            data-side={side}
+            role="slider"
+            tabIndex={0}
+            aria-label={`${l.name} ${side === "start" ? "starts" : "ends"}`}
+            aria-valuemin={0}
+            aria-valuemax={duration}
+            aria-valuenow={s[side]}
+            aria-valuetext={formatTimecode(s[side], 2)}
+            onPointerDown={(e) => onEdgeDrag(e, side)}
+            onKeyDown={(e) => onEdgeKey(e, side)}
+          />
+        ))}
+    </span>
+  );
+}
+
+/** Follows a pointer until it lets go. */
+function follow(move: (e: globalThis.PointerEvent) => void, end: (cancelled: boolean) => void) {
+  const stop = (cancelled: boolean) => () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+    end(cancelled);
+  };
+  const up = stop(false);
+  const cancel = stop(true);
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", cancel);
 }
 
 export function LabelTimeline({
   duration,
   labels,
-  tracks,
+  people = [],
+  video,
+  audio,
   segments,
-  currentTime = 0,
-  onSeek,
-  playing = false,
-  onPlayingChange,
-  selectedId,
-  onSelect,
-  waveform,
-  waveformLabel = "Audio",
-  zoom: zoomProp,
-  defaultZoom = 1,
-  onZoomChange,
-  minStep = 0.001,
-  variant = "tracks",
+  defaultSegments = [],
+  onSegmentsChange,
+  currentTime,
+  defaultTime = 0,
+  onTimeChange,
+  snap = 1 / 30,
+  readOnly = false,
+  defaultExpanded = false,
+  variant = "full",
   size = "md",
   status = "ready",
-  showToolbar = true,
-  showRuler = true,
-  showLegend = true,
-  showPlayhead = true,
   tokens,
   className,
 }: LabelTimelineProps) {
   const t = resolveLabelTimelineTokens(size, tokens);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [ownSegments, setOwnSegments] = useState(defaultSegments);
+  const [ownTime, setOwnTime] = useState(defaultTime);
+  /** Segments mid-drag; written back once, when the drag ends. */
+  const [draft, setDraft] = useState<TimelineSegment[] | null>(null);
+  const [past, setPast] = useState<TimelineSegment[][]>([]);
+  const [playing, setPlaying] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [zoom, setZoomValue] = useState(1);
   const [width, setWidth] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
-  const [ownZoom, setOwnZoom] = useState(defaultZoom);
-  const [hoverId, setHoverId] = useState<string | null>(null);
-  const [focusLabel, setFocusLabel] = useState<string | null>(null);
-  const pending = useRef<{ time: number; x: number } | null>(null);
-  const scrub = useRef(false);
+  /** Width of each label's name, by label id. */
+  const [nameWidths, setNameWidths] = useState<Record<string, number>>({});
 
-  const zoom = zoomProp ?? ownZoom;
-  const maxZoom = Math.max(1, width ? (duration * (TICK_PX / minStep)) / width : 1);
-  const content = width * zoom;
-  // Before the first measure (and on the server), assume an 800px lane.
-  const step = stepFor(((width || 800) * zoom) / duration, minStep);
-  const decimals = Math.max(1, decimalsFor(step));
-  const labelOf = (id: string | null) => labels.find((l) => l.id === id);
-  const pct = (s: number) => `${(Math.min(duration, Math.max(0, s)) / duration) * 100}%`;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const mediaRef = useRef<HTMLMediaElement | null>(null);
+  const linesRef = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ time: number; x: number } | null>(null);
+
   const ready = status === "ready";
+  const canEdit = ready && !readOnly;
+  const committed = segments ?? ownSegments;
+  const list = [...(draft ?? committed)].sort((a, b) => a.start - b.start);
+  const time = clamp(currentTime ?? ownTime, 0, duration);
+  const labelOf = (id: string): TimelineLabel => labels.find((l) => l.id === id) ?? { id, name: id, color: "#dcdde1" };
+  const peopleOf = (ids: string[]) => ids.map((id) => people.find((p) => p.id === id) ?? { id, name: id });
+  const segmentAt = (s: number) => list.find((x) => s >= x.start - 1e-6 && s < x.end - 1e-6) ?? (s >= duration - 1e-6 ? list.find((x) => x.end >= duration - 1e-6) : undefined);
+  const current = ready ? segmentAt(time) : undefined;
+  const open = list.filter(isOpen);
+  const aspect = video?.aspectRatio ?? 16 / 9;
 
-  // What's on screen, in seconds, with half a screen either side.
-  const v0 = width ? (scrollLeft / content) * duration : 0;
-  const v1 = width ? ((scrollLeft + width) / content) * duration : duration;
-  const pad = (v1 - v0) / 2;
-  const inView = (a: number, b: number) => b >= v0 - pad && a <= v1 + pad;
+  /* ---------------------------------- Clock --------------------------------- */
 
-  // Measure the visible lane width. When it changes, keep the same time at the left edge.
-  const zoomForResize = useRef(zoom);
+  const emitTime = (s: number) => {
+    const v = clamp(s, 0, duration);
+    if (currentTime === undefined) setOwnTime(v);
+    onTimeChange?.(v);
+  };
+  const seek = (s: number) => {
+    const v = clamp(s, 0, duration);
+    if (playing && mediaRef.current) mediaRef.current.currentTime = v;
+    setMenu(false);
+    emitTime(v);
+  };
+  const toggle = () => {
+    setMenu(false);
+    if (!playing && time >= duration - 0.05) {
+      emitTime(0);
+      if (mediaRef.current) mediaRef.current.currentTime = 0;
+    }
+    setPlaying(!playing);
+  };
+  const live = useRef({ emitTime, time });
   useEffect(() => {
-    zoomForResize.current = zoom;
-  }, [zoom]);
+    live.current = { emitTime, time };
+  });
+  // The recording leads while it plays. Without one, a plain clock does.
+  useEffect(() => {
+    if (!playing) return;
+    const m = mediaRef.current;
+    let on = true;
+    let raf = 0;
+    let last = 0;
+    let at = live.current.time;
+    m?.play().catch(() => on && setPlaying(false));
+    const tick = (now: number) => {
+      at = m ? m.currentTime : at + (last ? (now - last) / 1000 : 0);
+      last = now;
+      live.current.emitTime(at);
+      if (m ? m.ended : at >= duration) return setPlaying(false);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      on = false;
+      cancelAnimationFrame(raf);
+      m?.pause();
+    };
+  }, [playing, duration]);
+  // While paused the recording goes where the clock is. A seek that arrives
+  // during another waits for it, so dragging stays smooth.
+  const wanted = useRef<number | null>(null);
+  useEffect(() => {
+    const m = mediaRef.current;
+    if (!m || playing) return;
+    const want = Math.min(time + 0.001, duration - 0.001);
+    if (m.seeking) wanted.current = want;
+    else if (Math.abs(m.currentTime - want) > 0.005) m.currentTime = want;
+  }, [time, playing, duration]);
+  const attach = (el: HTMLMediaElement | null) => {
+    mediaRef.current = el;
+  };
+  const onSeeked = () => {
+    const m = mediaRef.current;
+    if (m && wanted.current !== null && !playing) m.currentTime = wanted.current;
+    wanted.current = null;
+  };
+
+  /* ----------------------------------- Zoom --------------------------------- */
+
+  const maxZoom = Math.max(1, width ? (duration * (TICK_PX / STEPS[0])) / width : 1);
+  const content = (width || 760) * zoom;
+  const step = stepFor(content / duration);
+  const pct = (s: number) => `${(clamp(s, 0, duration) / duration) * 100}%`;
+  // What's on screen, in seconds, with half a screen either side.
+  const from = width ? (scrollLeft / content) * duration : 0;
+  const span = duration / zoom;
+  const v0 = Math.max(0, from - span / 2);
+  const v1 = Math.min(duration, from + span * 1.5);
+
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    let last = el.clientWidth;
-    const ro = new ResizeObserver(() => {
-      const next = el.clientWidth;
-      if (next === last) return;
-      if (last && el.scrollLeft > 0) pending.current = { time: (el.scrollLeft / (last * zoomForResize.current)) * duration, x: 0 };
-      last = next;
-      setWidth(next);
-    });
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
     ro.observe(el);
-    setWidth(last);
+    setWidth(el.clientWidth);
     return () => ro.disconnect();
-  }, [duration]);
-
-  // Keep the anchor time under the same x after a zoom.
+  }, []);
+  useEffect(() => {
+    let on = true;
+    // Once the page's font is in, so names are measured as they are drawn.
+    document.fonts.ready.then(() => {
+      const pen = document.createElement("canvas").getContext("2d");
+      if (!on || !pen || !rootRef.current) return;
+      pen.font = `500 ${t.fontSize}px ${getComputedStyle(rootRef.current).fontFamily}`;
+      setNameWidths(Object.fromEntries(labels.map((l) => [l.id, pen.measureText(l.name).width])));
+    });
+    return () => {
+      on = false;
+    };
+  }, [labels, t.fontSize]);
+  // Keep the time under the pointer where it was.
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    const p = pending.current;
-    if (!el || !p || !width) return;
-    pending.current = null;
-    el.scrollLeft = (p.time / duration) * width * zoom - p.x;
+    const a = anchor.current;
+    if (!el || !a) return;
+    anchor.current = null;
+    el.scrollLeft = (a.time / duration) * width * zoom - a.x;
     setScrollLeft(el.scrollLeft);
   }, [zoom, width, duration]);
-
-  /**
-   * Zooms around a point of the lanes (px from their left edge). Without one,
-   * it zooms around the playhead, or the middle when the playhead is off screen.
-   */
-  const setZoom = (next: number, anchorX?: number) => {
-    const z = Math.min(maxZoom, Math.max(1, next));
-    if (z === zoom) return;
+  /** Zooms around x (px from the left edge); around the playhead when no x is given. */
+  const setZoom = (next: number, x?: number) => {
+    const z = clamp(next, 1, maxZoom);
     const el = scrollRef.current;
-    const left = el ? el.scrollLeft : 0;
-    const playX = (currentTime / duration) * content - left;
-    const x = anchorX ?? (playX >= 0 && playX <= width ? playX : width / 2);
-    pending.current = { time: width ? ((left + x) / content) * duration : 0, x };
-    if (zoomProp === undefined) setOwnZoom(z);
-    onZoomChange?.(z);
+    if (!el || Math.abs(z - zoom) < 1e-6) return;
+    const playX = (time / duration) * content - el.scrollLeft;
+    const at = x ?? (playX >= 0 && playX <= width ? playX : width / 2);
+    anchor.current = { time: ((el.scrollLeft + at) / content) * duration, x: at };
+    setZoomValue(z);
   };
-
-  // Ctrl/⌘ + wheel (and trackpad pinch) zooms around the pointer.
-  const zoomRef = useRef(setZoom);
+  const zoomBy = useRef<(factor: number, x: number) => void>(() => {});
   useEffect(() => {
-    zoomRef.current = setZoom;
+    zoomBy.current = (factor, x) => setZoom(zoom * factor, x);
   });
-  const zoomNow = useRef(zoom);
-  useEffect(() => {
-    zoomNow.current = zoom;
-  }, [zoom]);
+  // Ctrl or ⌘ + scroll, and a trackpad pinch.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      zoomRef.current(zoomNow.current * Math.exp(-e.deltaY * 0.0035), e.clientX - r.left);
+      zoomBy.current(Math.exp(-e.deltaY * 0.0035), e.clientX - el.getBoundingClientRect().left);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
-
-  // While playing, page the lanes along so the playhead never runs off screen.
+  // When zoomed in, turn the page so the playhead stays in view.
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!playing || !el || !width || zoom <= 1.01) return;
-    const x = (currentTime / duration) * width * zoom;
-    if (x < el.scrollLeft || x > el.scrollLeft + width - 24) {
-      el.scrollLeft = Math.max(0, x - width * 0.12);
-      setScrollLeft(el.scrollLeft);
-    }
-  }, [playing, currentTime, width, zoom, duration]);
+    if (!playing || !el || !width || zoom <= 1) return;
+    const x = (time / duration) * width * zoom;
+    if (x < el.scrollLeft || x > el.scrollLeft + width - 20) el.scrollLeft = Math.max(0, x - width * 0.1);
+  }, [playing, time, width, zoom, duration]);
+
+  /* --------------------------------- Editing -------------------------------- */
+
+  const emit = (next: TimelineSegment[]) => {
+    if (segments === undefined) setOwnSegments(next);
+    onSegmentsChange?.(next);
+  };
+  const commit = (next: TimelineSegment[]) => {
+    setPast((p) => [...p.slice(-49), committed]);
+    emit(next);
+  };
+  const undo = () => {
+    const before = past[past.length - 1];
+    if (!before) return;
+    setPast(past.slice(0, -1));
+    setMenu(false);
+    emit(before);
+  };
+  const settle = (id: string, label: string) => {
+    setMenu(false);
+    // The button pressed goes away, so keep the keyboard here (Ctrl or ⌘ + Z).
+    rootRef.current?.focus({ preventScroll: true });
+    const s = committed.find((x) => x.id === id);
+    if (!s || (s.label === label && !isOpen(s))) return;
+    // Going back to what everyone said is agreement again, not a call.
+    commit(committed.map((x) => (x.id === id ? { ...x, label, settled: !(x.votes && Object.values(x.votes).every((v) => v === label)) } : x)));
+  };
+  /** Takes the final label off one segment, however long ago it was given. What people said is untouched. */
+  const reopen = (id: string) => {
+    setMenu(false);
+    rootRef.current?.focus({ preventScroll: true });
+    commit(committed.map((x) => (x.id === id ? { ...x, label: answersOf(x)[0]?.label ?? x.label, settled: false } : x)));
+  };
+  const nextOpen = () => {
+    const next = open.find((s) => s.start > (current?.start ?? time)) ?? open[0];
+    if (!next) return;
+    setPlaying(false);
+    seek(next.start);
+    // Bring it into view when zoomed in.
+    const el = scrollRef.current;
+    const x = (next.start / duration) * content;
+    if (el && (x < el.scrollLeft || x > el.scrollLeft + width - 60)) el.scrollLeft = Math.max(0, x - width * 0.2);
+  };
 
   const timeAt = (clientX: number) => {
     const el = scrollRef.current;
     if (!el) return 0;
-    const r = el.getBoundingClientRect();
-    const x = clientX - r.left + el.scrollLeft;
-    return Math.min(duration, Math.max(0, (x / (content || r.width)) * duration));
+    return clamp(((clientX - el.getBoundingClientRect().left + el.scrollLeft) / content) * duration, 0, duration);
   };
-  const seek = (e: PointerEvent<HTMLDivElement>) => {
-    if (!onSeek || (e.target as HTMLElement).closest("button")) return;
-    onSeek(timeAt(e.clientX));
+  const scrub = (e: PointerEvent) => {
+    if (!ready || e.button !== 0) return;
+    // On a touch screen a sideways swipe over a zoomed timeline scrolls it.
+    seek(timeAt(e.clientX));
+    if (e.pointerType === "touch" && zoom > 1) return;
+    follow((ev) => seek(timeAt(ev.clientX)), () => {});
   };
-  const scrubStart = (e: PointerEvent<HTMLDivElement>) => {
-    if (!onSeek) return;
-    scrub.current = true;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    onSeek(timeAt(e.clientX));
-  };
-  const scrubMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (scrub.current && onSeek) onSeek(timeAt(e.clientX));
-  };
-  const scrubEnd = () => void (scrub.current = false);
 
-  // Left / right arrows move between segments of the same track.
-  const onSegmentKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const lane = e.currentTarget.parentElement;
-    const buttons = lane ? Array.from(lane.querySelectorAll<HTMLButtonElement>("button.fdlt-seg")) : [];
-    const next = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowRight" ? 1 : -1)];
-    if (next) {
+  /** Moves one edge. A neighbour that touches it moves too, so no gap opens. */
+  const moveEdge = (id: string, side: "start" | "end", to: number): { next: TimelineSegment[]; at: number } => {
+    const sorted = [...committed].sort((a, b) => a.start - b.start);
+    const i = sorted.findIndex((s) => s.id === id);
+    const s = sorted[i];
+    const other = sorted[side === "end" ? i + 1 : i - 1];
+    const touching = other && Math.abs((side === "end" ? other.start : other.end) - s[side]) < 1e-3;
+    const least = Math.max(snap, 0.02);
+    const lo = side === "end" ? s.start + least : touching ? other.start + least : (other?.end ?? 0);
+    const hi = side === "start" ? s.end - least : touching ? other.end - least : (other?.start ?? duration);
+    const at = round(clamp(Math.round(to / snap) * snap, lo, hi));
+    return {
+      at,
+      next: committed.map((x) => (x.id === id ? { ...x, [side]: at } : touching && x.id === other.id ? { ...x, [side === "end" ? "start" : "end"]: at } : x)),
+    };
+  };
+  /** The playhead sits just inside the segment whose edge moves, so it stays the current one. */
+  const inside = (side: "start" | "end", at: number) => (side === "end" ? Math.max(0, at - 0.002) : at);
+  const dragEdge = (e: PointerEvent, id: string, side: "start" | "end") => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    setPlaying(false);
+    setMenu(false);
+    let next: TimelineSegment[] | null = null;
+    follow(
+      (ev) => {
+        const moved = moveEdge(id, side, timeAt(ev.clientX));
+        next = moved.next;
+        setDraft(next);
+        emitTime(inside(side, moved.at));
+      },
+      (cancelled) => {
+        setDraft(null);
+        if (next && !cancelled) commit(next);
+      },
+    );
+  };
+  const nudgeEdge = (e: KeyboardEvent, s: TimelineSegment, side: "start" | "end") => {
+    const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!by) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const moved = moveEdge(s.id, side, s[side] + by * snap * (e.shiftKey ? 10 : 1));
+    if (moved.at === s[side]) return;
+    commit(moved.next);
+    emitTime(inside(side, moved.at));
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!ready) return;
+    if (e.key === "Escape" && menu) {
       e.preventDefault();
-      next.focus();
+      setMenu(false);
+      rootRef.current?.querySelector<HTMLElement>(".fdlt-name")?.focus();
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && past.length) {
+      e.preventDefault();
+      undo();
     }
   };
+  const onSegmentKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const to = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : -1;
+    if (!list[to]) return;
+    e.preventDefault();
+    const row = e.currentTarget.closest(".fdlt-row");
+    seek(list[to].start);
+    row?.querySelector<HTMLElement>(`[data-segment="${list[to].id}"]`)?.focus();
+  };
 
-  const consensusId = tracks.find((tr) => tr.kind === "consensus")?.id;
-  const consensus = segments.filter((s) => s.trackId === consensusId).sort((a, b) => a.start - b.start);
-  const totals = labels.map((l) => ({ ...l, seconds: consensus.filter((s) => s.label === l.id).reduce((a, s) => a + s.end - s.start, 0) })).filter((l) => l.seconds > 0);
-  const toSettle = consensus.filter((s) => s.flagged);
-  const selected = segments.find((s) => s.id === selectedId);
-  const shown = segments.find((s) => s.id === hoverId) ?? selected;
-  const shownTrack = shown && tracks.find((tr) => tr.id === shown.trackId);
-  const shownLabel = shown && labelOf(shown.label);
-  const nameFor = (s: TimelineSegment) => labelOf(s.label)?.name ?? (s.trackId === consensusId ? "No consensus" : "Skipped");
+  // The menu closes when a press lands outside it.
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: globalThis.PointerEvent) => {
+      if (!(e.target as Element).closest?.(".fdlt-pick")) setMenu(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [menu]);
 
-  // Ticks in view.
-  const first = Math.max(0, Math.floor((v0 - pad) / step)) * step;
-  const last = Math.min(duration, v1 + pad);
+  /* --------------------------------- What's said ----------------------------- */
+
+  const lines = audio?.lines ?? [];
+  // The line being said, or the last one said.
+  const lineIndex = Math.max(0, lines.findLastIndex((l) => l.start <= time + 1e-6));
+  const speaking = !!lines[lineIndex] && time >= lines[lineIndex].start - 1e-6 && time < lines[lineIndex].end;
+  const placed = useRef(false);
+  useEffect(() => {
+    const box = linesRef.current;
+    const line = box?.children[lineIndex] as HTMLElement | undefined;
+    if (!box || !line) return;
+    const still = !placed.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    placed.current = true;
+    box.scrollTo({ top: line.offsetTop - (box.clientHeight - line.offsetHeight) / 2, behavior: still ? "auto" : "smooth" });
+  }, [lineIndex, variant, size]);
+
+  /* ---------------------------------- Drawing -------------------------------- */
+
   const ticks: number[] = [];
-  for (let s = first; s <= last + 1e-9 && ticks.length < 400; s += step) ticks.push(Number(s.toFixed(6)));
-  const minorStep = step / minorCount(step);
-  const minors: number[] = [];
-  for (const s of ticks) for (let i = 1; i < minorCount(step); i++) if (s + i * minorStep < duration) minors.push(s + i * minorStep);
+  for (let i = Math.floor(v0 / step); i * step <= v1 + 1e-9 && ticks.length < 200; i++) ticks.push(round(i * step));
 
-  // Waveform bars for what's in view, about one every 3px.
-  const wave = (() => {
-    if (!waveform?.length) return null;
-    const a = Math.max(0, v0 - pad);
-    const b = Math.min(duration, v1 + pad);
-    const bars = Math.max(40, Math.min(900, Math.round((((b - a) / duration) * (content || 600)) / 3)));
-    const out: { h: number; color: string }[] = [];
-    for (let i = 0; i < bars; i++) {
-      const t0 = a + ((b - a) * i) / bars;
-      const t1 = a + ((b - a) * (i + 1)) / bars;
-      const i0 = Math.floor((t0 / duration) * waveform.length);
-      const i1 = Math.max(i0 + 1, Math.ceil((t1 / duration) * waveform.length));
-      let peak = 0;
-      for (let k = i0; k < i1 && k < waveform.length; k++) peak = Math.max(peak, waveform[k]);
-      const mid = (t0 + t1) / 2;
-      const under = consensus.find((s) => s.start <= mid && s.end > mid);
-      const color = labelOf(under?.label ?? null)?.color ?? t.mutedColor;
-      out.push({ h: Math.max(0.04, Math.min(1, peak)), color: focusLabel && under?.label !== focusLabel ? t.mutedColor : color });
-    }
-    return { a, b, out };
+  // Frames for what's in view, each about as wide as its height allows.
+  const frames = (() => {
+    const film = video?.filmstrip;
+    if (!film) return [];
+    const count = Math.max(1, Math.round(content / (t.mediaHeight * aspect)));
+    const out: { left: number; width: number; frame: number }[] = [];
+    for (let i = Math.floor((v0 / duration) * count); i < Math.min(count, Math.ceil((v1 / duration) * count)); i++) out.push({ left: i / count, width: 1 / count, frame: Math.min(film.frames - 1, Math.floor(((i + 0.5) / count) * film.frames)) });
+    return out;
   })();
 
-  const zoomPos = maxZoom > 1 ? Math.round((Math.log(zoom) / Math.log(maxZoom)) * 100) : 0;
+  // A bar every 4px. With two channels, one goes up from the middle and one down.
+  const wave = (() => {
+    if (!audio) return null;
+    const count = Math.max(24, Math.min(900, Math.round((((v1 - v0) / duration) * content) / 4)));
+    const two = audio.channels.length > 1;
+    let said = "";
+    let ahead = "";
+    for (let i = 0; i < count; i++) {
+      const a = v0 + ((v1 - v0) * i) / count;
+      const b = v0 + ((v1 - v0) * (i + 1)) / count;
+      const [up, down] = audio.channels.slice(0, 2).map(({ peaks }) => {
+        let peak = 0;
+        for (let k = Math.floor((a / duration) * peaks.length); k < Math.max(Math.floor((a / duration) * peaks.length) + 1, (b / duration) * peaks.length); k++) peak = Math.max(peak, peaks[k] ?? 0);
+        return round(Math.max(0.6, peak * 48));
+      });
+      const bar = `M${i + 0.25} ${50 - up}h.5V${50 + (two ? down : up)}h-.5z`;
+      if ((a + b) / 2 <= time) said += bar;
+      else ahead += bar;
+    }
+    return { count, said, ahead };
+  })();
+
+  const answers = current ? answersOf(current) : [];
+  const split = !!current && isOpen(current);
+  const decided = !!current && isDecided(current);
+
+  const picker = current && (
+    <span className="fdlt-pick">
+      {canEdit ? (
+        <button type="button" className="fdlt-name" aria-haspopup="menu" aria-expanded={menu} title="Change label" onClick={() => { setPlaying(false); setMenu(!menu); }}>
+          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
+          {split ? "Which is it?" : labelOf(current.label).name}
+          <ChevronDown aria-hidden />
+        </button>
+      ) : (
+        <span className="fdlt-name">
+          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
+          {split ? "To settle" : labelOf(current.label).name}
+        </span>
+      )}
+      {menu && canEdit && (
+        <span className="fdlt-menu" role="menu" aria-label="Label">
+          {labels.map((l) => (
+            <button key={l.id} type="button" role="menuitemradio" aria-checked={!split && l.id === current.label} autoFocus={l.id === current.label} onClick={() => settle(current.id, l.id)}>
+              <i style={{ background: l.color }} />
+              {l.name}
+              {!split && l.id === current.label && <Check aria-hidden />}
+              {(split || decided) && <Faces people={peopleOf(answers.find((a) => a.label === l.id)?.people ?? [])} />}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+
+  const undoFinal = current && decided && canEdit && (
+    <button type="button" className="fdlt-undo" onClick={() => reopen(current.id)} title="Go back to what reviewers marked">
+      <Undo2 aria-hidden />
+      Undo final label
+    </button>
+  );
+
+  const agreement = !answers.length
+    ? null
+    : answers[0].people.length === 1
+      ? `Labelled by ${peopleOf(answers[0].people)[0].name.split(" ")[0]}`
+      : `All ${answers[0].people.length} agree`;
 
   return (
     <div
+      ref={rootRef}
       className={className ? `fdlt ${className}` : "fdlt"}
       data-variant={variant}
       data-size={size}
       data-status={status}
-      data-zoomed={zoom > 1.01 || undefined}
+      data-media={video ? "video" : audio ? "audio" : undefined}
+      data-playing={playing || undefined}
+      data-expanded={(video && expanded) || undefined}
+      data-dragging={draft ? true : undefined}
       role="group"
+      tabIndex={-1}
       aria-label="Label timeline"
       aria-busy={status === "loading" || undefined}
       style={labelTimelineTokensToStyle(t)}
+      onKeyDown={onKeyDown}
     >
-      {showToolbar && (
-        <div className="fdlt-bar">
-          {onPlayingChange && (
-            <button
-              type="button"
-              className="fdlt-play"
-              onClick={() => onPlayingChange(!playing)}
-              aria-label={playing ? "Pause" : "Play"}
-              aria-pressed={playing}
-              disabled={!ready}
-            >
-              {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-            </button>
+      {audio?.src && (
+        <audio ref={attach} preload="metadata" onSeeked={onSeeked}>
+          {[audio.src].flat().map((s) => (
+            <source key={s} src={s} />
+          ))}
+        </audio>
+      )}
+
+      {variant === "full" && (
+        <div className="fdlt-top">
+          {video && (
+            <div className="fdlt-picture" style={{ aspectRatio: aspect }}>
+              {ready && (
+                <video ref={attach} poster={video.poster} preload="auto" muted playsInline onSeeked={onSeeked} onClick={toggle} aria-hidden>
+                  {[video.src].flat().map((s) => (
+                    <source key={s} src={s} />
+                  ))}
+                </video>
+              )}
+              {ready && (
+                <button type="button" className="fdlt-expand" aria-pressed={expanded} aria-label="Bigger picture" title={expanded ? "Smaller picture" : "Bigger picture"} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+                </button>
+              )}
+            </div>
           )}
-          <span className="fdlt-clock" aria-label="Playhead">
-            {formatTimecode(currentTime, decimals)}
-          </span>
-          <div className="fdlt-readout" aria-live="polite">
-            {ready && shown ? (
+          {audio && lines.length > 0 && (
+            <div className="fdlt-words" ref={linesRef}>
+              {ready &&
+                lines.map((l, i) => (
+                  <button key={l.start} type="button" data-now={(i === lineIndex && speaking) || undefined} aria-current={(i === lineIndex && speaking) || undefined} onClick={() => seek(l.start)}>
+                    <span>{(l.speaker !== lines[i - 1]?.speaker || (i === lineIndex && speaking)) && l.speaker}</span>
+                    {l.text}
+                  </button>
+                ))}
+            </div>
+          )}
+
+          <div className="fdlt-moment">
+            {ready && !current && <p className="fdlt-quiet">{list.length ? "Nothing is labelled here." : "No labels yet."}</p>}
+            {current && (split || decided) && (
               <>
-                <span className="fdlt-readout-label" style={{ ["--seg" as string]: shownLabel?.color ?? t.mutedColor }}>
-                  <i aria-hidden />
-                  {nameFor(shown)}
-                </span>
-                <span className="fdlt-readout-meta" title={`${shownTrack?.name ?? ""} · ${(shown.end - shown.start).toFixed(decimals > 1 ? 3 : 1)}s`}>
-                  {formatTimecode(shown.start, decimals)}–{formatTimecode(shown.end, decimals)}
-                </span>
+                <div className="fdlt-final">
+                  {split && !canEdit ? <p className="fdlt-ask">People differ here</p> : picker}
+                  <p className="fdlt-quiet">Reviewers marked</p>
+                </div>
+                <div className="fdlt-answers">
+                  {answers.map((a) => (
+                    <button key={a.label} type="button" disabled={!canEdit} aria-pressed={!split && a.label === current.label} onClick={() => settle(current.id, a.label)} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
+                      <i style={{ background: labelOf(a.label).color }} />
+                      {labelOf(a.label).name}
+                      {!split && a.label === current.label && <Check aria-hidden />}
+                      <Faces people={peopleOf(a.people)} />
+                    </button>
+                  ))}
+                </div>
+                {canEdit && <div className="fdlt-after">{undoFinal}</div>}
               </>
-            ) : (
-              <span className="fdlt-readout-hint">Hover or select a segment</span>
             )}
-          </div>
-          <div className="fdlt-zoom" role="group" aria-label="Zoom">
-            <button type="button" className="fdlt-zbtn" onClick={() => setZoom(zoom / 1.8)} disabled={zoom <= 1} aria-label="Zoom out">
-              <Minus aria-hidden />
-            </button>
-            <input
-              type="range"
-              className="fdlt-zrange"
-              min={0}
-              max={100}
-              value={zoomPos}
-              disabled={maxZoom <= 1}
-              onChange={(e) => setZoom(Math.exp((Number(e.target.value) / 100) * Math.log(maxZoom)))}
-              aria-label="Zoom level"
-              aria-valuetext={`Ruler step ${stepName(step)}`}
-            />
-            <button type="button" className="fdlt-zbtn" onClick={() => setZoom(zoom * 1.8)} disabled={zoom >= maxZoom} aria-label="Zoom in">
-              <Plus aria-hidden />
-            </button>
-            <span className="fdlt-step" title="Ruler step">
-              {stepName(step)}
-            </span>
-            <button type="button" className="fdlt-zbtn" onClick={() => setZoom(1)} disabled={zoom <= 1} aria-label="Fit whole clip" title="Fit">
-              <Maximize2 aria-hidden />
-            </button>
+            {current && !split && !decided && (
+              <>
+                {picker}
+                {agreement && (
+                  <p className="fdlt-quiet">
+                    <Faces people={peopleOf(answers.flatMap((a) => a.people))} />
+                    {agreement}
+                  </p>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
 
-      <div className="fdlt-grid">
-        <div className="fdlt-heads">
-          {showRuler && <div className="fdlt-head fdlt-head--ruler" />}
-          {waveform && (
-            <div className="fdlt-head fdlt-head--wave">
-              <span className="fdlt-mark" data-kind="wave" aria-hidden>
-                <AudioLines />
-              </span>
-              <span className="fdlt-who">
-                <span className="fdlt-name">{waveformLabel}</span>
-              </span>
-            </div>
-          )}
-          {tracks.map((track) => (
-            <div key={track.id} className="fdlt-head" data-kind={track.kind ?? "person"} title={track.subtitle ? `${track.name} · ${track.subtitle}` : track.name}>
-              <TrackMark track={track} />
-              <span className="fdlt-who">
-                <span className="fdlt-name">{track.name}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="fdlt-scroll" ref={scrollRef} onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}>
-          <div className="fdlt-canvas" style={{ width: `${zoom * 100}%` }}>
-            <div className="fdlt-gridlines" aria-hidden>
-              {ticks.map((s) => (
-                <span key={s} style={{ left: pct(s) }} />
-              ))}
-            </div>
-
-            {showRuler && (
-              <div className="fdlt-ruler" onPointerDown={scrubStart} onPointerMove={scrubMove} onPointerUp={scrubEnd} onPointerCancel={scrubEnd} aria-hidden>
-                {minors.map((s) => (
-                  <span key={`m${s}`} className="fdlt-minor" style={{ left: pct(s) }} />
-                ))}
-                {ticks.map((s) => (
-                  <span key={s} className="fdlt-tick" data-edge={s === 0 ? "start" : s >= duration - 1e-9 ? "end" : undefined} style={{ left: pct(s) }}>
-                    <span>{tickLabel(s, step)}</span>
-                  </span>
-                ))}
-                {ready && selected && width > 0 && fitFor(((selected.end - selected.start) / duration) * content, nameFor(selected), t.fontSize, !!selected.status, !!selected.flagged) !== "full" && (
-                  <span className="fdlt-flagpin" style={{ left: pct(selected.end), ["--seg" as string]: labelOf(selected.label)?.color ?? t.mutedColor }}>
-                    {nameFor(selected)}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {waveform && (
-              <div className="fdlt-lane fdlt-lane--wave" onPointerDown={seek}>
-                {ready && wave && (
-                  <svg
-                    className="fdlt-wave"
-                    viewBox={`0 0 ${wave.out.length} 100`}
-                    preserveAspectRatio="none"
-                    style={{ left: pct(wave.a), width: pct(wave.b - wave.a) }}
-                    aria-hidden
-                  >
-                    {wave.out.map((w, i) => (
-                      <rect
-                        key={i}
-                        x={i + 0.18}
-                        width={0.64}
-                        y={50 - w.h * 48}
-                        height={w.h * 96}
-                        rx={0.3}
-                        fill={w.color}
-                        // Played audio in its label colour, the rest faded, like a voice note.
-                        opacity={wave.a + ((i + 0.5) / wave.out.length) * (wave.b - wave.a) <= currentTime ? 0.9 : 0.32}
-                      />
-                    ))}
-                  </svg>
-                )}
-                {status === "loading" && <span className="fdlt-skel" />}
-              </div>
-            )}
-
-            {tracks.map((track) => {
-              const own = segments.filter((s) => s.trackId === track.id && inView(s.start, s.end)).sort((a, b) => a.start - b.start);
-              return (
-                <div key={track.id} className="fdlt-lane" data-kind={track.kind ?? "person"} data-track={track.id} onPointerDown={seek}>
-                  {ready &&
-                    own.map((s) => {
-                      const l = labelOf(s.label);
-                      const Icon = s.status ? STATUS_ICON[s.status] : null;
-                      const name = nameFor(s);
-                      const segPx = ((s.end - s.start) / duration) * content;
-                      const fit = width ? fitFor(segPx, name, t.fontSize, !!Icon, !!s.flagged) : "full";
-                      // A segment that starts off screen keeps its name in view.
-                      const hidden = width && s.start < v0 ? ((v0 - s.start) / duration) * content : 0;
-                      const nameRoom = name.length * t.fontSize * 0.6 + 18 + (Icon ? 16 : 0);
-                      const shift = fit === "full" && hidden > 0 ? Math.max(0, Math.min(hidden, segPx - nameRoom)) : 0;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          className="fdlt-seg"
-                          data-fit={fit}
-                          data-empty={!l || undefined}
-                          data-flagged={s.flagged || undefined}
-                          data-selected={s.id === selectedId || undefined}
-                          data-dim={(focusLabel && s.label !== focusLabel) || undefined}
-                          data-status={s.status}
-                          style={{ left: pct(s.start), width: `calc(${pct(s.end - s.start)} - 2px)`, paddingLeft: shift ? shift + 8 : undefined, ["--seg" as string]: l?.color ?? t.mutedColor }}
-                          onClick={() => onSelect?.(s)}
-                          onKeyDown={onSegmentKey}
-                          onPointerEnter={() => setHoverId(s.id)}
-                          onPointerLeave={() => setHoverId((h) => (h === s.id ? null : h))}
-                          onFocus={() => setHoverId(s.id)}
-                          onBlur={() => setHoverId((h) => (h === s.id ? null : h))}
-                          aria-pressed={s.id === selectedId}
-                          title={s.note ? `“${s.note}”` : undefined}
-                          aria-label={`${track.name}: ${name}, ${formatTimecode(s.start)} to ${formatTimecode(s.end)}${s.flagged ? ", disagreement" : ""}${s.status ? `, ${s.status}` : ""}`}
-                        >
-                          {fit === "full" && Icon && <Icon className="fdlt-status" aria-hidden />}
-                          {fit === "full" && <span className="fdlt-seg-name">{name}</span>}
-                        </button>
-                      );
-                    })}
-                  {status === "loading" && <span className="fdlt-skel" />}
-                </div>
-              );
-            })}
-
-            {ready && (selected || showPlayhead) && (
-              <div className="fdlt-overlay" aria-hidden>
-                {selected && <span className="fdlt-band" style={{ left: pct(selected.start), width: pct(selected.end - selected.start) }} />}
-                {showPlayhead && (
-                  <span className="fdlt-playhead" style={{ left: pct(currentTime) }}>
-                    {showRuler && <span className="fdlt-playhead-cap" />}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {status === "empty" && (
-          <div className="fdlt-empty">
-            <strong>No labels yet</strong>
-            <span>Segments appear here as soon as the first annotator submits.</span>
-          </div>
+      <div className="fdlt-bar">
+        <button type="button" className="fdlt-btn fdlt-play" onClick={toggle} disabled={!ready} aria-label={playing ? "Pause" : "Play"}>
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        </button>
+        <span className="fdlt-clock">
+          {formatTimecode(time)} <span>/ {formatTimecode(duration)}</span>
+        </span>
+        {variant === "strip" && picker}
+        {variant === "strip" && undoFinal}
+        <span className="fdlt-gap" />
+        {past.length > 0 && (
+          <button type="button" className="fdlt-btn" onClick={undo} aria-label="Undo" title="Undo last change">
+            <Undo2 aria-hidden />
+          </button>
         )}
+        {ready && open.length > 0 && (
+          <button type="button" className="fdlt-btn fdlt-next" onClick={nextOpen} title="Go to the next one people differ on">
+            {open.length} to settle
+            <ChevronRight aria-hidden />
+          </button>
+        )}
+        <span className="fdlt-zoom">
+          <button type="button" className="fdlt-btn" onClick={() => setZoom(zoom / 2)} disabled={!ready || zoom <= 1} aria-label="Zoom out" title="Zoom out">
+            <Minus aria-hidden />
+          </button>
+          <button type="button" className="fdlt-btn" onClick={() => setZoom(zoom * 2)} disabled={!ready || zoom >= maxZoom} aria-label="Zoom in" title="Zoom in">
+            <Plus aria-hidden />
+          </button>
+        </span>
       </div>
 
-      {showLegend && ready && totals.length > 0 && (
-        <div className="fdlt-legend">
-          {totals.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              className="fdlt-chip"
-              style={{ ["--seg" as string]: l.color }}
-              aria-pressed={focusLabel === l.id}
-              data-dim={(focusLabel && focusLabel !== l.id) || undefined}
-              onClick={() => setFocusLabel((f) => (f === l.id ? null : l.id))}
-              title={focusLabel === l.id ? "Show all labels" : `Pick out ${l.name}`}
-            >
-              <i aria-hidden />
-              {l.name}
-              <em>{l.seconds.toFixed(1)}s</em>
-            </button>
-          ))}
-          {toSettle.length > 0 && (
-            <button
-              type="button"
-              className="fdlt-chip fdlt-chip--flag"
-              onClick={() => {
-                const i = toSettle.findIndex((s) => s.id === selectedId);
-                onSelect?.(toSettle[(i + 1) % toSettle.length]);
-              }}
-              title="Jump to the next span to settle"
-            >
-              <i aria-hidden />
-              {toSettle.length} to settle
-            </button>
+      <div className="fdlt-scroll" ref={scrollRef} onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}>
+        <div className="fdlt-canvas" style={{ width: `${zoom * 100}%`, touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }} onPointerDown={scrub}>
+          {(video?.filmstrip || audio) && (
+            <div className="fdlt-media" title={audio && audio.channels.length > 1 ? `${audio.channels[0].name} above, ${audio.channels[1].name} below` : undefined}>
+              {ready &&
+                video?.filmstrip &&
+                frames.map((f) => (
+                  <span
+                    key={f.left}
+                    className="fdlt-frame"
+                    style={{
+                      left: `${f.left * 100}%`,
+                      width: `${f.width * 100}%`,
+                      backgroundImage: `url(${video.filmstrip!.src})`,
+                      // One frame fills the slot's height; the middle of it shows.
+                      backgroundSize: `${t.mediaHeight * aspect * video.filmstrip!.frames}px 100%`,
+                      backgroundPosition: `${(f.width * content) / 2 - (f.frame + 0.5) * t.mediaHeight * aspect}px 0`,
+                    }}
+                  />
+                ))}
+              {ready && wave && (
+                <svg className="fdlt-wave" viewBox={`0 0 ${wave.count} 100`} preserveAspectRatio="none" style={{ left: pct(v0), width: pct(v1 - v0) }} aria-hidden>
+                  <path d={wave.said} />
+                  <path d={wave.ahead} data-ahead />
+                </svg>
+              )}
+            </div>
           )}
+
+          <div className="fdlt-row" role="group" aria-label="Labels" data-empty={(ready && list.length === 0) || undefined}>
+            {ready &&
+              list.map((s, i) =>
+                s.end < v0 || s.start > v1 ? null : (
+                  <Block
+                    key={s.id}
+                    segment={s}
+                    labelOf={labelOf}
+                    on={s.id === current?.id}
+                    duration={duration}
+                    fits={((s.end - s.start) / duration) * content >= (isOpen(s) ? 24 : (nameWidths[s.label] ?? labelOf(s.label).name.length * t.fontSize * 0.55) + 19)}
+                    editable={canEdit}
+                    dragging={!!draft}
+                    onGo={() => seek(s.start)}
+                    onArrow={(e) => onSegmentKey(e, i)}
+                    onEdgeDrag={(e, side) => dragEdge(e, s.id, side)}
+                    onEdgeKey={(e, side) => nudgeEdge(e, s, side)}
+                  />
+                ),
+              )}
+          </div>
+
+          <div className="fdlt-ruler" aria-hidden>
+            {ticks.map((s) => ((duration - s) / duration) * content > 34 && (
+              <span key={s} style={{ left: pct(s) }}>
+                {formatTimecode(s, decimalsFor(step))}
+              </span>
+            ))}
+          </div>
+
+          {ready && <span className="fdlt-playhead" style={{ left: pct(time) }} aria-hidden />}
         </div>
-      )}
+      </div>
     </div>
   );
 }
-
-export type { TimelineSegment };
