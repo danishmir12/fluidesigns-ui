@@ -9,7 +9,7 @@ export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
   radius: 12,
   padding: 18,
   fontSize: 13,
-  rowHeight: 24,
+  barHeight: 40,
   cellRadius: 2,
   pictureWidth: 212,
   background: "#ffffff",
@@ -17,13 +17,13 @@ export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
   textColor: "#17181c",
   mutedColor: "#696b73",
   agreeColor: "#a5d8b0",
-  differColor: "#f0702c",
+  differColor: "#f6a273",
 };
 
 export const AGREEMENT_METER_SIZES: Record<AgreementMeterSize, Partial<AgreementMeterTokens>> = {
-  sm: { padding: 14, fontSize: 12, rowHeight: 20, pictureWidth: 176 },
-  md: { padding: 18, fontSize: 13, rowHeight: 24, pictureWidth: 212 },
-  lg: { padding: 22, fontSize: 14.5, rowHeight: 28, pictureWidth: 248 },
+  sm: { padding: 14, fontSize: 12, barHeight: 34, pictureWidth: 176 },
+  md: { padding: 18, fontSize: 13, barHeight: 40, pictureWidth: 212 },
+  lg: { padding: 22, fontSize: 14.5, barHeight: 48, pictureWidth: 248 },
 };
 
 export const AGREEMENT_METER_VARIANTS: Record<AgreementMeterVariant, { label: string; description: string }> = {
@@ -42,7 +42,7 @@ export function agreementMeterTokensToStyle(t: Partial<AgreementMeterTokens>): C
     "--fdam-radius": px(t.radius),
     "--fdam-pad": px(t.padding),
     "--fdam-font": px(t.fontSize),
-    "--fdam-row": px(t.rowHeight),
+    "--fdam-bar": px(t.barHeight),
     "--fdam-cell-radius": px(t.cellRadius),
     "--fdam-picture": px(t.pictureWidth),
     "--fdam-bg": t.background,
@@ -54,25 +54,6 @@ export function agreementMeterTokensToStyle(t: Partial<AgreementMeterTokens>): C
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
-}
-
-/** Each answer given for an item with who gave it, the most common first. */
-export function answersFor(item: AgreementItem): { label: string; people: string[] }[] {
-  const out: { label: string; people: string[] }[] = [];
-  for (const [person, label] of Object.entries(item.votes)) {
-    const same = out.find((a) => a.label === label);
-    if (same) same.people.push(person);
-    else out.push({ label, people: [person] });
-  }
-  return out.sort((a, b) => b.people.length - a.people.length);
-}
-
-/** Who differs from the most common answer. On a tie there is none, so everybody does. */
-export function whoDiffers(item: AgreementItem): string[] {
-  const [first, second, ...rest] = answersFor(item);
-  if (!second) return [];
-  if (first.people.length === second.people.length) return Object.keys(item.votes);
-  return [second, ...rest].flatMap((a) => a.people);
 }
 
 /** Fleiss' kappa over the items everybody answered. Null when it can't be worked out. */
@@ -94,8 +75,6 @@ export function fleissKappa(items: AgreementItem[], people: AgreementPerson[]): 
   const chance = Object.values(totals).reduce((sum, c) => sum + (c / (full.length * n)) ** 2, 0);
   return chance >= 1 ? null : (observed - chance) / (1 - chance);
 }
-
-const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 function Face({ person }: { person: AgreementPerson }) {
   // Plain <img>: the library stays framework-free.
@@ -121,20 +100,16 @@ export function AgreementMeter({
 }: AgreementMeterProps) {
   const t = resolveAgreementMeterTokens(size, tokens);
   const [own, setOwn] = useState(defaultSelectedId);
-  /** The person whose differences are picked out. */
-  const [focus, setFocus] = useState<string | null>(null);
 
   const ready = status === "ready";
-  // Agreed first, then grouped by who differs, so the meter fills from the left
-  // and each person's differences sit together.
-  const rank = (who: string[]) => (!who.length ? -1 : who.length === 1 ? people.findIndex((p) => p.id === who[0]) : people.length + who.length);
+  // Agreed first, so the bar fills from the left. Otherwise in the order given.
   const list = items
     .filter((i) => Object.keys(i.votes).length > 1)
-    .map((item) => ({ item, who: whoDiffers(item) }))
-    .sort((a, b) => rank(a.who) - rank(b.who));
+    .map((item) => ({ item, differ: new Set(Object.values(item.votes)).size > 1 }))
+    .sort((a, b) => Number(a.differ) - Number(b.differ));
   const count = list.length;
-  const split = list.filter((x) => x.who.length > 0);
-  const agreed = count - split.length;
+  const agreed = list.filter((x) => !x.differ).length;
+  const split = count - agreed;
   const share = count ? agreed / count : 0;
   // Rounded down, so it never claims a target that hasn't been met.
   const percent = `${Math.floor(share * 100 + 1e-9)}%`;
@@ -143,10 +118,9 @@ export function AgreementMeter({
 
   const wanted = selectedId ?? own;
   const found = list.findIndex((x) => x.item.id === wanted);
-  const at = found >= 0 ? found : split.length ? agreed : 0;
+  const at = found >= 0 ? found : split ? agreed : 0;
   const current = ready && variant === "full" ? list[at] : undefined;
   const labelOf = (id: string): AgreementLabel => labels.find((l) => l.id === id) ?? { id, name: id, color: "#dcdde1" };
-  const personOf = (id: string) => people.find((p) => p.id === id) ?? { id, name: id };
   const first = (p: AgreementPerson) => p.name.split(" ")[0];
   const many = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
 
@@ -169,20 +143,11 @@ export function AgreementMeter({
       </span>
     );
 
-  /* ------------------------------- Going through ------------------------------ */
-
-  // The arrows step through what people differ on, or only what one person does.
-  const stops = list.flatMap((x, i) => ((focus ? x.who.includes(focus) : x.who.length > 0) ? [i] : []));
-  const stop = stops.indexOf(at);
+  // The arrows step through what people differ on.
   const step = (by: 1 | -1) => {
-    const next = by === 1 ? stops.find((i) => i > at) : stops.findLast((i) => i < at);
-    go(next ?? stops[by === 1 ? 0 : stops.length - 1]);
-  };
-  const pickPerson = (id: string) => {
-    const next = focus === id ? null : id;
-    setFocus(next);
-    const mine = list.findIndex((x) => next && x.who.includes(next));
-    if (mine >= 0) go(mine);
+    const next = at + by;
+    if (at < agreed) go(by === 1 ? agreed : count - 1);
+    else go(next >= count ? agreed : next < agreed ? count - 1 : next);
   };
 
   const live = ready && variant === "full" && count > 0;
@@ -190,7 +155,6 @@ export function AgreementMeter({
     if (e.type === "pointerdown") {
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      setFocus(null);
     } else if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const box = e.currentTarget.getBoundingClientRect();
     go(Math.floor(((e.clientX - box.left) / box.width) * count));
@@ -202,18 +166,21 @@ export function AgreementMeter({
     go(to);
   };
 
-  const answers = current ? answersFor(current.item) : [];
-  const said = answers.map((a) => `${labelOf(a.label).name} by ${listOf(a.people.map((id) => first(personOf(id))))}`).join(", ");
+  const said = current ? people.filter((p) => current.item.votes[p.id] !== undefined).map((p) => ({ person: p, label: labelOf(current.item.votes[p.id]) })) : [];
 
   return (
-    <section {...root} data-focus={focus !== null || undefined} aria-label="Agreement" aria-busy={!ready || undefined}>
+    <section {...root} aria-label="Agreement" aria-busy={!ready || undefined}>
       <header className="fdam-head">
         {ready ? (
           <>
             {count > 0 && <strong>{percent}</strong>}
             <p>
               {sentence}
-              {count > 0 && target !== undefined && <span>{short ? `${short} more to reach the target` : "Target reached"}</span>}
+              {count > 0 && target !== undefined && (
+                <span>
+                  Target is {Math.round(target * 100)}%, {short ? `${short} more ${short === 1 ? noun[0] : noun[1]} to go` : "reached"}
+                </span>
+              )}
             </p>
             {kappa !== null && (
               <span className="fdam-kappa" title="Agreement beyond chance: 0 is what guessing gives, 1 is perfect">
@@ -226,77 +193,32 @@ export function AgreementMeter({
         )}
       </header>
 
-      <div className="fdam-meter" data-target={(ready && count > 0 && target !== undefined) || undefined}>
-        <div className="fdam-names">
-          {people.map((p) => {
-            const n = split.filter((x) => x.who.includes(p.id)).length;
-            const inside = (
-              <>
-                <Face person={p} />
-                <span className="fdam-first">{first(p)}</span>
-              </>
-            );
-            return live && n > 0 ? (
-              <button key={p.id} type="button" aria-pressed={focus === p.id} aria-label={`${p.name} differs on ${many(n)}`} title={focus === p.id ? "Show everyone" : `Show what ${first(p)} differs on`} onClick={() => pickPerson(p.id)}>
-                {inside}
-              </button>
-            ) : (
-              <span key={p.id}>{inside}</span>
-            );
-          })}
-        </div>
-
-        <div
-          className="fdam-field"
-          style={{ "--fdam-gap": count > 160 ? "0px" : count > 90 ? "1px" : "2px" } as CSSProperties}
-          {...(live
-            ? {
-                role: "slider",
-                tabIndex: 0,
-                "aria-label": `Every one of the ${noun[1]}`,
-                "aria-valuemin": 1,
-                "aria-valuemax": count,
-                "aria-valuenow": at + 1,
-                "aria-valuetext": current && `${current.item.name}: ${said}`,
-                onPointerDown: scrub,
-                onPointerMove: scrub,
-                onKeyDown: onKey,
-              }
-            : { role: "img", "aria-label": ready ? sentence : "Loading" })}
-        >
-          {ready && count > 0 ? (
-            list.map(({ item, who }, i) => (
-              <span key={item.id} className="fdam-col" data-on={(live && i === at) || undefined}>
-                {people.map((p) => (
-                  <i
-                    key={p.id}
-                    data-said={item.votes[p.id] === undefined ? "nothing" : !who.length ? "same" : who.includes(p.id) ? "differs" : "most"}
-                    data-dim={(focus !== null && focus !== p.id) || undefined}
-                  />
-                ))}
-              </span>
-            ))
-          ) : (
-            <span className="fdam-blank">{people.map((p) => <i key={p.id} />)}</span>
-          )}
-          {ready && count > 0 && target !== undefined && (
-            <span className="fdam-target" style={{ left: `${target * 100}%` }}>
-              <span>Target {Math.round(target * 100)}%</span>
-            </span>
-          )}
-        </div>
-
-        <div className="fdam-counts" aria-hidden>
-          {people.map((p) => {
-            const n = split.filter((x) => x.who.includes(p.id)).length;
-            return (
-              <span key={p.id} data-dim={(focus !== null && focus !== p.id) || undefined}>
-                {ready && count > 0 && (n ? <><span>differs on </span>{n}</> : <span>always agrees</span>)}
-              </span>
-            );
-          })}
-        </div>
+      <div
+        className="fdam-bar"
+        style={{ "--fdam-gap": count > 160 ? "0px" : count > 90 ? "1px" : "2px" } as CSSProperties}
+        {...(live
+          ? {
+              role: "slider",
+              tabIndex: 0,
+              "aria-label": `All the ${noun[1]}`,
+              "aria-valuemin": 1,
+              "aria-valuemax": count,
+              "aria-valuenow": at + 1,
+              "aria-valuetext": current && `${current.item.name}: ${said.map((x) => `${first(x.person)} said ${x.label.name}`).join(", ")}`,
+              onPointerDown: scrub,
+              onPointerMove: scrub,
+              onKeyDown: onKey,
+            }
+          : { role: "img", "aria-label": ready ? sentence : "Loading" })}
+      >
+        {ready && list.map(({ item, differ }, i) => <span key={item.id} data-differ={differ || undefined} data-on={(live && i === at) || undefined} />)}
       </div>
+      {ready && count > 0 && (
+        <p className="fdam-key">
+          {agreed > 0 && <span>{agreed} agreed</span>}
+          {split > 0 && <span data-differ>{split} not agreed</span>}
+        </p>
+      )}
 
       {variant === "full" && (current || !ready) && (
         <div className="fdam-item">
@@ -310,30 +232,26 @@ export function AgreementMeter({
             <div className="fdam-said">
               <div className="fdam-title">
                 <b>{current.item.name}</b>
-                {stops.length > 0 && (
+                {split > 0 && (
                   <span className="fdam-steps">
-                    <span>
-                      {stop >= 0 ? `${stop + 1} of ` : ""}
-                      {stops.length} {focus ? `where ${first(personOf(focus))} differs` : "to talk through"}
-                    </span>
-                    <button type="button" onClick={() => step(-1)} aria-label="Previous one people differ on" title="Previous">
+                    <span>{at >= agreed ? `${at - agreed + 1} of ${split}` : "Agreed"}</span>
+                    <button type="button" onClick={() => step(-1)} aria-label="Previous one not agreed on" title="Previous">
                       <ChevronLeft aria-hidden />
                     </button>
-                    <button type="button" onClick={() => step(1)} aria-label="Next one people differ on" title="Next">
+                    <button type="button" onClick={() => step(1)} aria-label="Next one not agreed on" title="Next">
                       <ChevronRight aria-hidden />
                     </button>
                   </span>
                 )}
               </div>
               <ul>
-                {answers.map((a) => (
-                  <li key={a.label}>
-                    <i style={{ background: labelOf(a.label).color }} />
-                    {labelOf(a.label).name}
-                    <span className="fdam-faces" title={listOf(a.people.map((id) => personOf(id).name))}>
-                      {a.people.map((id) => (
-                        <Face key={id} person={personOf(id)} />
-                      ))}
+                {said.map(({ person, label }) => (
+                  <li key={person.id}>
+                    <Face person={person} />
+                    {first(person)}
+                    <span>
+                      <i style={{ background: label.color }} />
+                      {label.name}
                     </span>
                   </li>
                 ))}

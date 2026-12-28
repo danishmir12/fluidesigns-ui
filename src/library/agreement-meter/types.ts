@@ -29,8 +29,8 @@ export interface AgreementMeterTokens {
   radius: number;
   padding: number;
   fontSize: number;
-  /** Height of one person's row. */
-  rowHeight: number;
+  /** Height of the bar. */
+  barHeight: number;
   cellRadius: number;
   /** Width of the picture of the picked item. */
   pictureWidth: number;
@@ -40,18 +40,18 @@ export interface AgreementMeterTokens {
   mutedColor: string;
   /** Items everyone agrees on. */
   agreeColor: string;
-  /** An answer that differs from the others. */
+  /** Items people differ on. */
   differColor: string;
 }
 
 export interface AgreementMeterProps {
-  /** Everything that was labelled. The score, the rows and the order are all worked out from the votes. */
+  /** Everything that was labelled. The score and the bar are all worked out from the votes. */
   items: AgreementItem[];
   people: AgreementPerson[];
   labels: AgreementLabel[];
   /** What one item is called, and many. Default ["item", "items"]. */
   noun?: [one: string, many: string];
-  /** Share of items everyone should agree on, 0–1. Drawn as a line across the meter. */
+  /** Share of items everyone should agree on, 0–1. Written beside the score. */
   target?: number;
   /** Adds Fleiss' kappa: agreement beyond what chance alone would give. */
   showKappa?: boolean;

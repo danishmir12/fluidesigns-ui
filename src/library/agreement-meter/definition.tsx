@@ -25,7 +25,7 @@ const NOUN: [string, string] = ["clip", "clips"];
 export const agreementMeterDefinition = kitDefinition({
   slug: "agreement-meter",
   name: "Agreement meter",
-  description: "How far people agree, drawn from the clips themselves. Every column is one clip and every dot is somebody who saw it differently, so you can go straight to what they need to talk about.",
+  description: "How often people gave the same answer. Green is what they agreed on, orange is what they didn't, and pressing any block shows who said what.",
   file: "agreement-meter",
   component: "AgreementMeter",
   selector: ".fdam",
@@ -54,7 +54,7 @@ export const agreementMeterDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 24, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 8, max: 28, unit: "px", when: (c) => c.variant !== "badge" },
-        { type: "slider", key: "rowHeight", label: "Row height", min: 20, max: 40, unit: "px", when: (c) => c.variant !== "badge" },
+        { type: "slider", key: "barHeight", label: "Bar height", min: 16, max: 72, unit: "px", when: (c) => c.variant !== "badge" },
         { type: "slider", key: "cellRadius", label: "Cell radius", min: 0, max: 8, unit: "px", when: (c) => c.variant !== "badge" },
         { type: "slider", key: "pictureWidth", label: "Picture width", min: 120, max: 300, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
@@ -63,8 +63,8 @@ export const agreementMeterDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "agreeColor", label: "Agrees", swatches: ["#a5d8b0", "#a9cdf5", "#c9ccd3"] },
-        { type: "color", key: "differColor", label: "Differs", swatches: ["#f0702c", "#7a5af0", "#17181c"] },
+        { type: "color", key: "agreeColor", label: "Agreed", swatches: ["#a5d8b0", "#a9cdf5", "#c9ccd3"] },
+        { type: "color", key: "differColor", label: "Not agreed", swatches: ["#f6a273", "#7a5af0", "#17181c"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
@@ -93,7 +93,7 @@ export const agreementMeterDefinition = kitDefinition({
         </div>
         {info(
           <p>
-            {c.variant === "full" && "Drag across the meter to look through the clips, or press a person to see only what they differ on. Footage: "}
+            {c.variant === "full" && "Press a block to see that clip, or drag along the bar. Footage: "}
             {c.variant === "full" ? (
               <>
                 Intel IoT DevKit sample videos,{" "}
@@ -139,11 +139,11 @@ ${itemsFor(status)
     { name: "people", type: "AgreementPerson[]", description: "Who labelled it: id, name and photo. Without a photo the initial shows." },
     { name: "labels", type: "AgreementLabel[]", description: "Id, name and colour of each label." },
     { name: "noun", type: "[one, many]", default: '["item", "items"]', description: "What to call them, e.g. clip and clips." },
-    { name: "target", type: "number", description: "Share everyone should agree on, 0 to 1. Drawn as a line, with how many are left to reach it." },
+    { name: "target", type: "number", description: "Share everyone should agree on, 0 to 1. Written beside the score, with how many are left to reach it." },
     { name: "showKappa", type: "boolean", default: "false", description: "Adds Fleiss' kappa, over the items everybody answered." },
     { name: "selectedId / defaultSelectedId / onSelect", type: "string / (id: string) => void", description: "The picked item. Starts on the first one people differ on." },
     { name: "variant", type: '"full" | "compact" | "badge"', default: '"full"', description: "With the picked item, the meter alone, or one inline pill." },
-    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, row height, padding and picture." },
+    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, bar height, padding and picture." },
     { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },
     { name: "tokens", type: "Partial<AgreementMeterTokens>", description: "Override any visual value." },
   ],
@@ -156,26 +156,22 @@ ${itemsFor(status)
     avoid: [
       "Ranking people. Somebody who differs may be the one who is right.",
       "More than about two hundred items at once. The columns get too thin to pick; show one batch.",
-      "Two people only. Every difference is a tie, so nobody stands out.",
     ],
     accessibility: [
       "The meter is a slider: arrow keys move one item at a time and read out who said what.",
-      "Whoever differs is a dot and everyone else a bar, so colour is never the only cue.",
-      "Each person is a button named with how many they differ on.",
+      "Both parts of the bar have their number written under them, so colour is never the only cue.",
     ],
   },
   features: [
-    { title: "Made of the work itself", items: ["A column for every clip, a row for every person", "Agreed on the left, so it fills like a meter", "The score is counted, never typed in"] },
-    { title: "Straight to the differences", items: ["Drag across to look through them", "Press a person to see only theirs", "Who said what, beside the picture"] },
-    { title: "Honest about the target", items: ["A line across the meter", "How many more it takes to get there", "Fleiss' kappa when you need it"] },
+    { title: "One number, one bar", items: ["How many everyone agreed on", "A block for every item", "The score is counted, never typed in"] },
+    { title: "Straight to the differences", items: ["Opens on the first one", "Arrows go to the next", "Who said what, by name"] },
+    { title: "A target if you have one", items: ["Written beside the score", "How many more it takes to get there"] },
   ],
   demo: {
     steps: [
-      { action: "wait", label: "Each column is a clip, each dot somebody who differs", hold: 1600 },
-      { action: "click", target: nth(".fdam-steps button", 1), label: "Go to the next difference", hold: 1300 },
-      { action: "click", target: nth(".fdam-names button", 1), label: "Only what Kenji sees differently", hold: 1700 },
-      { action: "click", target: nth(".fdam-steps button", 1), label: "And through those", hold: 1300 },
-      { action: "click", target: nth(".fdam-names button", 1), label: "Back to everyone", hold: 1200 },
+      { action: "wait", label: "Green is agreed, orange is not", hold: 1600 },
+      { action: "click", target: nth(".fdam-steps button", 1), label: "Go to the next one", hold: 1300 },
+      { action: "click", target: nth(".fdam-steps button", 1), label: "And the next", hold: 1300 },
       { action: "config", patch: { variant: "badge" }, label: "As a badge for a table", hold: 1500 },
     ],
   },
