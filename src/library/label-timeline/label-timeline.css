@@ -45,6 +45,7 @@
 .fdlt[data-expanded] .fdlt-top { flex-direction: column; gap: 12px; }
 .fdlt[data-expanded] .fdlt-picture { width: 100%; max-width: none; }
 .fdlt[data-expanded] .fdlt-moment { flex: none; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 8px 16px; min-height: 40px; }
+.fdlt[data-expanded] .fdlt-record { flex-flow: row wrap; gap: 4px 18px; min-height: 0; }
 .fdlt[data-expanded] .fdlt-answers { flex: 1; flex-direction: row; max-width: 440px; }
 .fdlt[data-status="loading"] .fdlt-picture { background: color-mix(in srgb, var(--fdlt-text) 7%, var(--fdlt-bg)); }
 
@@ -73,10 +74,8 @@
 .fdlt-quiet { display: flex; align-items: center; gap: 8px; color: var(--fdlt-muted); }
 .fdlt-pick { position: relative; display: inline-flex; }
 .fdlt .fdlt-name { display: inline-flex; align-items: center; gap: 9px; font-weight: 550; }
-.fdlt-name i, .fdlt-answers i { flex: none; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
 .fdlt-name svg { width: 14px; height: 14px; color: var(--fdlt-muted); }
 .fdlt-top .fdlt-name { font-size: 1.62em; letter-spacing: -0.015em; }
-.fdlt-top .fdlt-name i { width: 15px; height: 15px; border-radius: 4px; }
 .fdlt-top .fdlt-name svg { width: 17px; height: 17px; margin-left: -3px; }
 
 .fdlt-ask { font-size: 1.24em; font-weight: 550; letter-spacing: -0.01em; }
@@ -84,8 +83,12 @@
 .fdlt-answers { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 264px; }
 .fdlt .fdlt-answers > button { display: flex; align-items: center; gap: 9px; width: 100%; height: 38px; padding: 0 8px 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fdlt-border); font-weight: 500; }
 .fdlt-answers > button:hover:not(:disabled) { background: color-mix(in srgb, var(--fdlt-text) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fdlt-text) 28%, var(--fdlt-border)); }
-.fdlt-answers > button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--fdlt-text); }
-.fdlt-answers svg { width: 14px; height: 14px; margin-left: -2px; }
+/* What reviewers marked, once it is settled: plain lines, nothing to press.
+   As tall as the choices were, so nothing moves. */
+.fdlt .fdlt-record { display: flex; flex-direction: column; gap: 6px; max-width: 100%; min-height: calc(var(--fdlt-n) * 44px - 6px); margin: 0; padding: 0; list-style: none; }
+.fdlt-record li { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
+.fdlt-record b { font-weight: 500; }
+.fdlt-record li > span:last-child { overflow: hidden; color: var(--fdlt-muted); text-overflow: ellipsis; }
 .fdlt-answers .fdlt-faces, .fdlt-menu .fdlt-faces { margin-left: auto; }
 /* Its height is kept while there is nothing to undo, so settling moves nothing. */
 .fdlt-after { min-height: 26px; }
@@ -103,7 +106,7 @@
 .fdlt-option { position: relative; display: flex; flex: none; align-items: center; border-radius: 6px; }
 .fdlt .fdlt-option > button:first-child { display: flex; flex: 1; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; text-align: left; white-space: nowrap; }
 .fdlt-option:hover, .fdlt-option > button:focus-visible, .fdlt-add:is(:hover, :focus-visible) { outline: none; background: #f1f1f2; }
-.fdlt-menu i { flex: none; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+.fdlt-menu i { flex: none; width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
 .fdlt-menu svg { width: 14px; height: 14px; }
 /* Its place is kept, so nothing moves when it appears. */
 .fdlt .fdlt-edit { display: grid; flex: none; place-items: center; width: 28px; height: 30px; border-radius: 6px; color: #696b73; opacity: 0; }

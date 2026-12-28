@@ -713,17 +713,18 @@ export function LabelTimeline({
   const split = !!current && isOpen(current);
   const decided = !!current && isDecided(current);
 
+  /** The button that was pressed goes away, so the keyboard carries on from the label. */
+  const toName = () => rootRef.current?.querySelector<HTMLElement>(".fdlt-name")?.focus();
+
   const picker = current && (
     <span className="fdlt-pick">
       {canEdit ? (
         <button type="button" className="fdlt-name" aria-haspopup="menu" aria-expanded={menu} title="Change label" onClick={() => { setPlaying(false); setMenu(!menu); }}>
-          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
           {split ? "Which is it?" : labelOf(current.label).name}
           <ChevronDown aria-hidden />
         </button>
       ) : (
         <span className="fdlt-name">
-          <i style={{ background: split ? undefined : labelOf(current.label).color }} />
           {split ? "To settle" : labelOf(current.label).name}
         </span>
       )}
@@ -741,7 +742,7 @@ export function LabelTimeline({
   );
 
   const undoFinal = current && decided && canEdit && (
-    <button type="button" className="fdlt-undo" onClick={() => reopen(current.id)} title="Go back to what reviewers marked">
+    <button type="button" className="fdlt-undo" onClick={() => { reopen(current.id); toName(); }} title="Go back to what reviewers marked">
       <Undo2 aria-hidden />
       Undo final label
     </button>
@@ -817,16 +818,27 @@ export function LabelTimeline({
                   {split && !canEdit ? <p className="fdlt-ask">People differ here</p> : picker}
                   <p className="fdlt-quiet">Reviewers marked</p>
                 </div>
-                <div className="fdlt-answers">
-                  {answers.map((a) => (
-                    <button key={a.label} type="button" disabled={!canEdit} aria-pressed={!split && a.label === current.label} onClick={() => settle(current.id, a.label)} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
-                      <i style={{ background: labelOf(a.label).color }} />
-                      {labelOf(a.label).name}
-                      {!split && a.label === current.label && <Check aria-hidden />}
-                      <Faces people={peopleOf(a.people)} />
-                    </button>
-                  ))}
-                </div>
+                {split && canEdit ? (
+                  <div className="fdlt-answers">
+                    {answers.map((a) => (
+                      <button key={a.label} type="button" onClick={() => { settle(current.id, a.label); toName(); }} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
+                        {labelOf(a.label).name}
+                        <Faces people={peopleOf(a.people)} />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  // Once it is settled this is a record, not a choice.
+                  <ul className="fdlt-record" style={{ "--fdlt-n": answers.length } as CSSProperties}>
+                    {answers.map((a) => (
+                      <li key={a.label}>
+                        <Faces people={peopleOf(a.people)} />
+                        <b>{labelOf(a.label).name}</b>
+                        <span>{listOf(peopleOf(a.people).map((p) => p.name.split(" ")[0]))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {canEdit && <div className="fdlt-after">{undoFinal}</div>}
               </>
             )}
