@@ -51,7 +51,7 @@ export interface AgreementMeterProps {
   labels: AgreementLabel[];
   /** What one item is called, and many. Default ["item", "items"]. */
   noun?: [one: string, many: string];
-  /** Share of items everyone should agree on, 0–1. Written beside the score. */
+  /** Share of items everyone should agree on, 0–1. A line on the bar, and written beside the score. */
   target?: number;
   /** Adds Fleiss' kappa: agreement beyond what chance alone would give. */
   showKappa?: boolean;

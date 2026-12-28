@@ -139,7 +139,7 @@ ${itemsFor(status)
     { name: "people", type: "AgreementPerson[]", description: "Who labelled it: id, name and photo. Without a photo the initial shows." },
     { name: "labels", type: "AgreementLabel[]", description: "Id, name and colour of each label." },
     { name: "noun", type: "[one, many]", default: '["item", "items"]', description: "What to call them, e.g. clip and clips." },
-    { name: "target", type: "number", description: "Share everyone should agree on, 0 to 1. Written beside the score, with how many are left to reach it." },
+    { name: "target", type: "number", description: "Share everyone should agree on, 0 to 1. A line on the bar, and written beside the score with how many are left to reach it." },
     { name: "showKappa", type: "boolean", default: "false", description: "Adds Fleiss' kappa, over the items everybody answered." },
     { name: "selectedId / defaultSelectedId / onSelect", type: "string / (id: string) => void", description: "The picked item. Starts on the first one people differ on." },
     { name: "variant", type: '"full" | "compact" | "badge"', default: '"full"', description: "With the picked item, the meter alone, or one inline pill." },
@@ -165,7 +165,7 @@ ${itemsFor(status)
   features: [
     { title: "One number, one bar", items: ["How many everyone agreed on", "A block for every item", "The score is counted, never typed in"] },
     { title: "Straight to the differences", items: ["Opens on the first one", "Arrows go to the next", "Who said what, by name"] },
-    { title: "A target if you have one", items: ["Written beside the score", "How many more it takes to get there"] },
+    { title: "A target if you have one", items: ["A line on the bar", "Written beside the score", "How many more it takes to get there"] },
   ],
   demo: {
     steps: [

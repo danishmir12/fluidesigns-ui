@@ -39,7 +39,7 @@
 .fdam-kappa b { color: var(--fdam-text); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* The bar: a block per item, agreed first */
-.fdam-bar { display: flex; height: var(--fdam-bar); margin-top: 16px; border-radius: calc(var(--fdam-cell-radius) + 2px); user-select: none; -webkit-user-select: none; }
+.fdam-bar { position: relative; display: flex; height: var(--fdam-bar); margin-top: 16px; border-radius: calc(var(--fdam-cell-radius) + 2px); user-select: none; -webkit-user-select: none; }
 .fdam-bar[role="slider"] { cursor: ew-resize; touch-action: pan-y; }
 .fdam-bar:empty { background: var(--fdam-soft); }
 .fdam-bar > span { position: relative; flex: 1 1 0; min-width: 0; padding: 0 calc(var(--fdam-gap) / 2); }
@@ -47,6 +47,10 @@
 .fdam-bar > [data-differ]::before { background: var(--fdam-differ); }
 .fdam-bar[role="slider"] > span:hover::before { filter: brightness(0.92); }
 .fdam-bar > [data-on]::after { content: ""; position: absolute; z-index: 1; inset: -4px -2px; border: 2px solid var(--fdam-text); border-radius: 5px; }
+.fdam-bar[data-target] { margin-top: 34px; }
+.fdam-target { position: absolute; z-index: 2; top: -8px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fdam-text); box-shadow: 0 0 0 1.5px var(--fdam-bg); pointer-events: none; }
+.fdam-target > span { position: absolute; bottom: 100%; left: 50%; padding-bottom: 2px; font-size: 0.92em; font-style: normal; font-weight: 500; line-height: 1.3; transform: translateX(-50%); }
+.fdam-target[data-end] > span { right: 0; left: auto; transform: none; }
 .fdam .fdam-key { display: flex; margin-top: 9px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .fdam-key > [data-differ] { margin-left: auto; color: color-mix(in srgb, var(--fdam-differ) 38%, #7a2400); }
 

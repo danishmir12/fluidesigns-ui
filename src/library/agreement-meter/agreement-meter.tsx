@@ -195,6 +195,7 @@ export function AgreementMeter({
 
       <div
         className="fdam-bar"
+        data-target={(ready && count > 0 && target !== undefined) || undefined}
         style={{ "--fdam-gap": count > 160 ? "0px" : count > 90 ? "1px" : "2px" } as CSSProperties}
         {...(live
           ? {
@@ -212,6 +213,11 @@ export function AgreementMeter({
           : { role: "img", "aria-label": ready ? sentence : "Loading" })}
       >
         {ready && list.map(({ item, differ }, i) => <span key={item.id} data-differ={differ || undefined} data-on={(live && i === at) || undefined} />)}
+        {ready && count > 0 && target !== undefined && (
+          <i className="fdam-target" data-end={target > 0.92 || undefined} style={{ left: `${target * 100}%` }} aria-hidden>
+            <span>Target</span>
+          </i>
+        )}
       </div>
       {ready && count > 0 && (
         <p className="fdam-key">
