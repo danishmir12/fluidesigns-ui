@@ -19,7 +19,7 @@ export const LIBRARY: NavItem[] = [
   { slug: "label-timeline", title: "Video label timeline", summary: "What happens in a clip, under its own frames." },
   { slug: "call-timeline", title: "Call label timeline", summary: "What happened in a support call, word by word." },
   { slug: "agreement-meter", title: "Agreement meter", summary: "How often people gave the same answer, and who said what where they differ." },
-  { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, and what each one removed." },
+  { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, what was taken out and what is left." },
 ];
 
 export const FOUNDATIONS: NavItem[] = [

@@ -1,4 +1,4 @@
-/** "full": the steps, with the picked one above them. "compact": the steps alone. */
+/** "full": the steps, with the picked one beside them. "compact": the steps alone, only to read unless onStepChange is given. */
 export type TransformationTrailVariant = "full" | "compact";
 export type TransformationTrailSize = "sm" | "md" | "lg";
 export type TransformationTrailStatus = "ready" | "loading";
@@ -31,7 +31,7 @@ export interface TrailStep {
   summary: string;
   /** Who or what did it. */
   by: { name: string; avatarUrl?: string };
-  /** Tool and version, e.g. "facemask 2.4". */
+  /** Tool and version, e.g. "facemask 2.4". Shown when pointing at who did it. */
   tool?: string;
   /** ISO date and time. Shown as a date in UTC. */
   at: string;
@@ -52,17 +52,15 @@ export interface TransformationTrailTokens {
   radius: number;
   padding: number;
   fontSize: number;
-  /** Width of the picture. */
-  pictureWidth: number;
-  /** Height of a column that has everything left in it. */
-  flowHeight: number;
-  columnRadius: number;
+  /** Width of the list of steps, when there is a picture beside it. */
+  listWidth: number;
+  /** Height of one step. */
+  rowHeight: number;
+  rowRadius: number;
   background: string;
   borderColor: string;
   textColor: string;
   mutedColor: string;
-  /** What is left. */
-  keptColor: string;
   /** What was taken out. */
   removedColor: string;
   /** A step that was edited later. */

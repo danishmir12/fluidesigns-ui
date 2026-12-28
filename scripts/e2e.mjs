@@ -26,7 +26,7 @@ const PLAYGROUNDS = {
   "label-timeline": { root: ".fdlt", title: "Video label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "call-timeline": { root: ".fdlt", title: "Call label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "agreement-meter": { root: ".fdam", title: "Agreement meter", variants: [["Full", "full"], ["Compact", "compact"], ["Badge", "badge"]], states: ["Low agreement", "Everyone agrees", "Loading", "No answers yet"] },
-  "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step edited later", "No steps yet", "Loading"] },
+  "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step changed later", "No steps yet", "Loading"] },
 };
 const PARTS = Object.keys(PLAYGROUNDS);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
@@ -366,25 +366,27 @@ for (const [slug, T] of Object.entries({
 
   await open("/components/transformation-trail"); await sleep(300);
   const tt = `${card} .fdtt`;
-  const title = () => text(`${tt} .fdtt-title > b`);
-  const left = () => text(`${tt} .fdtt-head > strong`);
-  const t0 = await title(); const l0 = await left();
+  const title = () => text(`${tt} [role=tab][aria-selected=true] > span`);
+  const about = () => text(`${tt} .fdtt-step`);
+  const t0 = await title();
   await page.focus(`${tt} .fdtt-picture input`); await page.keyboard.press("ArrowLeft"); await sleep(50);
-  ok(`trail: opens on ${t0}, and the compare handle moves with the arrow keys`, t0 === "De-identified" && (await page.$eval(`${tt} .fdtt-picture`, (e) => e.style.getPropertyValue("--at"))) === "49%");
-  await page.click(`${tt} .fdtt-moves button:nth-of-type(2)`); await sleep(80);
-  const t1 = await title();
-  const flow = await page.$eval(`${tt} .fdtt-flow`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + 30, w: r.width }; });
-  await page.mouse.move(flow.x + flow.w * 0.95, flow.y); await page.mouse.down(); await sleep(60);
-  const l1 = await left();
-  await page.mouse.move(flow.x + flow.w * 0.36, flow.y, { steps: 6 }); await page.mouse.up(); await sleep(80);
-  const t2 = await title(); const why = await text(`${tt} .fdtt-about ul`);
-  await page.keyboard.press("Tab"); await page.focus(`${tt} .fdtt-flow [aria-selected=true]`); await page.keyboard.press("ArrowLeft"); await sleep(80);
-  ok(`trail: the arrows (${t1}), dragging along the steps (${l0} -> ${l1} -> ${t2}) and arrow keys (${await title()}) follow the clip`, t1 === "Annotated" && l0 === "11,306" && l1 === "10,412" && t2 === "Matched to consent" && why.includes("864") && (await title()) === "Ingested");
+  ok(`trail: opens on ${t0}, and the compare handle moves with the arrow keys`, t0 === "Faces blurred" && (await page.$eval(`${tt} .fdtt-picture`, (e) => e.style.getPropertyValue("--at"))) === "49%");
+  const rows = await page.$$eval(`${tt} [role=tab]`, (r) => r.map((e) => [...e.children].map((c) => Number(c.textContent.replace("−", "-").replace(/,/g, "")) || 0)));
+  const adds = rows.every(([, out, left], i) => i === 0 || rows[i - 1][2] + out === left);
+  ok(`trail: every line adds up, and so does the heading (${await text(`${tt} .fdtt-head p`)})`, rows.length === 7 && adds && (await text(`${tt} .fdtt-head p`)) === "10,412 of 12,480 clips kept2,068 taken out along the way");
+  const heights = await page.$eval(tt, async (e) => { const out = []; for (const b of e.querySelectorAll("[role=tab]")) { b.click(); await new Promise((r) => setTimeout(r, 60)); out.push(e.offsetHeight); } return [...new Set(out)]; });
+  ok(`trail: nothing moves from step to step (${heights.join(", ")}px)`, heights.length === 1);
+  await page.click(`${tt} [role=tab]:nth-child(3)`); await sleep(80);
+  const t2 = await title(); const why = await about();
+  await page.keyboard.press("ArrowUp"); await sleep(80);
+  ok(`trail: pressing a step says why clips went (${t2}), and arrow keys move (${await title()})`, t2 === "Consent checked" && why.includes("864") && (await title()) === "Copied in" && (await about()).includes("188"));
   await page.click(`${tt} .fdtt-check`);
-  ok("trail: the check passes when nothing was edited", await waitText(`${tt} .fdtt-check`, "No later edits"));
+  ok("trail: the check passes when nothing was changed", await waitText(`${tt} .fdtt-check`, "Nothing was changed"));
+  await open("/components/transformation-trail", { variant: "compact" });
+  ok("trail: compact is only to read", (await count(`${tt} .fdtt-row`)) === 7 && (await count(`${tt} button.fdtt-row`)) === 0);
   await open("/components/transformation-trail", { state: "tampered" });
   await page.click(`${tt} .fdtt-check`);
-  ok("trail: an edited step is found and opened", (await waitText(`${tt} .fdtt-check`, "Annotated was edited later")) && (await title()) === "Annotated" && (await text(`${tt} .fdtt-about`)).includes("5f03…77c1"));
+  ok("trail: a changed step is found and opened", (await waitText(`${tt} .fdtt-check`, "Labelled was changed")) && (await title()) === "Labelled" && (await about()).includes("changed after Quality checked was recorded"));
 }
 
 /* ------------------------------- Site structure ------------------------------ */

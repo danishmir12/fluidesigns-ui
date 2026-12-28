@@ -10,7 +10,7 @@ Every component has a live playground (variants × sizes × states), a Customise
 | **Video label timeline** | What happens in a clip, under its own frames. Blocks stay white where people differ, until you settle them |
 | **Call label timeline** | The same for a support call, under its words and waveform (exports the same `LabelTimeline` component) |
 | **Agreement meter** | How often people gave the same answer, and who said what where they differ |
-| **Transformation trail** | One clip followed through every step done to a dataset, and what was taken out |
+| **Transformation trail** | Every step done to a dataset, what was taken out and what is left |
 
 | Route | What is there |
 | --- | --- |
