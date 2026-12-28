@@ -85,6 +85,9 @@ export function answersOf(s: TimelineSegment): { label: string; people: string[]
 /** True while people gave different answers and nobody has made the call. */
 export const isOpen = (s: TimelineSegment) => !s.settled && answersOf(s).length > 1;
 
+/** True when somebody made a call that the answers alone don't give: people differed, or all said something else. */
+export const isDecided = (s: TimelineSegment) => !!s.settled && answersOf(s).some((a) => a.label !== s.label);
+
 const listOf = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 function Faces({ people }: { people: TimelinePerson[] }) {
@@ -121,7 +124,9 @@ interface BlockProps {
 function Block({ segment: s, labelOf, on, duration, fits, editable, dragging, onGo, onArrow, onEdgeDrag, onEdgeKey }: BlockProps) {
   const l = labelOf(s.label);
   const open = isOpen(s);
-  const what = open ? answersOf(s).map((a) => labelOf(a.label).name).join(" or ") : l.name;
+  const said = answersOf(s).map((a) => labelOf(a.label).name).join(" or ");
+  const what = open ? said : l.name;
+  const decided = isDecided(s);
   return (
     <span className="fdlt-seg" data-on={on || undefined} style={{ left: `${(s.start / duration) * 100}%`, width: `${((s.end - s.start) / duration) * 100}%` }}>
       <button
@@ -138,7 +143,7 @@ function Block({ segment: s, labelOf, on, duration, fits, editable, dragging, on
       >
         {fits && <span>{open ? "?" : l.name}</span>}
       </button>
-      {(open || !fits) && !dragging && <span className="fdlt-tip">{what}</span>}
+      {(open || decided || !fits) && !dragging && <span className="fdlt-tip">{decided ? `${what}. Reviewers marked ${said}` : what}</span>}
       {on &&
         editable &&
         (["start", "end"] as const).map((side) => (
@@ -396,7 +401,14 @@ export function LabelTimeline({
     rootRef.current?.focus({ preventScroll: true });
     const s = committed.find((x) => x.id === id);
     if (!s || (s.label === label && !isOpen(s))) return;
-    commit(committed.map((x) => (x.id === id ? { ...x, label, settled: true } : x)));
+    // Going back to what everyone said is agreement again, not a call.
+    commit(committed.map((x) => (x.id === id ? { ...x, label, settled: !(x.votes && Object.values(x.votes).every((v) => v === label)) } : x)));
+  };
+  /** Takes the final label off one segment, however long ago it was given. What people said is untouched. */
+  const reopen = (id: string) => {
+    setMenu(false);
+    rootRef.current?.focus({ preventScroll: true });
+    commit(committed.map((x) => (x.id === id ? { ...x, label: answersOf(x)[0]?.label ?? x.label, settled: false } : x)));
   };
   const nextOpen = () => {
     const next = open.find((s) => s.start > (current?.start ?? time)) ?? open[0];
@@ -556,6 +568,7 @@ export function LabelTimeline({
 
   const answers = current ? answersOf(current) : [];
   const split = !!current && isOpen(current);
+  const decided = !!current && isDecided(current);
 
   const picker = current && (
     <span className="fdlt-pick">
@@ -577,7 +590,8 @@ export function LabelTimeline({
             <button key={l.id} type="button" role="menuitemradio" aria-checked={!split && l.id === current.label} autoFocus={l.id === current.label} onClick={() => settle(current.id, l.id)}>
               <i style={{ background: l.color }} />
               {l.name}
-              {split ? <Faces people={peopleOf(answers.find((a) => a.label === l.id)?.people ?? [])} /> : l.id === current.label && <Check aria-hidden />}
+              {!split && l.id === current.label && <Check aria-hidden />}
+              {(split || decided) && <Faces people={peopleOf(answers.find((a) => a.label === l.id)?.people ?? [])} />}
             </button>
           ))}
         </span>
@@ -585,13 +599,18 @@ export function LabelTimeline({
     </span>
   );
 
-  const agreement = !current?.votes
+  const undoFinal = current && decided && canEdit && (
+    <button type="button" className="fdlt-undo" onClick={() => reopen(current.id)} title="Go back to what reviewers marked">
+      <Undo2 aria-hidden />
+      Undo final label
+    </button>
+  );
+
+  const agreement = !answers.length
     ? null
-    : current.settled
-      ? "Settled"
-      : answers[0].people.length === 1
-        ? `Labelled by ${peopleOf(answers[0].people)[0].name.split(" ")[0]}`
-        : `All ${answers[0].people.length} agree`;
+    : answers[0].people.length === 1
+      ? `Labelled by ${peopleOf(answers[0].people)[0].name.split(" ")[0]}`
+      : `All ${answers[0].people.length} agree`;
 
   return (
     <div
@@ -651,26 +670,31 @@ export function LabelTimeline({
 
           <div className="fdlt-moment">
             {ready && !current && <p className="fdlt-quiet">{list.length ? "Nothing is labelled here." : "No labels yet."}</p>}
-            {current && split && (
+            {current && (split || decided) && (
               <>
-                <p className="fdlt-ask">{canEdit ? "Which is it?" : "People differ here"}</p>
+                <div className="fdlt-final">
+                  {split && !canEdit ? <p className="fdlt-ask">People differ here</p> : picker}
+                  <p className="fdlt-quiet">Reviewers marked</p>
+                </div>
                 <div className="fdlt-answers">
                   {answers.map((a) => (
-                    <button key={a.label} type="button" disabled={!canEdit} onClick={() => settle(current.id, a.label)} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
+                    <button key={a.label} type="button" disabled={!canEdit} aria-pressed={!split && a.label === current.label} onClick={() => settle(current.id, a.label)} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
                       <i style={{ background: labelOf(a.label).color }} />
                       {labelOf(a.label).name}
+                      {!split && a.label === current.label && <Check aria-hidden />}
                       <Faces people={peopleOf(a.people)} />
                     </button>
                   ))}
                 </div>
+                {canEdit && <div className="fdlt-after">{undoFinal}</div>}
               </>
             )}
-            {current && !split && (
+            {current && !split && !decided && (
               <>
                 {picker}
                 {agreement && (
                   <p className="fdlt-quiet">
-                    {!current.settled && <Faces people={peopleOf(answers.flatMap((a) => a.people))} />}
+                    <Faces people={peopleOf(answers.flatMap((a) => a.people))} />
                     {agreement}
                   </p>
                 )}
@@ -688,9 +712,10 @@ export function LabelTimeline({
           {formatTimecode(time)} <span>/ {formatTimecode(duration)}</span>
         </span>
         {variant === "strip" && picker}
+        {variant === "strip" && undoFinal}
         <span className="fdlt-gap" />
         {past.length > 0 && (
-          <button type="button" className="fdlt-btn" onClick={undo} aria-label="Undo" title="Undo">
+          <button type="button" className="fdlt-btn" onClick={undo} aria-label="Undo" title="Undo last change">
             <Undo2 aria-hidden />
           </button>
         )}

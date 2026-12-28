@@ -25,7 +25,7 @@ export interface TimelineSegment {
   label: string;
   /** What each person said, by person id. When answers differ, the segment stays white until it is settled. */
   votes?: Record<string, string>;
-  /** Somebody made the call, so differing votes no longer matter. */
+  /** Somebody made the call: `label` is final, whatever the votes say. The votes stay, so it can be undone. */
   settled?: boolean;
 }
 

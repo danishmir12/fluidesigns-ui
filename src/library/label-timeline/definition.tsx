@@ -107,10 +107,10 @@ const timelineDefinition = (call: boolean) => {
           />
           {info(
             call ? (
-              <p>A white block is waiting for an answer: pick one to settle it. Click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
+              <p>A white block is waiting for an answer: pick one to settle it. What reviewers marked stays beside the final label, with an Undo. Click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
             ) : (
               <p>
-                A white block is waiting for an answer: pick one to settle it. You can also drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
+                A white block is waiting for an answer: pick one to settle it. What reviewers marked stays beside the final label, with an Undo. You can also drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
                 <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                   CC BY 4.0
                 </a>
@@ -168,7 +168,7 @@ const [segments, setSegments] = useState(firstSegments);`,
       call
         ? { name: "audio", type: "TimelineAudio", description: "The recording, its peaks for one or two channels, and what was said line by line. `src` is optional." }
         : { name: "video", type: "TimelineVideo", description: "The clip, its poster and its filmstrip. The picture follows the playhead." },
-      { name: "segments / defaultSegments", type: "TimelineSegment[]", description: "Blocks on the timeline. `votes` holds what each person said; the block stays white until they match or `settled` is true." },
+      { name: "segments / defaultSegments", type: "TimelineSegment[]", description: "Blocks on the timeline. `votes` holds what each person said; the block stays white until they match or `settled` is true. Settling never changes `votes`." },
       { name: "onSegmentsChange", type: "(segments: TimelineSegment[]) => void", description: "Called once per finished edit, never during a drag. Undo calls it too." },
       { name: "currentTime / defaultTime / onTimeChange", type: "number", default: "defaultTime 0", description: "The playhead, in seconds. The block under it is the current one. Share it with a player to keep both on one clock." },
       { name: "snap", type: "number", default: "1/30", description: "Edges move in steps of this many seconds." },
@@ -200,7 +200,7 @@ const [segments, setSegments] = useState(firstSegments);`,
     },
     features: [
       { title: "One row to read", items: ["The label everyone agrees on", "White where they don't, until it is settled", "Short blocks name themselves on hover"] },
-      { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Undo for every change"] },
+      { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Their answers stay after you settle, with an Undo"] },
       { title: "Exact when you need it", items: ["Drag an end to move the cut", "Zoom from the whole recording to milliseconds", "The time under the pointer stays put"] },
     ],
     demo: {
@@ -209,7 +209,7 @@ const [segments, setSegments] = useState(firstSegments);`,
         { action: "click", target: nth(".fdlt-answers button", 0), label: "Settle it", hold: 1500 },
         { action: "click", target: ".fdlt-next", label: "On to the next one", hold: 1600 },
         { action: "click", target: nth(".fdlt-answers button", 1), label: "This time the other answer is right", hold: 1500 },
-        { action: "click", target: ".fdlt-btn[aria-label='Undo']", label: "Or not", hold: 1300 },
+        { action: "click", target: ".fdlt-undo", label: "Undo it: the answers are still there", hold: 1300 },
         { action: "click", target: ".fdlt-play", label: "Play it", hold: 2400 },
         { action: "click", target: ".fdlt-play", label: "Stop", hold: 900 },
       ],

@@ -52,7 +52,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: calc(var(--fdlt-font) * 12);
+  height: calc(var(--fdlt-font) * 13.8);
   overflow-y: auto;
   scrollbar-width: none;
   mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
@@ -60,8 +60,8 @@
 .fdlt-words::-webkit-scrollbar { display: none; }
 .fdlt .fdlt-words > button { display: flex; width: 100%; padding: 4px 0; color: var(--fdlt-muted); font-size: 1.24em; line-height: 1.35; opacity: 0.72; transition: opacity 0.2s, color 0.2s; }
 /* Room to bring the first and last line to the middle. */
-.fdlt-words > button:first-child { margin-top: calc(var(--fdlt-font) * 5); }
-.fdlt-words > button:last-child { margin-bottom: calc(var(--fdlt-font) * 5); }
+.fdlt-words > button:first-child { margin-top: calc(var(--fdlt-font) * 6); }
+.fdlt-words > button:last-child { margin-bottom: calc(var(--fdlt-font) * 6); }
 .fdlt-words > button > span { flex: none; width: 5.4em; padding-top: 0.28em; font-size: 0.78em; }
 .fdlt .fdlt-words > button:hover { opacity: 1; }
 .fdlt .fdlt-words > button[data-now] { color: var(--fdlt-text); font-weight: 500; opacity: 1; }
@@ -80,10 +80,19 @@
 .fdlt-top .fdlt-name svg { width: 17px; height: 17px; margin-left: -3px; }
 
 .fdlt-ask { font-size: 1.24em; font-weight: 550; letter-spacing: -0.01em; }
+.fdlt-final { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .fdlt-answers { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 264px; }
 .fdlt .fdlt-answers > button { display: flex; align-items: center; gap: 9px; width: 100%; height: 38px; padding: 0 8px 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fdlt-border); font-weight: 500; }
 .fdlt-answers > button:hover:not(:disabled) { background: color-mix(in srgb, var(--fdlt-text) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fdlt-text) 28%, var(--fdlt-border)); }
+.fdlt-answers > button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--fdlt-text); }
+.fdlt-answers svg { width: 14px; height: 14px; margin-left: -2px; }
 .fdlt-answers .fdlt-faces, .fdlt-menu .fdlt-faces { margin-left: auto; }
+/* Its height is kept while there is nothing to undo, so settling moves nothing. */
+.fdlt-after { min-height: 26px; }
+.fdlt .fdlt-undo { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; margin-left: -8px; padding: 0 9px 0 8px; border-radius: 6px; color: var(--fdlt-muted); font-weight: 500; }
+.fdlt .fdlt-undo:hover { background: color-mix(in srgb, var(--fdlt-text) 7%, transparent); color: var(--fdlt-text); }
+.fdlt-undo svg { width: 14px; height: 14px; }
+.fdlt-bar .fdlt-undo { margin-left: 6px; }
 
 .fdlt-faces { display: inline-flex; flex: none; }
 .fdlt-faces > * { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--fdlt-bg); background: #e9eaee; color: var(--fdlt-ink); font-size: 10px; font-weight: 600; object-fit: cover; }
@@ -92,7 +101,8 @@
 .fdlt-menu { position: absolute; z-index: 6; top: calc(100% + 6px); left: -8px; display: flex; flex-direction: column; min-width: 190px; padding: 4px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: var(--fdlt-ink); font-weight: 400; }
 .fdlt .fdlt-menu > button { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; }
 .fdlt-menu > button:is(:hover, :focus-visible) { outline: none; background: #f1f1f2; }
-.fdlt-menu > button svg { width: 14px; height: 14px; margin-left: auto; }
+.fdlt-menu > button svg { width: 14px; height: 14px; }
+.fdlt-menu > button > svg:last-child { margin-left: auto; }
 
 /* Controls */
 .fdlt-bar { display: flex; align-items: center; gap: 2px; padding: 8px 8px 6px; }
@@ -155,7 +165,7 @@
   .fdlt-picture { width: 100%; max-width: none; }
   .fdlt-expand { display: none; }
   .fdlt-words { flex: none; }
-  .fdlt .fdlt-moment { flex: none; min-height: 118px; justify-content: flex-start; }
+  .fdlt .fdlt-moment { flex: none; min-height: 184px; justify-content: flex-start; }
   .fdlt-answers { max-width: none; }
 }
 @container (max-width: 420px) {

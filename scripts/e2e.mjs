@@ -209,6 +209,25 @@ for (const [slug, T] of Object.entries({
   await press("[aria-label=Undo]");
   ok(`${slug}: picking an answer settles it (${settled}), next goes on (${next}), Undo reopens it`, settled.startsWith(`${T.other},`) && !settled.includes("settle") && after === T.open - 1 && next.startsWith(T.next) && (await left()) === T.open && (await count(`${root} [aria-label=Undo]`)) === 0);
 
+  // What reviewers marked stays once a block is settled, and its own Undo works later too.
+  const marked = () => page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => `${e.getAttribute("aria-label")}${e.getAttribute("aria-pressed") === "true" ? " (final)" : ""}`).join("; "));
+  const height = () => page.$eval(root, (e) => e.offsetHeight);
+  const h0 = await height();
+  await press(".fdlt-next"); await press(".fdlt-next");
+  while (!(await now()).startsWith(`${T.first} or`)) await press(".fdlt-next");
+  await press(".fdlt-name");
+  await page.$$eval(`${root} .fdlt-menu button`, (b) => b[b.length - 1].click()); await sleep(100);
+  const third = await now(); const kept = await marked(); const h1 = await height();
+  await press(".fdlt-answers button:nth-child(2)");
+  const switched = await marked(); const at = await on();
+  await press(".fdlt-next"); await press(".fdlt-answers button");
+  await page.$$eval(`${root} .fdlt-seg button`, (b, i) => b[i].focus(), at);
+  await page.keyboard.press("Enter"); await sleep(100);
+  const back = await marked();
+  await press(".fdlt-undo");
+  ok(`${slug}: settled as ${third}, what reviewers marked is still there (${kept}); switching marks the pick; its Undo reopens it after a later edit`, kept === answers && h1 === h0 && switched === answers + " (final)" && back === switched && (await now()).includes("to settle") && (await marked()) === answers && (await left()) === T.open - 1 && (await count(`${root} .fdlt-undo`)) === 0);
+  while (await count(`${root} [aria-label=Undo]`)) await press("[aria-label=Undo]");
+
   // Any label can be changed from its name.
   await page.$eval(root, (e) => window.scrollBy(0, e.getBoundingClientRect().top - 60));
   const first = await seg(0);
