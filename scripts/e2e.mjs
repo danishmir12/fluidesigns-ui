@@ -23,8 +23,8 @@ const card = "[data-preview-card]";
 /** Every component on the site, in navigation order. A new one needs a line here. */
 const PLAYGROUNDS = {
   "video-annotation": { root: ".fdva", title: "Video annotation", variants: [["Editor", "editor"], ["Filmstrip", "strip"], ["Frame only", "frame"]], states: ["Nothing labelled", "Loading", "Didn't load"] },
-  "label-timeline": { root: ".fdlt", title: "Video label timeline", variants: [["Tracks", "tracks"], ["Compact", "compact"]], states: ["Reviewed", "Loading", "No labels yet"] },
-  "call-timeline": { root: ".fdlt", title: "Call label timeline", variants: [["Tracks", "tracks"], ["Compact", "compact"]], states: ["Reviewed", "Loading", "No labels yet"] },
+  "label-timeline": { root: ".fdlt", title: "Video label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
+  "call-timeline": { root: ".fdlt", title: "Call label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "agreement-meter": { root: ".fdam", title: "Agreement meter", variants: [["Ring", "ring"], ["Bar", "bar"], ["Badge", "badge"]], states: ["Low agreement", "Loading"] },
   "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Ribbon", "ribbon"], ["Rail", "rail"], ["Strip", "strip"]], states: ["Step edited later", "No steps yet", "Loading"] },
 };
@@ -175,51 +175,86 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 }
 
 /* ------------------------------- Label timelines ------------------------------- */
-{
-  await open("/components/label-timeline");
-  const clockT = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
-  const c0 = await clockT();
-  const ruler = await (await page.$("[data-preview-card] .fdlt-ruler")).boundingBox();
-  await page.mouse.click(ruler.x + ruler.width * 0.9, ruler.y + 4); await sleep(100);
-  const c1 = await clockT();
-  ok(`clicking the ruler seeks (${c0} -> ${c1})`, c1.startsWith("00:16"));
-  // Zoom: the ruler step shrinks, the lanes scroll, Fit comes back.
-  const zstate = () => page.$eval(`${card} .fdlt`, (r) => ({ step: r.querySelector(".fdlt-step").textContent, canvas: r.querySelector(".fdlt-canvas").getBoundingClientRect().width, view: r.querySelector(".fdlt-scroll").clientWidth }));
-  const z0 = await zstate();
-  for (let i = 0; i < 4; i++) { await page.click(`${card} .fdlt-zbtn[aria-label="Zoom in"]`); await sleep(60); }
-  const z1 = await zstate();
-  ok(`zooming in shrinks the ruler step (${z0.step} -> ${z1.step}) and widens the lanes (${Math.round(z1.canvas / z1.view)}x)`, z0.step !== z1.step && z1.canvas > z0.canvas * 5);
-  await page.$eval(`${card} .fdlt-zrange`, (el) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, "100"); el.dispatchEvent(new Event("input", { bubbles: true })); });
-  await sleep(100);
-  const zMax = await zstate();
-  ok(`at full zoom the ruler reaches milliseconds (${zMax.step})`, /^\d ms$/.test(zMax.step));
-  await page.click(`${card} .fdlt-zbtn[aria-label="Fit whole clip"]`); await sleep(100);
-  const zFit = await zstate();
-  ok(`Fit shows the whole clip again (${zFit.step})`, Math.abs(zFit.canvas - zFit.view) < 2);
-  await (await page.$$(`${card} .fdlt-lane[data-kind=consensus] .fdlt-seg`))[5].click(); await sleep(100);
-  const sel = await page.$$eval(`${card} .fdlt-lane[data-kind=consensus] .fdlt-seg`, (s) => s.findIndex((x) => x.getAttribute("aria-pressed") === "true"));
-  await page.keyboard.press("ArrowLeft");
-  const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
-  ok(`segments select, arrows move along a track (${sel}; ${focused.slice(0, 30)})`, sel === 5 && focused.startsWith("Consensus: Stir"));
-  ok("the video timeline has no waveform and no recording switch", (await count(`${card} .fdlt-wave rect`)) === 0 && (await count("[data-recording]")) === 0);
+for (const [slug, T] of Object.entries({
+  "label-timeline": { first: "Turn", other: "Walk in", next: "Leave or Walk through", open: 2, count: 6 },
+  "call-timeline": { first: "Hold", other: "Issue", next: "Wrap-up or Resolution", open: 3, count: 8 },
+})) {
+  await open(`/components/${slug}`);
+  await sleep(400);
+  const root = `${card} .fdlt`;
+  const clock = () => text(`${root} .fdlt-clock`);
+  const now = () => page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => b.getAttribute("aria-label"));
+  const left = () => page.$eval(root, (r) => Number(r.querySelector(".fdlt-next")?.textContent.match(/\d+/)?.[0] ?? 0));
+  const seg = (i) => page.$$eval(`${root} .fdlt-seg`, (s, n) => { const r = s[n].getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, i);
+  const on = () => page.$$eval(`${root} .fdlt-seg`, (s) => s.findIndex((e) => e.hasAttribute("data-on")));
+  const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(150); };
 
-  // The support call has its own page: waveform, colour-only short spans, readout on hover.
-  await open("/components/call-timeline");
-  const call = await page.$eval(`${card} .fdlt`, (r) => ({ bars: r.querySelectorAll(".fdlt-wave rect").length, colorOnly: [...r.querySelectorAll(".fdlt-lane[data-kind=consensus] .fdlt-seg")].filter((s) => s.dataset.fit !== "full").length, clipped: [...r.querySelectorAll(".fdlt-seg-name")].filter((n) => n.scrollWidth > n.clientWidth + 1).length }));
-  ok(`a call shows its waveform (${call.bars} bars), ${call.colorOnly} short spans colour-only, ${call.clipped} names clipped`, call.bars > 40 && call.colorOnly >= 2 && call.clipped === 0);
-  await (await page.$$(`${card} .fdlt-lane[data-kind=consensus] .fdlt-seg[data-fit=color]`))[0].hover(); await sleep(100);
-  const read = await page.$eval(`${card} .fdlt-readout`, (e) => e.textContent);
-  ok(`hovering a colour-only span names it in the readout (${read.slice(0, 40)})`, read.includes("Overtalk") || read.includes("Greeting"));
-  const clock = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
-  const p0 = await clock(); await sleep(400); const p1 = await clock();
-  await page.click("[data-preview-card] .fdlt-play"); await sleep(900);
-  await page.click("[data-preview-card] .fdlt-play"); await sleep(100);
-  const p2 = await clock(); await sleep(400); const p3 = await clock();
-  ok(`Play runs the call and Pause stops it (${p0} still, ${p1} -> ${p2}, then ${p3})`, p0 === p1 && p2 !== p1 && p2 === p3);
-  await (await page.$$("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg"))[2].hover(); await sleep(100);
-  const readout = await page.$eval("[data-preview-card] .fdlt-readout", (e) => e.textContent);
-  const tip = await page.$$eval("[data-preview-card] .fdlt-lane[data-kind=consensus] .fdlt-seg", (s) => s[2].title);
-  ok(`readout is just label and time (${readout}); the transcript is in the tooltip`, !readout.includes("“") && !readout.includes("Consensus") && tip.startsWith("“"));
+  const c0 = await clock(); await sleep(400);
+  const answers = await page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => e.getAttribute("aria-label")).join("; "));
+  ok(`${slug}: waits for Play, opens on a split block and asks (${answers})`, (await clock()) === c0 && (await left()) === T.open && answers.startsWith(`${T.first}, said by`) && answers.includes(`${T.other}, said by`) && (await count(`${root} .fdlt-seg`)) === T.count);
+
+  // Settle, next, undo.
+  await press(".fdlt-answers button:nth-child(2)");
+  const settled = await now(); const after = await left();
+  await press(".fdlt-next");
+  const next = await now();
+  await press("[aria-label=Undo]");
+  ok(`${slug}: picking an answer settles it (${settled}), next goes on (${next}), Undo reopens it`, settled.startsWith(`${T.other},`) && !settled.includes("settle") && after === T.open - 1 && next.startsWith(T.next) && (await left()) === T.open && (await count(`${root} [aria-label=Undo]`)) === 0);
+
+  // Any label can be changed from its name.
+  await page.$eval(root, (e) => window.scrollBy(0, e.getBoundingClientRect().top - 60));
+  const first = await seg(0);
+  await page.mouse.click(first.x + first.w / 2, first.y + first.h / 2); await sleep(150);
+  const was = await now();
+  await press(".fdlt-name");
+  await page.$$eval(`${root} .fdlt-menu button`, (b) => b[b.length - 1].click()); await sleep(100);
+  const changed = await now();
+  await page.keyboard.down("Control"); await page.keyboard.press("z"); await page.keyboard.up("Control"); await sleep(100);
+  ok(`${slug}: a click goes to a block, its name changes the label (${was} -> ${changed}), Ctrl+Z puts it back`, (await on()) === 0 && changed !== was && (await now()) === was);
+
+  // Drag the end of the first block: its neighbour follows, and no gap opens.
+  await page.mouse.move(first.x + first.w, first.y + first.h / 2); await page.mouse.down(); await page.mouse.move(first.x + first.w - 12, first.y + first.h / 2, { steps: 4 }); await page.mouse.move(first.x + first.w - 25, first.y + first.h / 2, { steps: 4 }); await page.mouse.up(); await sleep(120);
+  const a = await seg(0); const b = await seg(1);
+  await page.focus(`${root} .fdlt-edge[data-side=end]`); await page.keyboard.press("ArrowRight"); await sleep(80);
+  const nudged = await seg(0);
+  ok(`${slug}: dragging an end moves the cut for both blocks (${Math.round(first.w)} -> ${Math.round(a.w)}), and arrow keys nudge it`, Math.abs(a.w - first.w + 25) < 4 && Math.abs(b.x - a.x - a.w) < 0.5 && nudged.w > a.w && (await on()) === 0);
+  await page.focus(`${root} .fdlt-seg[data-on] button`); await page.keyboard.press("ArrowRight"); await sleep(100);
+  ok(`${slug}: arrow keys move between blocks`, (await on()) === 1 && (await page.evaluate(() => document.activeElement.getAttribute("aria-pressed"))) === "true");
+
+  // Zoom to milliseconds and back.
+  const wide = () => page.$eval(`${root} .fdlt-canvas`, (e) => Math.round(e.getBoundingClientRect().width / e.parentElement.clientWidth));
+  const ruler = () => page.$$eval(`${root} .fdlt-ruler span`, (e) => e[0].textContent);
+  await press('[aria-label="Zoom in"]'); await press('[aria-label="Zoom in"]');
+  const z1 = await wide();
+  for (let i = 0; i < 24 && !(await page.$eval(`${root} [aria-label="Zoom in"]`, (e) => e.disabled)); i++) await press('[aria-label="Zoom in"]');
+  const fine = await ruler();
+  for (let i = 0; i < 24 && !(await page.$eval(`${root} [aria-label="Zoom out"]`, (e) => e.disabled)); i++) await press('[aria-label="Zoom out"]');
+  ok(`${slug}: zooms in (${z1}x), down to milliseconds (${fine}), and back out`, z1 === 4 && /\.\d{3}$/.test(fine) && (await wide()) === 1);
+
+  // Play and pause.
+  const p0 = await clock();
+  await press(".fdlt-play"); await sleep(900); await press(".fdlt-play");
+  const p1 = await clock(); await sleep(300);
+  ok(`${slug}: Play runs it and Pause stops it (${p0} -> ${p1})`, p0 !== p1 && (await clock()) === p1);
+  const clipped = await page.$$eval(`${root} .fdlt-seg > button > span`, (n) => n.filter((e) => e.offsetWidth > e.parentElement.clientWidth + 1).map((e) => e.textContent).join());
+  ok(`${slug}: no name is cut off, and no key hints`, clipped === "" && (await count(`${root} kbd`)) === 0);
+  await page.screenshot({ path: `${SHOTS}/${slug}.png` });
+
+  await open(`/components/${slug}`, { readOnly: true });
+  ok(`${slug}: view only shows who said what, with nothing to change`, (await count(`${root} .fdlt-edge, ${root} .fdlt-answers button:not(:disabled), ${root} button.fdlt-name`)) === 0 && (await count(`${root} .fdlt-answers button`)) === 2);
+}
+{
+  // The two recordings: the picture follows the playhead; the words do too.
+  await open("/components/label-timeline"); await sleep(500);
+  const at = await page.$eval(`${card} .fdlt video`, (v) => v.currentTime);
+  await page.click(`${card} .fdlt-next`); await sleep(500);
+  const to = await page.$eval(`${card} .fdlt video`, (v) => v.currentTime);
+  ok(`the picture goes where the playhead goes (${at.toFixed(1)} -> ${to.toFixed(1)})`, Math.abs(at - 4.6) < 0.1 && Math.abs(to - 9.3) < 0.1);
+  await open("/components/call-timeline"); await sleep(300);
+  const said = await text(`${card} .fdlt-words [data-now]`);
+  await page.$$eval(`${card} .fdlt-words button`, (b) => b.find((e) => e.textContent.includes("charged twice")).click()); await sleep(600);
+  const line = await page.$eval(`${card} .fdlt-words [data-now]`, (e) => { const r = e.getBoundingClientRect(); const p = e.parentElement.getBoundingClientRect(); return { text: e.textContent, off: Math.abs(r.top + r.height / 2 - p.top - p.height / 2) }; });
+  ok(`clicking a line goes to it (${said} -> ${line.text}) and brings it to the middle`, line.text.includes("charged twice") && line.off < 4 && (await text(`${card} .fdlt-clock`)).startsWith("0:11.8"));
 }
 
 /* -------------------- Agreement meter, Transformation trail -------------------- */

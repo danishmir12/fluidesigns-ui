@@ -1,97 +1,95 @@
-/** "tracks": a header column with each person's avatar and name. "compact": avatars only, thinner lanes. */
-export type LabelTimelineVariant = "tracks" | "compact";
+/** "full": the picture or the words above the timeline, with the moment's label beside it. "strip": the timeline alone, to sit under your own player. */
+export type LabelTimelineVariant = "full" | "strip";
 export type LabelTimelineSize = "sm" | "md" | "lg";
-export type LabelTimelineStatus = "ready" | "loading" | "empty";
+export type LabelTimelineStatus = "ready" | "loading";
 
 export interface TimelineLabel {
   id: string;
   name: string;
+  /** Fill of its segments. Pick light colours: names are written on them in dark ink. */
   color: string;
 }
 
-export interface TimelineTrack {
+export interface TimelinePerson {
   id: string;
   name: string;
-  /** Extra detail, e.g. "Senior · 92% agree", shown in the name's tooltip so rows stay one line. */
-  subtitle?: string;
   avatarUrl?: string;
-  /** "consensus" gets the double-check mark, "model" a sparkle, "person" an avatar. */
-  kind?: "consensus" | "person" | "model";
 }
 
 export interface TimelineSegment {
   id: string;
-  trackId: string;
-  /** Start and end in seconds. */
+  /** Start and end in seconds. Segments don't overlap. */
   start: number;
   end: number;
-  /** Label id, or null when the span was skipped (or, on consensus, people split). */
-  label: string | null;
-  /** Marks a disagreement: a dot on the segment. */
-  flagged?: boolean;
-  /** Review outcome, shown as a small mark. */
-  status?: "accepted" | "fixed" | "rejected";
-  /** Extra detail, e.g. the transcript of a call segment, shown when you hover the span. */
-  note?: string;
+  /** The label it carries now: what most people said, or what it was settled as. */
+  label: string;
+  /** What each person said, by person id. When answers differ, the segment is drawn split between them until it is settled. */
+  votes?: Record<string, string>;
+  /** Somebody made the call, so differing votes no longer matter. */
+  settled?: boolean;
+}
+
+export interface TimelineVideo {
+  src: string | string[];
+  poster?: string;
+  /** Evenly spaced frames, side by side in one image. */
+  filmstrip?: { src: string; frames: number };
+  /** Width ÷ height. Default 16 ÷ 9. */
+  aspectRatio?: number;
+}
+
+export interface TimelineAudio {
+  /** The recording. Leave it out and Play runs a silent clock. */
+  src?: string | string[];
+  /** One channel, or two for a call: the first is drawn above the line, the second below. Peaks are 0–1, spread evenly. */
+  channels: { name: string; peaks: number[] }[];
+  /** What was said, in order. */
+  lines?: { start: number; end: number; speaker: string; text: string }[];
 }
 
 export interface LabelTimelineTokens {
   radius: number;
-  trackHeight: number;
-  segmentRadius: number;
-  /** Width of the header column (tracks variant). */
-  headerWidth: number;
-  /** Height of the waveform lane, when `waveform` is set. */
-  waveHeight: number;
   fontSize: number;
+  /** Width of the picture (video). */
+  pictureWidth: number;
+  /** Height of the filmstrip or waveform. */
+  mediaHeight: number;
+  /** Height of the row of labels. */
+  rowHeight: number;
+  segmentRadius: number;
   background: string;
-  laneColor: string;
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The playhead. */
   accent: string;
-  flagColor: string;
 }
 
 export interface LabelTimelineProps {
+  /** Length in seconds. */
   duration: number;
   labels: TimelineLabel[];
-  tracks: TimelineTrack[];
-  segments: TimelineSegment[];
-  /** Playhead in seconds. */
+  people?: TimelinePerson[];
+  /** The clip being labelled. Shows its picture, and its frames above the labels. */
+  video?: TimelineVideo;
+  /** The call or recording being labelled. Shows its words, and its waveform above the labels. */
+  audio?: TimelineAudio;
+  /** Controlled segments. Leave out and use `defaultSegments` to let the component keep them. */
+  segments?: TimelineSegment[];
+  defaultSegments?: TimelineSegment[];
+  /** Called once per finished edit: a label settled or changed, or an edge moved. Undo calls it too. */
+  onSegmentsChange?: (segments: TimelineSegment[]) => void;
+  /** Playhead in seconds. The segment under it is the current one. */
   currentTime?: number;
-  /** Called when the ruler or an empty part of a lane is clicked, and while the ruler is dragged. */
-  onSeek?: (seconds: number) => void;
-  /** Whether the recording is playing. While it plays, the lanes scroll to keep the playhead in view. */
-  playing?: boolean;
-  /** Shows a play / pause button by the clock. Your player does the playing and feeds `currentTime`. */
-  onPlayingChange?: (playing: boolean) => void;
-  selectedId?: string;
-  onSelect?: (segment: TimelineSegment) => void;
-  /**
-   * Audio peaks, 0–1, spread evenly over the duration. Draws a waveform lane
-   * under the ruler, tinted by the consensus label. Use it for calls and other
-   * recordings; leave it out for silent video.
-   */
-  waveform?: number[];
-  /** Name of the waveform lane. Default "Audio". */
-  waveformLabel?: string;
-  /** Zoom factor, 1 = the whole duration fits. Leave unset to let the timeline keep it. */
-  zoom?: number;
-  /** Starting zoom when `zoom` is not controlled. Default 1. */
-  defaultZoom?: number;
-  onZoomChange?: (zoom: number) => void;
-  /** Smallest ruler step you can zoom to, in seconds. Default 0.001 (1 ms). */
-  minStep?: number;
+  defaultTime?: number;
+  onTimeChange?: (seconds: number) => void;
+  /** Edges snap to this, in seconds. Default 1/30, one frame. */
+  snap?: number;
+  /** Play, scrub and zoom only. */
+  readOnly?: boolean;
   variant?: LabelTimelineVariant;
   size?: LabelTimelineSize;
   status?: LabelTimelineStatus;
-  /** Toolbar with play (when `onPlayingChange` is set), the clock, the hovered or selected label and its time, and zoom. */
-  showToolbar?: boolean;
-  showRuler?: boolean;
-  /** Label chips with their total time under the tracks. Click one to pick out that label. */
-  showLegend?: boolean;
-  showPlayhead?: boolean;
   tokens?: Partial<LabelTimelineTokens>;
   className?: string;
 }

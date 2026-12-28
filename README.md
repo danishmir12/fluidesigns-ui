@@ -7,8 +7,8 @@ Every component has a live playground (variants × sizes × states), a Customise
 | Component | What it does |
 | --- | --- |
 | **Video annotation** | Draw boxes on real footage and follow things through it: keyframes, interpolation, filmstrip, undo |
-| **Video label timeline** | What happens in a clip, with a track per annotator |
-| **Call label timeline** | The same for a support call, over its waveform (exports the same `LabelTimeline` component) |
+| **Video label timeline** | What happens in a clip, under its own frames. Blocks split where people differ; settle them with a click |
+| **Call label timeline** | The same for a support call, under its words and waveform (exports the same `LabelTimeline` component) |
 | **Agreement meter** | How far annotators agree, and who differs on what |
 | **Transformation trail** | Every step done to a dataset, and what each one removed |
 
@@ -47,7 +47,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm run verify:exports` | Generates exported code for every component's variant × size × state combination (with token overrides) and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: each component's variants, sizes, states and interactions (drawing, keyframes, undo and playback in Video annotation), navigation, redirects, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run test:e2e` | Drives the running app in Chrome: each component's variants, sizes, states and interactions (drawing, keyframes, undo and playback in Video annotation; settling, trimming and zoom in the timelines), navigation, redirects, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 

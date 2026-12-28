@@ -1,305 +1,215 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { nth } from "@/lib/demo";
-import { CALL, CALL_LABELS, CALL_SPANS, CLIP, LABELS, MODEL, PEOPLE, SPANS, callPeaks, majority } from "@/lib/annotation-samples";
+import { PEOPLE } from "@/lib/annotation-samples";
+import { CALL_AUDIO, CALL_DURATION, CALL_LABELS, CALL_SEGMENTS, CLIP_LABELS, CLIP_SEGMENTS } from "@/lib/timeline-samples";
+import { FOOTAGE } from "@/lib/video-samples";
 import {
   LABEL_TIMELINE_BASE_TOKENS,
   LABEL_TIMELINE_SIZES,
   LABEL_TIMELINE_VARIANTS,
   LabelTimeline,
-  formatTimecode,
   labelTimelineTokensToStyle,
   resolveLabelTimelineTokens,
 } from "./label-timeline";
-import type { LabelTimelineStatus, LabelTimelineVariant, TimelineLabel, TimelineSegment, TimelineTrack } from "./types";
+import type { LabelTimelineStatus, LabelTimelineVariant, TimelinePerson, TimelineSegment, TimelineVideo } from "./types";
 
-const labels: TimelineLabel[] = LABELS.map(({ id, name, color }) => ({ id, name, color }));
-const callLabels: TimelineLabel[] = CALL_LABELS.map(({ id, name, color }) => ({ id, name, color }));
-const CALL_PEAKS = callPeaks(480);
-
-function tracksFor(showModel: boolean): TimelineTrack[] {
-  return [
-    { id: "consensus", name: "Consensus", subtitle: "Majority of 3", kind: "consensus" },
-    ...PEOPLE.map((p) => ({ id: p.id, name: p.name, subtitle: p.role, avatarUrl: p.avatarUrl, kind: "person" as const })),
-    ...(showModel ? [{ id: MODEL.id, name: MODEL.name, subtitle: MODEL.role, kind: "model" as const }] : []),
-  ];
-}
-
-/** Model guesses: right on most spans, wrong where people also struggled. */
-const MODEL_VOTES: Record<string, string> = { s1: "idle", s2: "reach", s3: "reach", s4: "pour", s5: "stir", s6: "stir", s7: "idle" };
-
-/** The support call: consensus plus the three annotators, with what was said on each span. */
-function callSegmentsFor(reviewed: boolean): TimelineSegment[] {
-  const out: TimelineSegment[] = [];
-  CALL_SPANS.forEach((s, i) => {
-    const m = majority(s.votes);
-    const status = reviewed ? (i === 4 ? "fixed" : i === 7 ? "rejected" : "accepted") : undefined;
-    out.push({ id: s.id, trackId: "consensus", start: s.start, end: s.end, label: m.label, flagged: m.agree < m.total, status, note: s.note });
-    for (const p of PEOPLE) out.push({ id: `${s.id}-${p.id}`, trackId: p.id, start: s.start, end: s.end, label: s.votes[p.id] ?? null, flagged: !!m.label && !!s.votes[p.id] && s.votes[p.id] !== m.label, note: s.note });
-  });
-  return out;
-}
-
-function segmentsFor(showModel: boolean, reviewed: boolean): TimelineSegment[] {
-  const out: TimelineSegment[] = [];
-  SPANS.forEach((s, i) => {
-    const m = majority(s.votes);
-    const split = m.agree < m.total;
-    const status = reviewed ? (i === 5 ? "fixed" : i === 4 ? "rejected" : "accepted") : undefined;
-    out.push({ id: s.id, trackId: "consensus", start: s.start, end: s.end, label: reviewed && i === 5 ? "reach" : m.label, flagged: split, status });
-    for (const p of PEOPLE) out.push({ id: `${s.id}-${p.id}`, trackId: p.id, start: s.start, end: s.end, label: s.votes[p.id] ?? null, flagged: !!m.label && !!s.votes[p.id] && s.votes[p.id] !== m.label });
-    if (showModel) out.push({ id: `${s.id}-model`, trackId: MODEL.id, start: s.start, end: s.end, label: MODEL_VOTES[s.id], flagged: !!m.label && MODEL_VOTES[s.id] !== m.label });
-  });
-  return out;
-}
+/** Exported examples point at the hosted sample, so they run anywhere. */
+const HOST = "https://fluidesigns-ui.vercel.app";
+const people: TimelinePerson[] = PEOPLE.map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl }));
+const video: TimelineVideo = { src: FOOTAGE.src, poster: FOOTAGE.poster, filmstrip: FOOTAGE.filmstrip };
 
 /**
  * One component, two pages: a video clip and a support call. Each has its own
  * recording, words and demo.
  */
-const timelineDefinition = (call: boolean) => kitDefinition({
-  slug: call ? "call-timeline" : "label-timeline",
-  name: call ? "Call label timeline" : "Video label timeline",
-  description: call
-    ? "What happened in a support call, over its waveform. Each annotator has a track under the consensus, so you can see where they disagree and read what was said."
-    : "What happens in a clip, moment by moment. Each annotator has a track under the consensus, so disagreements show before anyone presses play.",
-  file: "label-timeline",
-  component: "LabelTimeline",
-  selector: ".fdlt",
-  resolve: resolveLabelTimelineTokens,
-  toStyle: labelTimelineTokensToStyle,
-  baseTokens: LABEL_TIMELINE_BASE_TOKENS,
-  sizes: LABEL_TIMELINE_SIZES,
-  variants: LABEL_TIMELINE_VARIANTS,
-  defaultVariant: "tracks",
-  readyLabel: "Ready",
-  states: [
-    { value: "reviewed", label: "Reviewed", description: "Accepted, fixed and rejected marks on the consensus" },
-    { value: "loading", label: "Loading", description: "Still placeholders while labels load" },
-    { value: "empty", label: "No labels yet", description: "Nobody has submitted" },
-  ],
-  options: { showToolbar: true, showRuler: true, showLegend: true, showPlayhead: true, showModel: false },
-  contentControls: [
-    { type: "toggle", key: "showToolbar", label: "Readout and zoom" },
-    { type: "toggle", key: "showRuler", label: "Ruler and clock" },
-    { type: "toggle", key: "showPlayhead", label: "Playhead" },
-    { type: "toggle", key: "showLegend", label: "Legend with time per label" },
-    { type: "toggle", key: "showModel", label: "Pre-label model track", when: () => !call },
-  ],
-  tokenControls: [
-    {
-      title: "Shape",
-      controls: [
-        { type: "slider", key: "radius", label: "Radius", min: 0, max: 24, unit: "px" },
-        { type: "slider", key: "trackHeight", label: "Track height", min: 18, max: 48, unit: "px" },
-        { type: "slider", key: "waveHeight", label: "Waveform height", min: 24, max: 80, unit: "px", when: () => call },
-        { type: "slider", key: "segmentRadius", label: "Segment radius", min: 0, max: 14, unit: "px" },
-        { type: "slider", key: "headerWidth", label: "Name column", min: 110, max: 240, unit: "px", when: (c) => c.variant === "tracks" },
-        { type: "slider", key: "fontSize", label: "Font size", min: 10, max: 16, step: 0.5, unit: "px" },
-      ],
-    },
-    {
-      title: "Colour",
-      controls: [
-        { type: "color", key: "accent", label: "Playhead and selection", swatches: SWATCH.accent },
-        { type: "color", key: "flagColor", label: "Disagreement", swatches: ["#e0612f", "#c026d3", "#b7700b"] },
-        { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
-        { type: "color", key: "laneColor", label: "Lanes", swatches: SWATCH.surface },
-        { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
-        { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
-        { type: "color", key: "mutedColor", label: "Muted text", swatches: SWATCH.muted },
-      ],
-    },
-  ],
-  Preview: function Preview({ config: c, tokens, status, info }) {
-    const [time, setTime] = useState(call ? 12.1 : 5.2);
-    const [selected, setSelected] = useState<string | undefined>(call ? "c3" : "s3");
-    const [zoom, setZoom] = useState(1);
-    const reviewed = status === "reviewed";
-    const duration = call ? CALL.duration : CLIP.duration;
-    // Plays only when asked: the playhead moves in real time until Pause or the end.
-    const [playing, setPlaying] = useState(false);
-    const live = useRef({ time, setTime, duration });
-    useEffect(() => {
-      live.current = { time, setTime, duration };
-    }, [time, duration]);
-    useEffect(() => {
-      if (!playing) return;
-      let raf = 0;
-      let last = performance.now();
-      const tick = (now: number) => {
-        const { time: t0, setTime: set, duration: d } = live.current;
-        const next = t0 + (now - last) / 1000;
-        last = now;
-        if (next >= d) {
-          set(d);
-          setPlaying(false);
-          return;
-        }
-        set(next);
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-      return () => cancelAnimationFrame(raf);
-    }, [playing]);
-    const togglePlay = (on: boolean) => {
-      if (on && time >= duration - 0.05) setTime(0);
-      setPlaying(on);
-    };
-    return (
-      <>
-        <LabelTimeline
-          duration={duration}
-          labels={call ? callLabels : labels}
-          tracks={tracksFor(!call && c.showModel)}
-          segments={call ? callSegmentsFor(reviewed) : segmentsFor(c.showModel, reviewed)}
-          waveform={call ? CALL_PEAKS : undefined}
-          waveformLabel="Call audio"
-          onZoomChange={setZoom}
-          currentTime={time}
-          onSeek={setTime}
-          playing={playing}
-          onPlayingChange={togglePlay}
-          selectedId={selected}
-          onSelect={(s) => {
-            setSelected(s.id.split("-")[0]);
-            setTime(s.start);
-          }}
-          variant={c.variant as LabelTimelineVariant}
-          size={c.size}
-          status={(reviewed ? "ready" : status) as LabelTimelineStatus}
-          showToolbar={c.showToolbar}
-          showRuler={c.showRuler}
-          showLegend={c.showLegend}
-          showPlayhead={c.showPlayhead}
-          tokens={tokens}
-        />
-        {info(
-          <p>
-            Playhead {formatTimecode(time, 2)}, zoom {zoom.toFixed(1)}×. Press play to run the {call ? "call" : "clip"}, drag the ruler to scrub, Ctrl or ⌘ + scroll (or pinch) to zoom where you point, and click a legend chip to pick out one label.
-            {call ? " The two short Overtalk spans are colour-only until you zoom in; hover a span to read what was said." : ""}
-          </p>,
-        )}
-      </>
-    );
-  },
-  usage: (c, _tok, status) => {
-    const reviewed = status === "reviewed";
-    return {
-      imports: `import { useEffect, useRef, useState } from "react";`,
-      types: ["TimelineLabel", "TimelineSegment", "TimelineTrack"],
-      data: `const labels: TimelineLabel[] = ${ts(call ? callLabels : labels)};
+const timelineDefinition = (call: boolean) => {
+  const labels = call ? CALL_LABELS : CLIP_LABELS;
+  const duration = call ? CALL_DURATION : FOOTAGE.duration;
+  // Both open on a moment people differ on.
+  const opensAt = call ? 25 : 4.6;
+  const segmentsFor = (state: string): TimelineSegment[] => {
+    if (state === "empty") return [];
+    const all = call ? CALL_SEGMENTS : CLIP_SEGMENTS;
+    return state === "settled" ? all.map((s) => ({ ...s, settled: true })) : all;
+  };
 
-const tracks: TimelineTrack[] = ${ts(tracksFor(!call && c.showModel))};
-
-const segments: TimelineSegment[] = ${ts(call ? callSegmentsFor(reviewed) : segmentsFor(c.showModel, reviewed))};${call ? `
-
-/** Peaks from your audio, 0–1, spread evenly over the call. */
-const waveform: number[] = ${JSON.stringify(CALL_PEAKS)};` : ""}`,
-      hooks: `const [time, setTime] = useState(0);
-// Your player owns playback: start or pause it here and feed its time into \`time\`.
-const [playing, setPlaying] = useState(false);
-const [selectedId, setSelectedId] = useState<string>();`,
-      props: {
-        duration: call ? CALL.duration : CLIP.duration,
-        labels: raw("labels"),
-        tracks: raw("tracks"),
-        segments: raw("segments"),
-        currentTime: raw("time"),
-        onSeek: raw("setTime"),
-        playing: raw("playing"),
-        onPlayingChange: raw("setPlaying"),
-        selectedId: raw("selectedId"),
-        onSelect: raw("(segment) => setSelectedId(segment.id)"),
-        waveform: call ? raw("waveform") : undefined,
-        waveformLabel: call ? "Call audio" : undefined,
-        showToolbar: c.showToolbar ? undefined : false,
-        showRuler: c.showRuler ? undefined : false,
-        showLegend: c.showLegend ? undefined : false,
-        showPlayhead: c.showPlayhead ? undefined : false,
-      },
-    };
-  },
-  // "Reviewed" is data (segment.status), not a status value.
-  stateToProp: (s) => (s === "reviewed" ? "ready" : s),
-  reactNote: "Interactive client component. Feed your player's time into `currentTime` and seek it from `onSeek`. Works in React 18/19 projects whose bundler supports CSS imports.",
-  props: [
-    { name: "duration", type: "number", description: "Length in seconds. The ruler step follows the zoom, from 10 min down to 1 ms." },
-    { name: "labels", type: "TimelineLabel[]", description: "Label id, name and colour." },
-    { name: "tracks", type: "TimelineTrack[]", description: "Rows, top to bottom. `kind` is consensus, person (photo or initials) or model." },
-    { name: "segments", type: "TimelineSegment[]", description: "Spans per track. `label: null` draws a skipped (or no-consensus) span; `flagged` adds the disagreement dot; `status` marks accepted, fixed or rejected; `note` (e.g. a transcript line) shows when you hover the span." },
-    { name: "waveform / waveformLabel", type: "number[] / string", description: "Audio peaks (0–1) for a waveform lane tinted by the consensus label; audio before the playhead is full colour, the rest faded. Use it for calls and other recordings." },
-    { name: "zoom / defaultZoom / onZoomChange", type: "number / number / (z) => void", default: "1", description: "1 fits the whole recording. Zoom with the toolbar, Ctrl or ⌘ + scroll, or a pinch; the lanes scroll sideways when zoomed." },
-    { name: "minStep", type: "number", default: "0.001", description: "Smallest ruler step you can zoom to, in seconds." },
-    { name: "currentTime / onSeek", type: "number / (s) => void", description: "Playhead position, and clicks on the ruler or a lane." },
-    { name: "playing / onPlayingChange", type: "boolean / (playing) => void", description: "Shows a play / pause button by the clock. Your player plays the recording and feeds `currentTime`; while playing, zoomed lanes follow the playhead." },
-    { name: "selectedId / onSelect", type: "string / (segment) => void", description: "Selected segment; a band is drawn across every track for its span." },
-    { name: "variant", type: '"tracks" | "compact"', default: '"tracks"', description: "Compact keeps only the avatars, for side panels." },
-    { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Track height and type size." },
-    { name: "status", type: '"ready" | "loading" | "empty"', default: '"ready"', description: "Loading shows a still placeholder in each lane; empty explains why nothing shows." },
-    { name: "showToolbar / showRuler / showPlayhead / showLegend", type: "boolean", default: "true", description: "Toolbar (clock, readout, zoom), ruler, playhead, and the legend with time per label." },
-    { name: "tokens", type: "Partial<LabelTimelineTokens>", description: "Override any visual value." },
-  ],
-  guidelines: {
-    use: [
-      "Put the consensus first: it's the row reviewers act on, and the people below explain it.",
-      "Give every person a photo or initials, so reviewers learn who tends to disagree.",
-      "Add the model track when pre-labels were shown to annotators; it explains anchoring.",
+  return kitDefinition({
+    slug: call ? "call-timeline" : "label-timeline",
+    name: call ? "Call label timeline" : "Video label timeline",
+    description: call
+      ? "What happened in a support call, under the words and the sound of it. Where people labelled it differently the block is split, and you settle it with a click."
+      : "What happens in a clip, under its own frames. Where people labelled it differently the block is split, and you settle it with a click.",
+    file: "label-timeline",
+    component: "LabelTimeline",
+    selector: ".fdlt",
+    resolve: resolveLabelTimelineTokens,
+    toStyle: labelTimelineTokensToStyle,
+    baseTokens: LABEL_TIMELINE_BASE_TOKENS,
+    sizes: LABEL_TIMELINE_SIZES,
+    variants: LABEL_TIMELINE_VARIANTS,
+    defaultVariant: "full",
+    readyLabel: "Ready",
+    states: [
+      { value: "settled", label: "All settled", description: "Nothing left to decide" },
+      { value: "loading", label: "Loading", description: "Still placeholders" },
+      { value: "empty", label: "No labels yet", description: "The recording on its own" },
     ],
-    avoid: [
-      "More than six people; summarise extra annotators in the consensus.",
-      "Overlapping segments on one track. Use a second track for a second layer.",
-      "Squeezing names into short segments. Below about 58px a segment is colour only; the readout, the selection pin and zoom name it.",
-    ],
-    accessibility: [
-      "Each segment is a button named with the track, label, time range and disagreement.",
-      "Left and right arrows move between segments on a track.",
-      "Disagreement is shown with a dot and hatching, never colour alone.",
-      "The readout announces the hovered or focused segment, so colour-only segments are still named.",
-      "Zoom has buttons and a slider, not only the scroll gesture.",
-    ],
-  },
-  features: [
-    { title: "Read at a glance", items: ["Hatched span where people split", "Orange dot on the votes that differ", "Waveform tinted by label for calls", "Time per label in the legend"] },
-    { title: "Zoom without losing your place", items: ["Ruler steps from 10 min to 1 ms", "Ctrl or ⌘ + scroll zooms where you point", "Fit returns to the whole recording"] },
-    { title: "Short segments stay honest", items: ["Colour only when the name won't fit", "Hover readout with the label and its time; the transcript line in the tooltip", "A name pin on the ruler for the selected span"] },
-  ],
-  demo: {
-    steps: call
-      ? [
-          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 1), label: "What the caller wanted", hold: 1500 },
-          { action: "click", target: ".fdlt-play", label: "Play the call", hold: 1800 },
-          { action: "click", target: ".fdlt-play", label: "Pause", hold: 700 },
-          { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Zoom in", hold: 900 },
-          { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Closer: the overtalk gets room for its name", hold: 1600 },
-          { action: "click", target: ".fdlt-zbtn[aria-label='Fit whole clip']", label: "Back to the whole call", hold: 1300 },
-        ]
-      : [
-          { action: "wait", label: "Three annotators and a consensus", hold: 1300 },
-          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 5), label: "Open the three-way split", hold: 1500 },
-          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 2), label: "Grasp: Kenji differs", hold: 1500 },
-          { action: "config", patch: { showModel: true }, label: "Add the pre-label model", hold: 1500 },
-          { action: "config", patch: { state: "reviewed" }, label: "After review", hold: 1600 },
+    stateToProp: (s) => (s === "loading" ? s : "ready"),
+    options: { readOnly: false },
+    contentControls: [{ type: "toggle", key: "readOnly", label: "View only" }],
+    tokenControls: [
+      {
+        title: "Shape",
+        controls: [
+          { type: "slider", key: "radius", label: "Radius", min: 0, max: 24, unit: "px" },
+          { type: "slider", key: "pictureWidth", label: "Picture width", min: 160, max: 440, unit: "px", when: (c) => !call && c.variant === "full" },
+          { type: "slider", key: "mediaHeight", label: call ? "Waveform height" : "Filmstrip height", min: 24, max: 96, unit: "px" },
+          { type: "slider", key: "rowHeight", label: "Label height", min: 24, max: 56, unit: "px" },
+          { type: "slider", key: "segmentRadius", label: "Label radius", min: 0, max: 14, unit: "px" },
+          { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
         ],
-  },
-  clips: [
-    {
-      id: "timeline-compact",
-      title: "Compact, for a side panel",
-      trigger: "hover",
-      config: { variant: "compact", size: "sm", showLegend: false },
-      steps: [
-        { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 3), label: "Pour", hold: 900 },
-        { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 5), label: "Split", hold: 900 },
+      },
+      {
+        title: "Colour",
+        controls: [
+          { type: "color", key: "accent", label: "Playhead", swatches: ["#ee4023", "#2a4bd7", "#17181c"] },
+          { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
+          { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
+          { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
+          { type: "color", key: "mutedColor", label: "Muted text", swatches: SWATCH.muted },
+        ],
+      },
+    ],
+    Preview: function Preview({ config: c, tokens, status, info }) {
+      return (
+        <>
+          <LabelTimeline
+            key={status}
+            duration={duration}
+            labels={labels}
+            people={people}
+            video={call ? undefined : video}
+            audio={call ? CALL_AUDIO : undefined}
+            defaultSegments={segmentsFor(status)}
+            defaultTime={opensAt}
+            readOnly={c.readOnly}
+            variant={c.variant as LabelTimelineVariant}
+            size={c.size}
+            status={(status === "loading" ? "loading" : "ready") as LabelTimelineStatus}
+            tokens={tokens}
+          />
+          {info(
+            call ? (
+              <p>Pick an answer to settle a split block, click a line to jump to it, or drag the ends of a block to move them. This sample call has no sound.</p>
+            ) : (
+              <p>
+                Pick an answer to settle a split block, or drag the ends of a block to move the cut. Footage: Intel IoT DevKit sample videos,{" "}
+                <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
+                  CC BY 4.0
+                </a>
+                , trimmed.
+              </p>
+            ),
+          )}
+        </>
+      );
+    },
+    usage: (c, _tok, status) => ({
+      imports: `import { useState } from "react";`,
+      types: ["TimelineLabel", "TimelinePerson", "TimelineSegment", call ? "TimelineAudio" : "TimelineVideo"],
+      data: `const labels: TimelineLabel[] = ${ts(labels)};
+
+const people: TimelinePerson[] = ${ts(people)};
+
+const firstSegments: TimelineSegment[] = ${ts(segmentsFor(status))};
+
+${
+  call
+    ? `/** Add \`src\` to play the recording itself. Peaks are 0–1, spread evenly over the call. */
+const audio: TimelineAudio = {
+  channels: ${JSON.stringify(CALL_AUDIO.channels)},
+  lines: ${ts(CALL_AUDIO.lines)},
+};`
+    : `const video: TimelineVideo = ${ts({ src: FOOTAGE.src.map((s) => HOST + s), poster: HOST + FOOTAGE.poster, filmstrip: { ...FOOTAGE.filmstrip, src: HOST + FOOTAGE.filmstrip.src } })};`
+}`,
+      hooks: `// Called once per finished edit, so this is the place to save.
+const [segments, setSegments] = useState(firstSegments);`,
+      props: {
+        duration,
+        labels: raw("labels"),
+        people: raw("people"),
+        video: call ? undefined : raw("video"),
+        audio: call ? raw("audio") : undefined,
+        segments: raw("segments"),
+        onSegmentsChange: raw("setSegments"),
+        defaultTime: opensAt,
+        readOnly: c.readOnly || undefined,
+      },
+    }),
+    reactNote: "Interactive client component. Works in React 18/19 projects whose bundler supports CSS imports.",
+    installNotes: call
+      ? ["The sample has no recording, so Play runs a silent clock. Give `audio.src` a file and it plays that."]
+      : [
+          "The sample footage is hosted with this library: Intel IoT DevKit sample videos, CC BY 4.0, trimmed. Swap in your own.",
+          "Make a filmstrip with ffmpeg: -vf \"fps=24/DURATION,scale=160:-1,tile=24x1\" -frames:v 1.",
+        ],
+    props: [
+      { name: "duration", type: "number", description: "Length in seconds." },
+      { name: "labels", type: "TimelineLabel[]", description: "Id, name and a light colour. Names are written on it in dark ink." },
+      { name: "people", type: "TimelinePerson[]", description: "Who labelled it: id, name and photo. Without a photo the initial shows." },
+      call
+        ? { name: "audio", type: "TimelineAudio", description: "The recording, its peaks for one or two channels, and what was said line by line. `src` is optional." }
+        : { name: "video", type: "TimelineVideo", description: "The clip, its poster and its filmstrip. The picture follows the playhead." },
+      { name: "segments / defaultSegments", type: "TimelineSegment[]", description: "Blocks on the timeline. `votes` holds what each person said; the block stays split until they match or `settled` is true." },
+      { name: "onSegmentsChange", type: "(segments: TimelineSegment[]) => void", description: "Called once per finished edit, never during a drag. Undo calls it too." },
+      { name: "currentTime / defaultTime / onTimeChange", type: "number", default: "defaultTime 0", description: "The playhead, in seconds. The block under it is the current one. Share it with a player to keep both on one clock." },
+      { name: "snap", type: "number", default: "1/30", description: "Edges move in steps of this many seconds." },
+      { name: "readOnly", type: "boolean", default: "false", description: "Play, scrub and zoom only." },
+      { name: "variant", type: '"full" | "strip"', default: '"full"', description: "Strip leaves out the picture or the words, for use under your own player." },
+      { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, picture and row height." },
+      { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },
+      { name: "tokens", type: "Partial<LabelTimelineTokens>", description: "Override any visual value." },
+    ],
+    guidelines: {
+      use: [
+        call ? "Checking how several people labelled the same call." : "Checking how several people labelled the same clip.",
+        "Naming what happens and when, one thing at a time.",
+        "Trimming: drag an end and the cut follows, with no gap left behind.",
+      ],
+      avoid: [
+        "Two things that happen at once. This has one row; use a second timeline.",
+        call ? "Correcting the transcript. The words here are for finding your place." : "Marking where something is in the picture. Use Video annotation.",
+        "More than about ten labels. The colours stop being easy to tell apart.",
+      ],
+      accessibility: [
+        "Each block is a button named with its label, its times and whether it is still to settle. Left and right arrows move between them.",
+        "The ends of the current block are sliders: arrow keys move them one step, Shift ten.",
+        "Names are on the blocks, and appear on hover for short ones, so colour is never the only cue.",
+        "A split block shows layers, not only a second colour.",
+        "Zoom has buttons as well as Ctrl or ⌘ + scroll.",
       ],
     },
-  ],
-});
+    features: [
+      { title: "One row to read", items: ["The label everyone agrees on", "Split blocks where they don't", "Short blocks name themselves on hover"] },
+      { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Undo for every change"] },
+      { title: "Exact when you need it", items: ["Drag an end to move the cut", "Zoom from the whole recording to milliseconds", "The time under the pointer stays put"] },
+    ],
+    demo: {
+      steps: [
+        { action: "wait", label: "Two people say one thing, one says another", hold: 1300 },
+        { action: "click", target: nth(".fdlt-answers button", 0), label: "Settle it", hold: 1500 },
+        { action: "click", target: ".fdlt-next", label: "On to the next one", hold: 1600 },
+        { action: "click", target: nth(".fdlt-answers button", 1), label: "This time the other answer is right", hold: 1500 },
+        { action: "click", target: ".fdlt-btn[aria-label='Undo']", label: "Or not", hold: 1300 },
+        { action: "click", target: ".fdlt-play", label: "Play it", hold: 2400 },
+        { action: "click", target: ".fdlt-play", label: "Stop", hold: 900 },
+      ],
+    },
+  });
+};
 
 export const labelTimelineDefinition = timelineDefinition(false);
 export const callTimelineDefinition = timelineDefinition(true);
-
-export const LABEL_TIMELINE_SAMPLE = { labels, tracksFor, segmentsFor, callLabels, callSegmentsFor };
