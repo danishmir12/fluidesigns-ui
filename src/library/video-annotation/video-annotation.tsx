@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Pause, Play, Plus, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Pause, Pencil, Play, Plus, Trash2, Undo2 } from "lucide-react";
 import type { VideoAnnotationProps, VideoAnnotationSize, VideoAnnotationTokens, VideoAnnotationVariant, VideoBox, VideoLabel, VideoObject } from "./types";
 import "./video-annotation.css";
 
@@ -102,6 +102,135 @@ function follow(onMove: (e: globalThis.PointerEvent) => void, onEnd: () => void)
   window.addEventListener("pointercancel", end);
 }
 
+/** White on a dark label, dark on a light one. */
+const inkOn = (color: string) => {
+  const hex = /^#([\da-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return undefined;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128 ? "#ffffff" : undefined;
+};
+
+/** Colours offered for a new label. Any other can be mixed. */
+const LABEL_COLORS = ["#5ac8fa", "#ffd84a", "#8fe388", "#c9a7ff", "#ff9b7a", "#ff9ecb", "#5fe0cf", "#9db4ff", "#ffb84d", "#d9c7a8", "#e3e4e8"];
+
+interface LabelMenuProps {
+  labels: VideoLabel[];
+  /** The label it has now; null when that is still open. */
+  value: string | null;
+  onPick: (id: string) => void;
+  /** Leave out to keep to the labels given. */
+  onLabels?: (labels: VideoLabel[], added?: string) => void;
+  /** Labels in use can be renamed and recoloured, but not deleted. */
+  inUse: (id: string) => boolean;
+  "data-up"?: boolean;
+  "data-end"?: boolean;
+}
+
+/** Pick a label, add one, or change one. */
+function LabelMenu({ labels, value, onPick, onLabels, inUse, ...place }: LabelMenuProps) {
+  const [form, setForm] = useState<{ id?: string; name: string; color: string } | null>(null);
+  /** Back from the form, whose buttons are gone: New label takes the keyboard, so Escape still closes. */
+  const [back, setBack] = useState(false);
+  const leave = () => {
+    setBack(true);
+    setForm(null);
+  };
+  const name = form?.name.trim() ?? "";
+  const taken = labels.some((l) => l.id !== form?.id && l.name.toLowerCase() === name.toLowerCase());
+
+  const save = () => {
+    if (!form || !name || taken) return;
+    if (form.id) {
+      onLabels?.(labels.map((l) => (l.id === form.id ? { ...l, name, color: form.color } : l)));
+      return leave();
+    }
+    const base = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
+    let id = base;
+    for (let n = 2; labels.some((l) => l.id === id); n++) id = `${base}-${n}`;
+    onLabels?.([...labels, { id, name, color: form.color }], id);
+  };
+
+  if (form)
+    return (
+      <span
+        {...place}
+        className="fdva-menu fdva-form"
+        role="dialog"
+        aria-label={form.id ? "Edit label" : "New label"}
+        // Typing here is only typing: no shortcuts. Escape still closes it.
+        onKeyDown={(e) => e.key !== "Escape" && e.stopPropagation()}
+      >
+        <span className="fdva-field">
+          <i style={{ background: form.color }} />
+          <input
+            type="text"
+            autoFocus
+            maxLength={40}
+            placeholder="Label name"
+            aria-label="Label name"
+            aria-invalid={taken || undefined}
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
+        </span>
+        <span className="fdva-colors" role="group" aria-label="Colour">
+          {LABEL_COLORS.map((c) => (
+            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={form.color === c} style={{ background: c }} onClick={() => setForm({ ...form, color: c })} />
+          ))}
+          <label title="Any colour" data-on={!LABEL_COLORS.includes(form.color) || undefined}>
+            <input type="color" aria-label="Any colour" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+          </label>
+        </span>
+        <span className="fdva-actions">
+          {taken ? (
+            <span role="alert">That name is taken</span>
+          ) : (
+            form.id &&
+            !inUse(form.id) && (
+              <button type="button" onClick={() => { onLabels?.(labels.filter((l) => l.id !== form.id)); leave(); }}>
+                Delete
+              </button>
+            )
+          )}
+          <button type="button" onClick={leave}>
+            Cancel
+          </button>
+          <button type="button" className="fdva-save" disabled={!name || taken} onClick={save}>
+            {form.id ? "Save" : "Add"}
+          </button>
+        </span>
+      </span>
+    );
+
+  return (
+    <span {...place} className="fdva-menu" role="menu" aria-label="Label">
+      <span className="fdva-options" role="none">
+        {labels.map((l) => (
+          <span key={l.id} className="fdva-option" role="none">
+            <button type="button" role="menuitemradio" aria-checked={l.id === value} autoFocus={l.id === value} onClick={() => onPick(l.id)}>
+              <i style={{ background: l.color }} />
+              {l.name}
+              {l.id === value && <Check aria-hidden />}
+            </button>
+            {onLabels && (
+              <button type="button" className="fdva-edit" aria-label={`Edit ${l.name}`} title="Change name or colour" onClick={() => setForm(l)}>
+                <Pencil aria-hidden />
+              </button>
+            )}
+          </span>
+        ))}
+      </span>
+      {onLabels && (
+        <button type="button" className="fdva-add" autoFocus={back} onClick={() => setForm({ name: "", color: LABEL_COLORS.find((c) => !labels.some((l) => l.color.toLowerCase() === c)) ?? LABEL_COLORS[0] })}>
+          <Plus aria-hidden />
+          New label
+        </button>
+      )}
+    </span>
+  );
+}
+
 export function VideoAnnotation({
   src,
   poster,
@@ -109,7 +238,9 @@ export function VideoAnnotation({
   fps = 30,
   aspectRatio = 16 / 9,
   filmstrip,
-  labels,
+  labels: givenLabels,
+  onLabelsChange,
+  fixedLabels = false,
   objects,
   defaultObjects = [],
   onObjectsChange,
@@ -143,11 +274,14 @@ export function VideoAnnotation({
   const [failed, setFailed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [ownLabels, setOwnLabels] = useState<VideoLabel[] | null>(null);
+  // Kept here until somebody else does.
+  const labels = (!onLabelsChange && ownLabels) || givenLabels;
   /** The box being drawn, before it becomes an object. */
   const [sketch, setSketch] = useState<VideoBox | null>(null);
   const [dragging, setDragging] = useState(false);
   const [stripWidth, setStripWidth] = useState(0);
-  const [lastLabel, setLastLabel] = useState(labels[0]?.id ?? "");
+  const [lastLabel, setLastLabel] = useState(givenLabels[0]?.id ?? "");
 
   const committed = objects ?? ownObjects;
   const list = draft ?? committed;
@@ -297,6 +431,16 @@ export function VideoAnnotation({
     if (committed.find((o) => o.id === id)?.label !== label) commit(change(id, (o) => ({ ...o, label })));
   };
 
+  /** Saves the labels. One that was just added goes straight on the selected box. */
+  const changeLabels = (next: VideoLabel[], added?: string) => {
+    setOwnLabels(next);
+    onLabelsChange?.(next);
+    if (!next.some((l) => l.id === lastLabel)) setLastLabel(next[0]?.id ?? "");
+    if (added && selected) relabel(selected.id, added);
+  };
+  /** On a box, or somewhere Undo could bring it back. */
+  const labelInUse = (id: string) => [committed, ...past].some((l) => l.some((o) => o.label === id));
+
   /** Moves a box, or resizes it when an edge is given. Lands as a keyframe on the current frame. */
   const grab = (e: PointerEvent, o: VideoObject, edge?: Edge) => {
     if (e.button !== 0) return;
@@ -422,7 +566,7 @@ export function VideoAnnotation({
     const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!arrow) return;
     if (el.closest("[role=menu]")) {
-      const items = [...el.closest("[role=menu]")!.querySelectorAll<HTMLElement>("button")];
+      const items = [...el.closest("[role=menu]")!.querySelectorAll<HTMLElement>("[role=menuitemradio], .fdva-add")];
       return run(() => items[(items.indexOf(el) + (arrow[0] + arrow[1]) + items.length) % items.length].focus());
     }
     if (el.dataset.box && selected && box && canEdit) {
@@ -556,12 +700,12 @@ export function VideoAnnotation({
           })}
 
         {ready && tagged && (
-          <span className="fdva-tag" style={{ ...tagPlace(tagged.box), ["--c" as string]: labelOf(tagged.o.label).color }}>
+          <span className="fdva-tag" style={{ ...tagPlace(tagged.box), ["--c" as string]: labelOf(tagged.o.label).color, color: inkOn(labelOf(tagged.o.label).color) }}>
             <span>{nameOf(tagged.o)}</span>
           </span>
         )}
         {ready && current && !dragging && (
-          <span className="fdva-tag" data-current style={{ ...tagPlace(current.box), ["--c" as string]: labelOf(current.o.label).color }}>
+          <span className="fdva-tag" data-current style={{ ...tagPlace(current.box), ["--c" as string]: labelOf(current.o.label).color, color: inkOn(labelOf(current.o.label).color) }}>
             {canEdit ? (
               <>
                 <button type="button" aria-haspopup="menu" aria-expanded={menu} title="Change label" onClick={() => { hold(); setMenu(!menu); }}>
@@ -576,22 +720,15 @@ export function VideoAnnotation({
               <span>{nameOf(current.o)}</span>
             )}
             {menu && canEdit && (
-              <span className="fdva-menu" role="menu" aria-label="Label" data-up={current.box.y > 0.5 || undefined} data-end={current.box.x > 0.72 || undefined}>
-                {labels.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={l.id === current.o.label}
-                    autoFocus={l.id === current.o.label}
-                    onClick={() => relabel(current.o.id, l.id)}
-                  >
-                    <i style={{ background: l.color }} />
-                    {l.name}
-                    {l.id === current.o.label && <Check aria-hidden />}
-                  </button>
-                ))}
-              </span>
+              <LabelMenu
+                data-up={current.box.y > 0.5 || undefined}
+                data-end={current.box.x > 0.72 || undefined}
+                labels={labels}
+                value={current.o.label}
+                onPick={(id) => relabel(current.o.id, id)}
+                onLabels={fixedLabels ? undefined : changeLabels}
+                inUse={labelInUse}
+              />
             )}
           </span>
         )}

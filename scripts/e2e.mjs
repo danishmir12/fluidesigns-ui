@@ -113,8 +113,8 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   // Draw a box on the second worker's hard hat, and name it.
   const before = await names();
   await drag(at(0.445, 0.19), at(0.502, 0.265));
-  const menu = await page.$$eval(`${root} .fdva-menu button`, (b) => b.map((e) => e.textContent).join());
-  await page.evaluate((r) => [...document.querySelectorAll(`${r} .fdva-menu button`)].find((b) => b.textContent === "Hard hat").click(), root); await sleep(100);
+  const menu = await page.$$eval(`${root} .fdva-menu [role=menuitemradio]`, (b) => b.map((e) => e.textContent).join());
+  await page.evaluate((r) => [...document.querySelectorAll(`${r} .fdva-menu [role=menuitemradio]`)].find((b) => b.textContent === "Hard hat").click(), root); await sleep(100);
   const drawn = await names();
   ok(`dragging on the frame draws a box and asks for its label (${menu}; ${drawn})`, before === "Worker 1,Worker 2,Hard hat" && menu === "Worker,Hard hat,Vehicle,Bin,Spill" && drawn === "Worker 1,Worker 2,Hard hat 1,Hard hat 2");
 
@@ -148,6 +148,29 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const gone = await names();
   await page.click(`${root} .fdva-btn[aria-label=Undo]`); await sleep(100);
   ok(`Undo takes back the resize and a delete (${gone})`, Math.abs(undone.w - mid.w) < 1 && gone === before && (await names()) === drawn);
+
+  await page.evaluate((r) => document.querySelector(`${r} li[data-selected] .fdva-name`) || document.querySelectorAll(`${r} .fdva-name`)[3].click(), root); await sleep(150);
+  const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(100); };
+  // A new label, with its own colour, goes on the box and into the list; it can be changed, and Undo takes it off.
+  await press(".fdva-tag[data-current] button");
+  const had = await count(`${root} .fdva-menu [role=menuitemradio]`);
+  await press(".fdva-add");
+  await page.keyboard.type("BIN"); await sleep(60);
+  const refused = await page.$eval(`${root} .fdva-save`, (b) => b.disabled);
+  for (let i = 0; i < 20; i++) await page.keyboard.press("Backspace");
+  await page.keyboard.type("Near miss, 2.");
+  await press(".fdva-colors button:nth-child(7)");
+  await page.focus(`${root} .fdva-field input`); await page.keyboard.press("Enter"); await sleep(300);
+  const tagged = await page.$eval(`${root} li[data-selected] .fdva-name`, (b) => `${b.textContent} ${getComputedStyle(b.querySelector("i")).backgroundColor}`);
+  await press(".fdva-tag[data-current] button");
+  const more = await count(`${root} .fdva-menu [role=menuitemradio]`);
+  await page.$eval(`${root} .fdva-option:last-child .fdva-edit`, (b) => b.click()); await sleep(60);
+  const kept = await page.$$eval(`${root} .fdva-actions button`, (b) => b.map((e) => e.textContent).join());
+  await page.$eval(`${root} .fdva-field input`, (e) => e.select()); await page.keyboard.type("Near miss");
+  await press(".fdva-colors button:nth-child(2)"); await press(".fdva-save"); await page.keyboard.press("Escape"); await sleep(300);
+  const renamed = await page.$eval(`${root} li[data-selected] .fdva-name`, (b) => `${b.textContent} ${getComputedStyle(b.querySelector("i")).backgroundColor}`);
+  ok(`video annotation: a new label takes its own colour (${tagged}), and can be renamed and recoloured (${renamed})`, refused && more === had + 1 && kept === "Cancel,Save" && tagged === "Near miss, 2. rgb(95, 224, 207)" && renamed === "Near miss rgb(255, 216, 74)" && (await names()).split(",").length === 4);
+  await press(".fdva-btn[aria-label=Undo]");
 
   // Play runs the real video and the boxes with it; Pause stops both.
   const w1 = `${root} .fdva-box[data-box=w1]`;
@@ -209,6 +232,33 @@ for (const [slug, T] of Object.entries({
   await press("[aria-label=Undo]");
   ok(`${slug}: picking an answer settles it (${settled}), next goes on (${next}), Undo reopens it`, settled.startsWith(`${T.other},`) && !settled.includes("settle") && after === T.open - 1 && next.startsWith(T.next) && (await left()) === T.open && (await count(`${root} [aria-label=Undo]`)) === 0);
 
+  {
+    // A new label, with its own colour, goes on the block and into the list; it can be changed, and Undo takes it off.
+    await press(".fdlt-name");
+    const had = await count(`${root} .fdlt-menu [role=menuitemradio]`);
+    await press(".fdlt-add");
+    await page.keyboard.type(T.other.toUpperCase()); await sleep(60);
+    const refused = await page.$eval(`${root} .fdlt-save`, (b) => b.disabled);
+    for (let i = 0; i < 20; i++) await page.keyboard.press("Backspace");
+    await page.keyboard.type("Near miss, 2.");
+    await press(".fdlt-colors button:nth-child(7)");
+    await page.focus(`${root} .fdlt-field input`); await page.keyboard.press("Enter"); await sleep(300);
+    const tagged = await page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => `${b.getAttribute("aria-label").split(", 0:")[0]} ${getComputedStyle(b).backgroundColor}`);
+    await press(".fdlt-name");
+    const more = await count(`${root} .fdlt-menu [role=menuitemradio]`);
+    await page.$eval(`${root} .fdlt-option:last-child .fdlt-edit`, (b) => b.click()); await sleep(60);
+    const kept = await page.$$eval(`${root} .fdlt-actions button`, (b) => b.map((e) => e.textContent).join());
+    await page.$eval(`${root} .fdlt-field input`, (e) => e.select()); await page.keyboard.type("Near miss");
+    await press(".fdlt-colors button:nth-child(2)"); await press(".fdlt-save"); await page.keyboard.press("Escape"); await sleep(300);
+    const renamed = await page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => `${b.getAttribute("aria-label").split(", 0:")[0]} ${getComputedStyle(b).backgroundColor}`);
+    ok(`${slug}: a new label takes its own colour (${tagged}), and can be renamed and recoloured (${renamed})`, refused && more === had + 1 && kept === "Cancel,Save" && tagged === "Near miss, 2. rgb(180, 230, 220)" && renamed === "Near miss rgb(216, 203, 251)");
+    await press("[aria-label=Undo]");
+    await press(".fdlt-name");
+    await page.$eval(`${root} .fdlt-option:last-child .fdlt-edit`, (b) => b.click()); await sleep(60);
+    await press(".fdlt-actions button:first-child"); await page.keyboard.press("Escape"); await sleep(60);
+    ok(`${slug}: Undo takes it off the block, and an unused label can be deleted`, (await left()) === T.open && (await now()).includes("to settle") && (await count(`${root} [aria-label=Undo]`)) === 0);
+  }
+
   // What reviewers marked stays once a block is settled, and its own Undo works later too.
   const marked = () => page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => `${e.getAttribute("aria-label")}${e.getAttribute("aria-pressed") === "true" ? " (final)" : ""}`).join("; "));
   const height = () => page.$eval(root, (e) => e.offsetHeight);
@@ -216,7 +266,7 @@ for (const [slug, T] of Object.entries({
   await press(".fdlt-next"); await press(".fdlt-next");
   while (!(await now()).startsWith(`${T.first} or`)) await press(".fdlt-next");
   await press(".fdlt-name");
-  await page.$$eval(`${root} .fdlt-menu button`, (b) => b[b.length - 1].click()); await sleep(100);
+  await page.$$eval(`${root} .fdlt-menu [role=menuitemradio]`, (b) => b[b.length - 1].click()); await sleep(100);
   const third = await now(); const kept = await marked(); const h1 = await height();
   await press(".fdlt-answers button:nth-child(2)");
   const switched = await marked(); const at = await on();
@@ -234,7 +284,7 @@ for (const [slug, T] of Object.entries({
   await page.mouse.click(first.x + first.w / 2, first.y + first.h / 2); await sleep(150);
   const was = await now();
   await press(".fdlt-name");
-  await page.$$eval(`${root} .fdlt-menu button`, (b) => b[b.length - 1].click()); await sleep(100);
+  await page.$$eval(`${root} .fdlt-menu [role=menuitemradio]`, (b) => b[b.length - 1].click()); await sleep(100);
   const changed = await now();
   await page.keyboard.down("Control"); await page.keyboard.press("z"); await page.keyboard.up("Control"); await sleep(100);
   ok(`${slug}: a click goes to a block, its name changes the label (${was} -> ${changed}), Ctrl+Z puts it back`, (await on()) === 0 && changed !== was && (await now()) === was);

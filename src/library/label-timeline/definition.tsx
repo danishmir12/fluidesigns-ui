@@ -58,9 +58,10 @@ const timelineDefinition = (call: boolean) => {
       { value: "empty", label: "No labels yet", description: "The recording on its own" },
     ],
     stateToProp: (s) => (s === "loading" ? s : "ready"),
-    options: { readOnly: false, expanded: false },
+    options: { fixedLabels: false, readOnly: false, expanded: false },
     contentControls: [
       { type: "toggle", key: "readOnly", label: "View only" },
+      { type: "toggle", key: "fixedLabels", label: "Only these labels", when: (c) => !c.readOnly },
       { type: "toggle", key: "expanded", label: "Start with the big picture", when: (c) => !call && c.variant === "full" },
     ],
     tokenControls: [
@@ -98,6 +99,7 @@ const timelineDefinition = (call: boolean) => {
             audio={call ? CALL_AUDIO : undefined}
             defaultSegments={segmentsFor(status)}
             defaultTime={opensAt}
+            fixedLabels={c.fixedLabels}
             readOnly={c.readOnly}
             defaultExpanded={c.expanded}
             variant={c.variant as LabelTimelineVariant}
@@ -124,7 +126,7 @@ const timelineDefinition = (call: boolean) => {
     usage: (c, _tok, status) => ({
       imports: `import { useState } from "react";`,
       types: ["TimelineLabel", "TimelinePerson", "TimelineSegment", call ? "TimelineAudio" : "TimelineVideo"],
-      data: `const labels: TimelineLabel[] = ${ts(labels)};
+      data: `const firstLabels: TimelineLabel[] = ${ts(labels)};
 
 const people: TimelinePerson[] = ${ts(people)};
 
@@ -140,10 +142,14 @@ const audio: TimelineAudio = {
     : `const video: TimelineVideo = ${ts({ src: FOOTAGE.src.map((s) => HOST + s), poster: HOST + FOOTAGE.poster, filmstrip: { ...FOOTAGE.filmstrip, src: HOST + FOOTAGE.filmstrip.src } })};`
 }`,
       hooks: `// Called once per finished edit, so this is the place to save.
-const [segments, setSegments] = useState(firstSegments);`,
+const [segments, setSegments] = useState(firstSegments);
+// Changes when somebody adds a label or gives one another name or colour.
+const [labels, setLabels] = useState(firstLabels);`,
       props: {
         duration,
         labels: raw("labels"),
+        onLabelsChange: raw("setLabels"),
+        fixedLabels: c.fixedLabels || undefined,
         people: raw("people"),
         video: call ? undefined : raw("video"),
         audio: call ? raw("audio") : undefined,
@@ -163,7 +169,9 @@ const [segments, setSegments] = useState(firstSegments);`,
         ],
     props: [
       { name: "duration", type: "number", description: "Length in seconds." },
-      { name: "labels", type: "TimelineLabel[]", description: "Id, name and a light colour. Names are written on it in dark ink." },
+      { name: "labels", type: "TimelineLabel[]", description: "Id, name and a light colour. Names are written on it in dark ink, or white if it is dark." },
+      { name: "onLabelsChange", type: "(labels: TimelineLabel[]) => void", description: "Called when somebody adds a label or changes one. Leave it out and the component keeps them." },
+      { name: "fixedLabels", type: "boolean", default: "false", description: "Only the labels given: no New label, no editing." },
       { name: "people", type: "TimelinePerson[]", description: "Who labelled it: id, name and photo. Without a photo the initial shows." },
       call
         ? { name: "audio", type: "TimelineAudio", description: "The recording, its peaks for one or two channels, and what was said line by line. `src` is optional." }
@@ -200,7 +208,7 @@ const [segments, setSegments] = useState(firstSegments);`,
     },
     features: [
       { title: "One row to read", items: ["The label everyone agrees on", "White where they don't, until it is settled", "Short blocks name themselves on hover"] },
-      { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Their answers stay after you settle, with an Undo"] },
+      { title: "Settle it in place", items: [call ? "The words beside the choice" : "The picture beside the choice", "Who said what, by face", "Their answers stay after you settle, with an Undo", "Add a label and pick its colour on the spot"] },
       { title: "Exact when you need it", items: ["Drag an end to move the cut", "Zoom from the whole recording to milliseconds", "The time under the pointer stays put"] },
     ],
     demo: {
