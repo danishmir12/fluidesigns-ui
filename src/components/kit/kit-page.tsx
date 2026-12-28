@@ -34,7 +34,8 @@ export function KitPage({ slug }: { slug: string }) {
             <ViewTabs view={view} onChange={setView} />
             <CopyButton code={tabs[0]?.files[0]?.code ?? ""} />
           </div>
-          <div hidden={view !== "preview"} data-kit-example className="fd-stage rounded-2xl border border-line p-3 md:p-6">
+          {/* The example brings its own frame. */}
+          <div hidden={view !== "preview"} data-kit-example>
             <example.Screen />
           </div>
           {view === "code" && <CodePanel tabs={tabs} componentSlug={slug} />}

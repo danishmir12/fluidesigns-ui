@@ -7,8 +7,8 @@ import { MODELS, SITES, WARD_NOTES_RECOVERED } from "@/lib/deployment-samples";
 import { MODEL_PLACEMENT_BASE_TOKENS, MODEL_PLACEMENT_SIZES, MODEL_PLACEMENT_VARIANTS, ModelPlacement, modelPlacementTokensToStyle, resolveModelPlacementTokens } from "./model-placement";
 import type { ModelPlacementVariant, PlacedModel } from "./types";
 
-const SURFACES = ["#f7f7f7", "#f6f8f7", "#faf7f2"];
-const BORDERS = ["#ebebeb", "#dfe8e4", "#ebe5da"];
+const SURFACES = ["#f5f7fd", "#f6f8f7", "#faf7f2"];
+const BORDERS = ["#e2e6f3", "#dfe8e4", "#ebe5da"];
 
 const DOWN: PlacedModel = { ...MODELS[3], health: "down", copies: { ready: 0, total: 2 }, note: "Both copies stopped at 14:21. The on-call engineer has been paged." };
 const modelsFor = (status: string): PlacedModel[] =>
@@ -24,7 +24,7 @@ export const modelPlacementDefinition = kitDefinition({
   slug: "model-placement",
   name: "Model placement",
   description:
-    "Where each model runs, drawn as a floor plan: your own rooms behind one wall, a provider's region outside it. Pick a model to see its hardware, its copies and how fast it answers.",
+    "Where each model runs, drawn as a floor plan: your own rooms behind one thick wall, a provider's region outside it. Pick a model to see its hardware, its copies and how fast it answers.",
   file: "model-placement",
   component: "ModelPlacement",
   selector: ".fdmp",
@@ -52,18 +52,18 @@ export const modelPlacementDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 8, max: 32, unit: "px" },
-        { type: "slider", key: "wallWidth", label: "Wall thickness", min: 1, max: 6, step: 0.5, unit: "px", when: (c) => c.variant === "plan" },
+        { type: "slider", key: "wallWidth", label: "Wall thickness", min: 1, max: 8, unit: "px", when: (c) => c.variant === "plan" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
     },
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Picked", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "wallColor", label: "Walls", swatches: ["#1c1c1e", "#3450d8", "#12403a", "#3a2f55"] },
-        { type: "color", key: "healthyColor", label: "Healthy", swatches: ["#1d7f4f", "#0f766e", "#3450d8"] },
-        { type: "color", key: "slowColor", label: "Slow", swatches: ["#94600f", "#a16207", "#7048e8"] },
-        { type: "color", key: "downColor", label: "Down", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Picked", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#161d38"] },
+        { type: "color", key: "wallColor", label: "Walls", swatches: ["#1d2748", "#3450d8", "#12403a", "#3a2f55"] },
+        { type: "color", key: "healthyColor", label: "Healthy", swatches: ["#1b8a5a", "#0f766e", "#3450d8"] },
+        { type: "color", key: "slowColor", label: "Slow", swatches: ["#b26a00", "#a16207", "#7048e8"] },
+        { type: "color", key: "downColor", label: "Down", swatches: ["#c4343c", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Hover and quiet areas", swatches: SURFACES },
         { type: "color", key: "borderColor", label: "Border", swatches: BORDERS },

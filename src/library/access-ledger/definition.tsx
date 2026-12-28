@@ -45,8 +45,8 @@ export const accessLedgerDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#2f4b8f", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "deniedColor", label: "Refused", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#1f6f5c", "#2f4b8f", "#6d4bb0", "#1b1f2a"] },
+        { type: "color", key: "deniedColor", label: "Refused", swatches: ["#b93a32", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Hover and header", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

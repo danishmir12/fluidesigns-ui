@@ -6,24 +6,24 @@ import type { MatrixPermission, MatrixRole, RoleChange, RoleGrant, RoleMatrixPro
 import "./role-matrix.css";
 
 export const ROLE_MATRIX_BASE_TOKENS: RoleMatrixTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   rowHeight: 44,
   columnWidth: 96,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f6f7fb",
+  borderColor: "#e4e7f0",
+  textColor: "#181d2e",
+  mutedColor: "#646b82",
   accent: "#3450d8",
-  askColor: "#94600f",
+  askColor: "#96590c",
 };
 
 export const ROLE_MATRIX_SIZES: Record<RoleMatrixSize, Partial<RoleMatrixTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, rowHeight: 38, columnWidth: 84 },
-  md: { fontSize: 13, padding: 18, radius: 12, rowHeight: 44, columnWidth: 96 },
-  lg: { fontSize: 14, padding: 24, radius: 14, rowHeight: 52, columnWidth: 112 },
+  sm: { fontSize: 12, padding: 14, radius: 12, rowHeight: 38, columnWidth: 84 },
+  md: { fontSize: 13, padding: 18, radius: 14, rowHeight: 44, columnWidth: 96 },
+  lg: { fontSize: 14, padding: 24, radius: 16, rowHeight: 52, columnWidth: 112 },
 };
 
 export const ROLE_MATRIX_VARIANTS: Record<RoleMatrixVariant, { label: string; description: string }> = {

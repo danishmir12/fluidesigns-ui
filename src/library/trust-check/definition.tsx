@@ -7,8 +7,8 @@ import { attestationFor, CHANGED_BUILD, LAYERS, NOW } from "@/lib/deployment-sam
 import { TRUST_CHECK_BASE_TOKENS, TRUST_CHECK_SIZES, TRUST_CHECK_VARIANTS, TrustCheck, trustCheckTokensToStyle, resolveTrustCheckTokens } from "./trust-check";
 import type { Attestation, EncryptionLayer, TrustCheckStatus, TrustCheckVariant } from "./types";
 
-const SURFACES = ["#f7f7f7", "#f6f8f7", "#faf7f2"];
-const BORDERS = ["#ebebeb", "#dfe8e4", "#ebe5da"];
+const SURFACES = ["#f5f7fd", "#f6f8f7", "#faf7f2"];
+const BORDERS = ["#e2e6f3", "#dfe8e4", "#ebe5da"];
 
 const reportFor = (status: string): Attestation =>
   status === "mismatch" ? CHANGED_BUILD : attestationFor("ward-notes", status === "expired" ? "2026-12-22T11:05:00Z" : undefined);
@@ -55,9 +55,9 @@ export const trustCheckDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Pattern", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "okColor", label: "Verified", swatches: ["#1d7f4f", "#0f766e", "#3450d8"] },
-        { type: "color", key: "alertColor", label: "Alert", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Pattern", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#161d38"] },
+        { type: "color", key: "okColor", label: "Verified", swatches: ["#1b8a5a", "#0f766e", "#3450d8"] },
+        { type: "color", key: "alertColor", label: "Alert", swatches: ["#c4343c", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Hover and quiet areas", swatches: SURFACES },
         { type: "color", key: "borderColor", label: "Border", swatches: BORDERS },

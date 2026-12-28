@@ -77,9 +77,9 @@ export const runControlsDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "agentColor", label: "Agent", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#1c1c1e"] },
+        { type: "color", key: "agentColor", label: "Agent", swatches: ["#3350c8", "#1f6f5c", "#6d4bb0", "#1b1f2a"] },
         { type: "color", key: "personColor", label: "Person", swatches: ["#b4531f", "#9f4a6b", "#0f7f66"] },
-        { type: "color", key: "stopColor", label: "Stop", swatches: ["#c0362f", "#9a3412", "#1c1c1e"] },
+        { type: "color", key: "stopColor", label: "Stop", swatches: ["#b3352e", "#9a3412", "#1b1f2a"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Switch and hover", swatches: ["#f5f7fc", "#f4f4f5", "#f6f4ef"] },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

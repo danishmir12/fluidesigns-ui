@@ -63,10 +63,10 @@ export const agreementMeterDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "goodColor", label: "Strong (80%+)", swatches: ["#1d7f4f", "#15803d", "#0f766e"] },
-        { type: "color", key: "fairColor", label: "Fair (60–80%)", swatches: ["#b5770f", "#a16207", "#d97706"] },
-        { type: "color", key: "lowColor", label: "Needs review", swatches: ["#c0362f", "#b91c1c", "#c026d3"] },
-        { type: "color", key: "trackColor", label: "Track", swatches: ["#efefef", "#f1f1f3", "#efece4"] },
+        { type: "color", key: "goodColor", label: "Strong (80%+)", swatches: ["#12805c", "#15803d", "#0f766e"] },
+        { type: "color", key: "fairColor", label: "Fair (60–80%)", swatches: ["#c27a0e", "#a16207", "#d97706"] },
+        { type: "color", key: "lowColor", label: "Needs review", swatches: ["#d1452f", "#b91c1c", "#c026d3"] },
+        { type: "color", key: "trackColor", label: "Track", swatches: ["#eef0f3", "#f1f1f3", "#efece4"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
@@ -119,7 +119,7 @@ export const agreementMeterDefinition = kitDefinition({
     { name: "value", type: "number", description: "Agreement from 0 to 1." },
     { name: "label / caption", type: "string", description: "Heading, and a sentence that says what the number means." },
     { name: "metric", type: "{ name, value }", description: "The statistic behind the score, e.g. Fleiss' κ or Krippendorff's α." },
-    { name: "target", type: "number", description: "Dataset bar, drawn as a tick, with a line saying above or below." },
+    { name: "target", type: "number", description: "Dataset bar, drawn as a tick, with an above/below chip." },
     { name: "delta", type: "number", description: "Points of change since the last batch." },
     { name: "people", type: "AgreementPerson[]", description: "One row per person with their agreement with the consensus. Click a row to open its note and the gap to the target." },
     { name: "selectedPersonId / onSelectPerson", type: "string | null / (id) => void", description: "Control which person row is open." },

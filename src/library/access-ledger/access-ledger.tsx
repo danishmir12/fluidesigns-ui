@@ -6,23 +6,23 @@ import type { AccessAction, AccessEntry, AccessLedgerProps, AccessLedgerSize, Ac
 import "./access-ledger.css";
 
 export const ACCESS_LEDGER_BASE_TOKENS: AccessLedgerTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   chartHeight: 52,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  accent: "#3450d8",
-  deniedColor: "#c0362f",
+  surface: "#f7f8fa",
+  borderColor: "#e6e7ec",
+  textColor: "#1b1f2a",
+  mutedColor: "#6a7080",
+  accent: "#1f6f5c",
+  deniedColor: "#b93a32",
 };
 
 export const ACCESS_LEDGER_SIZES: Record<AccessLedgerSize, Partial<AccessLedgerTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, chartHeight: 40 },
-  md: { fontSize: 13, padding: 18, radius: 12, chartHeight: 52 },
-  lg: { fontSize: 14, padding: 24, radius: 14, chartHeight: 68 },
+  sm: { fontSize: 12, padding: 14, radius: 12, chartHeight: 40 },
+  md: { fontSize: 13, padding: 18, radius: 14, chartHeight: 52 },
+  lg: { fontSize: 14, padding: 24, radius: 16, chartHeight: 68 },
 };
 
 export const ACCESS_LEDGER_VARIANTS: Record<AccessLedgerVariant, { label: string; description: string }> = {

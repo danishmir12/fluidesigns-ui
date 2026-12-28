@@ -6,24 +6,24 @@ import type { LiveLogsProps, LiveLogsSize, LiveLogsTokens, LiveLogsVariant, LogE
 import "./live-logs.css";
 
 export const LIVE_LOGS_BASE_TOKENS: LiveLogsTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   height: 320,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f5f7fd",
+  borderColor: "#e2e6f3",
+  textColor: "#161d38",
+  mutedColor: "#5d6685",
   accent: "#3450d8",
-  warningColor: "#94600f",
-  errorColor: "#c0362f",
+  warningColor: "#a96400",
+  errorColor: "#c4343c",
 };
 
 export const LIVE_LOGS_SIZES: Record<LiveLogsSize, Partial<LiveLogsTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, height: 260 },
-  md: { fontSize: 13, padding: 18, radius: 12, height: 320 },
-  lg: { fontSize: 14, padding: 24, radius: 14, height: 400 },
+  sm: { fontSize: 12, padding: 14, radius: 12, height: 260 },
+  md: { fontSize: 13, padding: 18, radius: 14, height: 320 },
+  lg: { fontSize: 14, padding: 24, radius: 16, height: 400 },
 };
 
 export const LIVE_LOGS_VARIANTS: Record<LiveLogsVariant, { label: string; description: string }> = {

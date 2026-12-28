@@ -7,8 +7,8 @@ import { REQUESTS, VERSIONS } from "@/lib/deployment-samples";
 import { TRAFFIC_SPLIT_BASE_TOKENS, TRAFFIC_SPLIT_SIZES, TRAFFIC_SPLIT_VARIANTS, TrafficSplit, trafficSplitTokensToStyle, resolveTrafficSplitTokens } from "./traffic-split";
 import type { ModelVersion, TrafficSplitStatus, TrafficSplitVariant } from "./types";
 
-const SURFACES = ["#f7f7f7", "#f6f8f7", "#faf7f2"];
-const BORDERS = ["#ebebeb", "#dfe8e4", "#ebe5da"];
+const SURFACES = ["#f5f7fd", "#f6f8f7", "#faf7f2"];
+const BORDERS = ["#e2e6f3", "#dfe8e4", "#ebe5da"];
 
 const versionsFor = (status: string): ModelVersion[] =>
   VERSIONS["ward-notes"].map((v, i) => (status === "single" ? { ...v, share: i === 0 ? 100 : 0, errorRate: i === 0 ? 0.2 : v.errorRate, p95Ms: i === 0 ? 410 : v.p95Ms } : v));
@@ -52,10 +52,10 @@ export const trafficSplitDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Apply button", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#1c1c1e"] },
+        { type: "color", key: "accent", label: "Apply button", swatches: ["#3450d8", "#0f766e", "#6d4bb0", "#161d38"] },
         { type: "color", key: "newColor", label: "Newest version", swatches: ["#e08a3c", "#d9577e", "#2a9d8f"] },
-        { type: "color", key: "stableColor", label: "Version before", swatches: ["#3450d8", "#0f766e", "#6d4bb0"] },
-        { type: "color", key: "alertColor", label: "Too many errors", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "stableColor", label: "Version before", swatches: ["#4a63e0", "#0f766e", "#6d4bb0"] },
+        { type: "color", key: "alertColor", label: "Too many errors", swatches: ["#c4343c", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Hover and quiet areas", swatches: SURFACES },
         { type: "color", key: "borderColor", label: "Border", swatches: BORDERS },

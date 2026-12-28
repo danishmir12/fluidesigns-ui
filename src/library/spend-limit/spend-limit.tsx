@@ -6,24 +6,24 @@ import type { LimitAction, SpendLimitProps, SpendLimitSize, SpendLimitTokens, Sp
 import "./spend-limit.css";
 
 export const SPEND_LIMIT_BASE_TOKENS: SpendLimitTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   trackHeight: 14,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  accent: "#3450d8",
-  warnColor: "#94600f",
-  overColor: "#c0362f",
+  surface: "#f6f7fb",
+  borderColor: "#e5e7ef",
+  textColor: "#1a1d2b",
+  mutedColor: "#686e82",
+  accent: "#3b5bd9",
+  warnColor: "#a85a08",
+  overColor: "#bb3a34",
 };
 
 export const SPEND_LIMIT_SIZES: Record<SpendLimitSize, Partial<SpendLimitTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, trackHeight: 11 },
-  md: { fontSize: 13, padding: 18, radius: 12, trackHeight: 14 },
-  lg: { fontSize: 14, padding: 24, radius: 14, trackHeight: 18 },
+  sm: { fontSize: 12, padding: 14, radius: 12, trackHeight: 11 },
+  md: { fontSize: 13, padding: 18, radius: 14, trackHeight: 14 },
+  lg: { fontSize: 14, padding: 24, radius: 16, trackHeight: 18 },
 };
 
 export const SPEND_LIMIT_VARIANTS: Record<SpendLimitVariant, { label: string; description: string }> = {

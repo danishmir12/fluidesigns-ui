@@ -6,24 +6,24 @@ import type { ResidencyData, ResidencyMapProps, ResidencyMapSize, ResidencyMapTo
 import "./residency-map.css";
 
 export const RESIDENCY_MAP_BASE_TOKENS: ResidencyMapTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   dotSize: 0.62,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f6f7fb",
+  borderColor: "#e4e7f0",
+  textColor: "#181d2e",
+  mutedColor: "#646b82",
   accent: "#3450d8",
-  landColor: "#e2e2e2",
-  blockedColor: "#c0362f",
+  landColor: "#dde1ec",
+  blockedColor: "#b83a34",
 };
 
 export const RESIDENCY_MAP_SIZES: Record<ResidencyMapSize, Partial<ResidencyMapTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10 },
-  md: { fontSize: 13, padding: 18, radius: 12 },
-  lg: { fontSize: 14, padding: 24, radius: 14 },
+  sm: { fontSize: 12, padding: 14, radius: 12 },
+  md: { fontSize: 13, padding: 18, radius: 14 },
+  lg: { fontSize: 14, padding: 24, radius: 16 },
 };
 
 export const RESIDENCY_MAP_VARIANTS: Record<ResidencyMapVariant, { label: string; description: string }> = {

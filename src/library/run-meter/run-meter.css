@@ -1,17 +1,17 @@
 /* Fluidesigns Run meter. Every value is a custom property set by runMeterTokensToStyle(). */
 .fdrm {
-  --fdrm-radius: 12px;
+  --fdrm-radius: 14px;
   --fdrm-pad: 18px;
   --fdrm-font: 13px;
   --fdrm-bar: 14px;
   --fdrm-bg: #ffffff;
-  --fdrm-surface: #f7f7f7;
-  --fdrm-border: #ebebeb;
-  --fdrm-text: #1c1c1e;
-  --fdrm-muted: #6e6e73;
-  --fdrm-time: #3450d8;
+  --fdrm-surface: #f5f7fc;
+  --fdrm-border: #e4e7f0;
+  --fdrm-text: #1b1f2a;
+  --fdrm-muted: #646b7d;
+  --fdrm-time: #3350c8;
   --fdrm-cost: #14806f;
-  --fdrm-limit: #94600f;
+  --fdrm-limit: #a8560c;
 
   box-sizing: border-box;
   width: 100%;
@@ -29,17 +29,17 @@
 .fdrm button:disabled { cursor: default; opacity: 0.35; }
 .fdrm p, .fdrm h3, .fdrm ol { margin: 0; padding: 0; }
 .fdrm ol { list-style: none; }
-.fdrm strong { font-weight: 500; }
+.fdrm strong { font-weight: 600; }
 .fdrm :focus-visible { outline: 2px solid var(--fdrm-time); outline-offset: 2px; }
 
 .fdrm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: calc(var(--fdrm-pad) * 0.9) var(--fdrm-pad) 0; }
-.fdrm h3 { font-size: 1.12em; font-weight: 500; letter-spacing: -0.01em; }
+.fdrm h3 { font-size: 1.12em; font-weight: 650; letter-spacing: -0.01em; }
 .fdrm-head p { color: var(--fdrm-muted); }
 
 /* Ribbon: each step runs from its share of the time to its share of the cost */
 .fdrm-chart { padding: calc(var(--fdrm-pad) * 0.7) var(--fdrm-pad); }
 .fdrm-figure { display: flex; align-items: baseline; gap: 8px; }
-.fdrm-figure strong { flex: none; font-size: 1.55em; font-weight: 500; line-height: 1.3; letter-spacing: -0.025em; }
+.fdrm-figure strong { flex: none; font-size: 1.55em; font-weight: 600; line-height: 1.3; letter-spacing: -0.025em; }
 .fdrm-figure[data-kind="time"] { margin-bottom: 7px; }
 .fdrm-figure[data-kind="cost"] { margin-top: 7px; }
 .fdrm-figure[data-kind="time"] strong { color: var(--fdrm-time); }
@@ -66,7 +66,7 @@
 .fdrm-limit-words { color: var(--fdrm-muted); }
 .fdrm-limit-words strong { color: var(--fdrm-limit); }
 .fdrm-stepper { display: inline-flex; align-items: center; gap: 2px; margin-right: -6px; }
-.fdrm-stepper output { min-width: 3.6em; font-weight: 500; text-align: center; }
+.fdrm-stepper output { min-width: 3.6em; font-weight: 600; text-align: center; }
 .fdrm-stepper button { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--fdrm-muted); }
 .fdrm-stepper button:hover:not(:disabled) { background: var(--fdrm-surface); color: var(--fdrm-text); }
 .fdrm-stepper svg { width: 15px; height: 15px; }

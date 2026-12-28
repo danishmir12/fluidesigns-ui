@@ -222,12 +222,12 @@ const camel = (s: string) => s[0].toLowerCase() + s.slice(1);
 /** JSON for sample data in generated code. */
 export const ts = (v: unknown) => JSON.stringify(v, null, 2);
 
-/** Common colour swatches for the library's light theme. */
+/** Common colour swatches for the kit's light theme. */
 export const SWATCH = {
-  accent: ["#3450d8", "#1c1c1e", "#0f766e", "#7048c8"],
-  background: ["#ffffff", "#fcfcfc", "#fbfaf7"],
-  surface: ["#f7f7f7", "#f5f7fd", "#f6f4ef"],
-  border: ["#ebebeb", "#e2e6f3", "#ebe7de"],
-  text: ["#1c1c1e", "#161d38"],
-  muted: ["#6e6e73", "#646b82"],
+  accent: ["#2a4bd7", "#4338ca", "#0f766e", "#181d27"],
+  background: ["#ffffff", "#fcfcfd", "#fbfaf7"],
+  surface: ["#f5f6f8", "#f4f4f5", "#f6f4ef"],
+  border: ["#e9e9eb", "#e4e4e7", "#ebe7de"],
+  text: ["#181d27", "#111318"],
+  muted: ["#717680", "#71717a"],
 };

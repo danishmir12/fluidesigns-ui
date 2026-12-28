@@ -6,26 +6,26 @@ import type { ModelHealth, ModelPlacementProps, ModelPlacementSize, ModelPlaceme
 import "./model-placement.css";
 
 export const MODEL_PLACEMENT_BASE_TOKENS: ModelPlacementTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
-  wallWidth: 1.5,
+  wallWidth: 3,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  wallColor: "#1c1c1e",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f5f7fd",
+  borderColor: "#e2e6f3",
+  wallColor: "#1d2748",
+  textColor: "#161d38",
+  mutedColor: "#5d6685",
   accent: "#3450d8",
-  healthyColor: "#1d7f4f",
-  slowColor: "#94600f",
-  downColor: "#c0362f",
+  healthyColor: "#1b8a5a",
+  slowColor: "#b26a00",
+  downColor: "#c4343c",
 };
 
 export const MODEL_PLACEMENT_SIZES: Record<ModelPlacementSize, Partial<ModelPlacementTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, wallWidth: 1 },
-  md: { fontSize: 13, padding: 18, radius: 12, wallWidth: 1.5 },
-  lg: { fontSize: 14, padding: 24, radius: 14, wallWidth: 2 },
+  sm: { fontSize: 12, padding: 14, radius: 12, wallWidth: 2 },
+  md: { fontSize: 13, padding: 18, radius: 14, wallWidth: 3 },
+  lg: { fontSize: 14, padding: 24, radius: 16, wallWidth: 4 },
 };
 
 export const MODEL_PLACEMENT_VARIANTS: Record<ModelPlacementVariant, { label: string; description: string }> = {

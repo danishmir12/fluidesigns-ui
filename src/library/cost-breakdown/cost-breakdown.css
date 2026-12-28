@@ -1,16 +1,16 @@
 /* Fluidesigns Cost breakdown. Every value is a custom property set by costBreakdownTokensToStyle(). */
 .fducb {
-  --fducb-radius: 12px;
+  --fducb-radius: 14px;
   --fducb-pad: 18px;
   --fducb-font: 13px;
   --fducb-ribbon-h: 64px;
   --fducb-bg: #ffffff;
-  --fducb-surface: #f7f7f7;
-  --fducb-border: #ebebeb;
-  --fducb-text: #1c1c1e;
-  --fducb-muted: #6e6e73;
-  --fducb-accent: #3450d8;
-  --fducb-s1: #3450d8;
+  --fducb-surface: #f6f7fb;
+  --fducb-border: #e5e7ef;
+  --fducb-text: #1a1d2b;
+  --fducb-muted: #686e82;
+  --fducb-accent: #3b5bd9;
+  --fducb-s1: #3b5bd9;
   --fducb-s2: #e8734a;
   --fducb-s3: #1c9c86;
   --fducb-s4: #d99a1c;
@@ -32,8 +32,8 @@
 .fducb button { font: inherit; color: inherit; cursor: pointer; }
 .fducb p, .fducb h3, .fducb ul { margin: 0; padding: 0; }
 .fducb ul { list-style: none; }
-.fducb h3 { font-size: 1.12em; font-weight: 500; letter-spacing: -0.01em; }
-.fducb strong { font-weight: 500; }
+.fducb h3 { font-size: 1.12em; font-weight: 650; letter-spacing: -0.01em; }
+.fducb strong { font-weight: 600; }
 .fducb small { color: var(--fducb-muted); font-size: 0.93em; }
 .fducb :focus-visible { outline: 2px solid var(--fducb-accent); outline-offset: 2px; }
 
@@ -42,7 +42,7 @@
 .fducb-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fducb-surface); }
 .fducb-tabs button { height: 27px; padding: 0 11px; border: 0; border-radius: 7px; background: none; color: var(--fducb-muted); }
 .fducb-tabs button:hover { color: var(--fducb-text); }
-.fducb-tabs button[aria-pressed="true"] { background: var(--fducb-bg); color: var(--fducb-text); font-weight: 500; box-shadow: 0 1px 2px color-mix(in srgb, var(--fducb-text) 16%, transparent); }
+.fducb-tabs button[aria-pressed="true"] { background: var(--fducb-bg); color: var(--fducb-text); font-weight: 550; box-shadow: 0 1px 2px color-mix(in srgb, var(--fducb-text) 16%, transparent); }
 
 /* Ribbon: requests on top, cost underneath, each item joined to itself */
 .fducb-flow { padding: 2px var(--fducb-pad) 0; }
@@ -50,7 +50,7 @@
 .fducb-track { position: relative; height: 28px; }
 .fducb-track > span { position: absolute; top: 0; bottom: 0; padding: 0 1px; cursor: pointer; transition: opacity 0.12s ease; }
 .fducb-track i { display: flex; height: 100%; align-items: center; container-type: inline-size; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--c) 24%, var(--fducb-bg)); color: var(--fducb-text); font-style: normal; font-variant-numeric: tabular-nums; }
-.fducb-track b { padding: 0 8px; font-weight: 500; }
+.fducb-track b { padding: 0 8px; font-weight: 600; }
 /* A block too narrow for its share stays blank; the list below has every number. */
 @container (max-width: 42px) {
   .fducb-track b { display: none; }
@@ -77,10 +77,10 @@
 .fducb-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 .fducb-name { display: flex; min-width: 0; flex-direction: column; }
 .fducb-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fducb-name > span { font-weight: 500; }
+.fducb-name > span { font-weight: 550; }
 .fducb-requests { color: var(--fducb-muted); text-align: right; white-space: nowrap; }
 .fducb-change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; color: var(--fducb-muted); }
-.fducb-change[data-up] { color: var(--fducb-text); font-weight: 500; }
+.fducb-change[data-up] { color: var(--fducb-text); font-weight: 600; }
 .fducb-change[data-up] svg { color: var(--fducb-text); }
 .fducb[data-variant="bars"] .fducb-row { grid-template-columns: 10px minmax(0, 1fr) 4em 5em 14px; padding-top: 8px; padding-bottom: 9px; }
 .fducb-bar { grid-column: 2 / -2; height: 6px; }
