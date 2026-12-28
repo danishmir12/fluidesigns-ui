@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { AppWindow, ChevronDown, LayoutGrid, Menu, Palette, PanelLeft, Play, Search, X, type LucideIcon } from "lucide-react";
-import { NAVIGATION, allComponents, allScreens, hrefFor } from "@/registry/navigation";
+import { ChevronDown, LayoutGrid, Menu, Palette, PanelLeft, Play, Search, X, type LucideIcon } from "lucide-react";
+import { FOUNDATIONS, LIBRARY, hrefFor } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 
@@ -68,7 +68,7 @@ function NavLink({ href, active, icon: Icon, onNavigate, children }: { href: str
 }
 
 /** A heading that links to its index and folds the list under it. */
-function NavGroup({ id, title, count, href, icon: Icon, items, defaultOpen, onNavigate }: { id: string; title: string; count?: number; href?: string; icon: LucideIcon; items: { href: string; title: string }[]; defaultOpen: boolean; onNavigate?: () => void }) {
+function NavGroup({ id, title, href, icon: Icon, items, defaultOpen, onNavigate }: { id: string; title: string; href?: string; icon: LucideIcon; items: { href: string; title: string }[]; defaultOpen: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const listId = `${useId()}-${id}`;
   const here = items.some((i) => i.href === pathname);
@@ -82,7 +82,6 @@ function NavGroup({ id, title, count, href, icon: Icon, items, defaultOpen, onNa
     <>
       <Icon size={15} strokeWidth={1.75} className="flex-none text-subtle" />
       <span>{title}</span>
-      {count !== undefined && <span className="-ml-1 font-normal text-subtle tabular-nums">{count}</span>}
     </>
   );
   return (
@@ -122,11 +121,8 @@ function NavGroup({ id, title, count, href, icon: Icon, items, defaultOpen, onNa
   );
 }
 
-/* Alphabetical, so a name is easy to find in a long list. */
-const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title);
-const SCREENS = allScreens().map(({ item }) => ({ href: hrefFor(item.slug)!, title: item.title })).sort(byTitle);
-const COMPONENT_LINKS = allComponents().map(({ item }) => ({ href: hrefFor(item.slug)!, title: item.title })).sort(byTitle);
-const FOUNDATIONS = NAVIGATION.find((s) => s.base === "/foundations")!.items.map((i) => ({ href: `/foundations/${i.slug}`, title: i.title }));
+const COMPONENT_LINKS = LIBRARY.map((i) => ({ href: hrefFor(i.slug), title: i.title }));
+const FOUNDATION_LINKS = FOUNDATIONS.map((i) => ({ href: `/foundations/${i.slug}`, title: i.title }));
 
 function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
   const pathname = usePathname();
@@ -162,14 +158,11 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
         </button>
       </div>
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-2.5 pb-8" aria-label="Library">
+        <NavGroup id="components" title="Components" href="/components" icon={LayoutGrid} items={COMPONENT_LINKS} defaultOpen onNavigate={onNavigate} />
         <NavLink href="/previews" icon={Play} active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
           Previews
         </NavLink>
-        <NavGroup id="foundations" title="Design system" icon={Palette} items={FOUNDATIONS} defaultOpen={false} onNavigate={onNavigate} />
-        <div className="mt-6">
-          <NavGroup id="screens" title="Screens" count={SCREENS.length} href="/screens" icon={AppWindow} items={SCREENS} defaultOpen={false} onNavigate={onNavigate} />
-          <NavGroup id="components" title="Components" count={COMPONENT_LINKS.length} href="/components" icon={LayoutGrid} items={COMPONENT_LINKS} defaultOpen onNavigate={onNavigate} />
-        </div>
+        <NavGroup id="foundations" title="Design system" icon={Palette} items={FOUNDATION_LINKS} defaultOpen={false} onNavigate={onNavigate} />
       </nav>
     </div>
   );
@@ -178,9 +171,8 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
+    { href: "/components", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") },
     { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
-    { href: "/screens", label: "Screens", icon: AppWindow, active: pathname.startsWith("/screens") },
-    { href: "/components", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") || pathname.startsWith("/category") },
   ];
   return (
     <div className="flex h-full flex-col items-center">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Film, Headset } from "lucide-react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { nth } from "@/lib/demo";
@@ -57,45 +56,16 @@ function segmentsFor(showModel: boolean, reviewed: boolean): TimelineSegment[] {
   return out;
 }
 
-const RECORDINGS = [
-  { value: "video", label: "Video clip", detail: `${CLIP.title}, ${CLIP.duration}s`, Icon: Film },
-  { value: "call", label: "Support call", detail: `${CALL.title}, ${CALL.duration}s`, Icon: Headset },
-] as const;
-
-/** The recording picker, above the preview card (it mirrors "Recording" in the side panel). */
-function RecordingSwitch({ value, onChange }: { value: "video" | "call"; onChange: (v: "video" | "call") => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <span className="text-[12.5px] font-medium text-muted">Recording</span>
-      <div role="radiogroup" aria-label="Recording" className="inline-flex gap-0.5 rounded-xl border border-line bg-surface-2 p-0.5">
-        {RECORDINGS.map(({ value: v, label, detail, Icon }) => {
-          const on = v === value;
-          return (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              data-recording={v}
-              title={detail}
-              onClick={() => onChange(v)}
-              className={`inline-flex h-8 items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium transition-colors ${on ? "bg-surface text-ink shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"}`}
-            >
-              <Icon className={`size-4 ${on ? "text-accent" : ""}`} aria-hidden />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-export const labelTimelineDefinition = kitDefinition({
-  slug: "label-timeline",
-  name: "Label timeline",
-  description:
-    "Every annotator on their own track under a consensus track, on one clock, for video or a call recording. Zoom from the whole clip down to milliseconds; segments too short for their name stay colour-only and are named in the readout as you hover. Disagreements show before anyone presses play.",
+/**
+ * One component, two pages: a video clip and a support call. Each has its own
+ * recording, words and demo.
+ */
+const timelineDefinition = (call: boolean) => kitDefinition({
+  slug: call ? "call-timeline" : "label-timeline",
+  name: call ? "Call label timeline" : "Video label timeline",
+  description: call
+    ? "What happened in a support call, over its waveform. Each annotator has a track under the consensus, so you can see where they disagree and read what was said."
+    : "What happens in a clip, moment by moment. Each annotator has a track under the consensus, so disagreements show before anyone presses play.",
   file: "label-timeline",
   component: "LabelTimeline",
   selector: ".fdlt",
@@ -111,22 +81,13 @@ export const labelTimelineDefinition = kitDefinition({
     { value: "loading", label: "Loading", description: "Still placeholders while labels load" },
     { value: "empty", label: "No labels yet", description: "Nobody has submitted" },
   ],
-  options: { media: "video", showToolbar: true, showRuler: true, showLegend: true, showPlayhead: true, showModel: false },
+  options: { showToolbar: true, showRuler: true, showLegend: true, showPlayhead: true, showModel: false },
   contentControls: [
-    {
-      type: "segmented",
-      key: "media",
-      label: "Recording",
-      options: [
-        { value: "video", label: "Video clip" },
-        { value: "call", label: "Support call" },
-      ],
-    },
     { type: "toggle", key: "showToolbar", label: "Readout and zoom" },
     { type: "toggle", key: "showRuler", label: "Ruler and clock" },
     { type: "toggle", key: "showPlayhead", label: "Playhead" },
     { type: "toggle", key: "showLegend", label: "Legend with time per label" },
-    { type: "toggle", key: "showModel", label: "Pre-label model track", when: (c) => c.media !== "call" },
+    { type: "toggle", key: "showModel", label: "Pre-label model track", when: () => !call },
   ],
   tokenControls: [
     {
@@ -134,7 +95,7 @@ export const labelTimelineDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 24, unit: "px" },
         { type: "slider", key: "trackHeight", label: "Track height", min: 18, max: 48, unit: "px" },
-        { type: "slider", key: "waveHeight", label: "Waveform height", min: 24, max: 80, unit: "px", when: (c) => c.media === "call" },
+        { type: "slider", key: "waveHeight", label: "Waveform height", min: 24, max: 80, unit: "px", when: () => call },
         { type: "slider", key: "segmentRadius", label: "Segment radius", min: 0, max: 14, unit: "px" },
         { type: "slider", key: "headerWidth", label: "Name column", min: 110, max: 240, unit: "px", when: (c) => c.variant === "tracks" },
         { type: "slider", key: "fontSize", label: "Font size", min: 10, max: 16, step: 0.5, unit: "px" },
@@ -153,17 +114,9 @@ export const labelTimelineDefinition = kitDefinition({
       ],
     },
   ],
-  Preview: function Preview({ config: c, setConfig, tokens, status, info, top }) {
-    const call = c.media === "call";
-    // Each recording keeps its own playhead and selection.
-    const [videoTime, setVideoTime] = useState(5.2);
-    const [callTime, setCallTime] = useState(12.1);
-    const [videoSel, setVideoSel] = useState<string | undefined>("s3");
-    const [callSel, setCallSel] = useState<string | undefined>("c3");
-    const time = call ? callTime : videoTime;
-    const setTime = call ? setCallTime : setVideoTime;
-    const selected = call ? callSel : videoSel;
-    const setSelected = call ? setCallSel : setVideoSel;
+  Preview: function Preview({ config: c, tokens, status, info }) {
+    const [time, setTime] = useState(call ? 12.1 : 5.2);
+    const [selected, setSelected] = useState<string | undefined>(call ? "c3" : "s3");
     const [zoom, setZoom] = useState(1);
     const reviewed = status === "reviewed";
     const duration = call ? CALL.duration : CLIP.duration;
@@ -172,7 +125,7 @@ export const labelTimelineDefinition = kitDefinition({
     const live = useRef({ time, setTime, duration });
     useEffect(() => {
       live.current = { time, setTime, duration };
-    });
+    }, [time, duration]);
     useEffect(() => {
       if (!playing) return;
       let raf = 0;
@@ -198,17 +151,7 @@ export const labelTimelineDefinition = kitDefinition({
     };
     return (
       <>
-        {top(
-          <RecordingSwitch
-            value={call ? "call" : "video"}
-            onChange={(media) => {
-              setPlaying(false);
-              setConfig({ media });
-            }}
-          />,
-        )}
         <LabelTimeline
-          key={c.media}
           duration={duration}
           labels={call ? callLabels : labels}
           tracks={tracksFor(!call && c.showModel)}
@@ -245,7 +188,6 @@ export const labelTimelineDefinition = kitDefinition({
   },
   usage: (c, _tok, status) => {
     const reviewed = status === "reviewed";
-    const call = c.media === "call";
     return {
       imports: `import { useEffect, useRef, useState } from "react";`,
       types: ["TimelineLabel", "TimelineSegment", "TimelineTrack"],
@@ -326,16 +268,22 @@ const [selectedId, setSelectedId] = useState<string>();`,
     { title: "Short segments stay honest", items: ["Colour only when the name won't fit", "Hover readout with the label and its time; the transcript line in the tooltip", "A name pin on the ruler for the selected span"] },
   ],
   demo: {
-    steps: [
-      { action: "wait", label: "Three annotators and a consensus", hold: 1300 },
-      { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 5), label: "Open the three-way split", hold: 1500 },
-      { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 2), label: "Grasp: Kenji differs", hold: 1500 },
-      { action: "config", patch: { showModel: true }, label: "Add the pre-label model", hold: 1500 },
-      { action: "config", patch: { state: "reviewed" }, label: "After review", hold: 1600 },
-      { action: "config", patch: { media: "call", state: "ready" }, label: "A support call, with its waveform", hold: 1800 },
-      { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Zoom in", hold: 900 },
-      { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Closer: the overtalk gets room for its name", hold: 1600 },
-    ],
+    steps: call
+      ? [
+          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 1), label: "What the caller wanted", hold: 1500 },
+          { action: "click", target: ".fdlt-play", label: "Play the call", hold: 1800 },
+          { action: "click", target: ".fdlt-play", label: "Pause", hold: 700 },
+          { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Zoom in", hold: 900 },
+          { action: "click", target: ".fdlt-zbtn[aria-label='Zoom in']", label: "Closer: the overtalk gets room for its name", hold: 1600 },
+          { action: "click", target: ".fdlt-zbtn[aria-label='Fit whole clip']", label: "Back to the whole call", hold: 1300 },
+        ]
+      : [
+          { action: "wait", label: "Three annotators and a consensus", hold: 1300 },
+          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 5), label: "Open the three-way split", hold: 1500 },
+          { action: "click", target: nth(".fdlt-lane[data-kind='consensus'] .fdlt-seg", 2), label: "Grasp: Kenji differs", hold: 1500 },
+          { action: "config", patch: { showModel: true }, label: "Add the pre-label model", hold: 1500 },
+          { action: "config", patch: { state: "reviewed" }, label: "After review", hold: 1600 },
+        ],
   },
   clips: [
     {
@@ -350,5 +298,8 @@ const [selectedId, setSelectedId] = useState<string>();`,
     },
   ],
 });
+
+export const labelTimelineDefinition = timelineDefinition(false);
+export const callTimelineDefinition = timelineDefinition(true);
 
 export const LABEL_TIMELINE_SAMPLE = { labels, tracksFor, segmentsFor, callLabels, callSegmentsFor };
