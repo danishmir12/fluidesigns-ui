@@ -6,19 +6,19 @@ import type { AgreementMeterProps, AgreementMeterSize, AgreementMeterTokens, Agr
 import "./agreement-meter.css";
 
 export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
-  radius: 14,
+  radius: 12,
   padding: 16,
   fontSize: 13,
   ringSize: 76,
   thickness: 8,
   background: "#ffffff",
-  borderColor: "#e9e9eb",
-  textColor: "#181d27",
-  mutedColor: "#717680",
-  trackColor: "#eef0f3",
-  goodColor: "#12805c",
-  fairColor: "#c27a0e",
-  lowColor: "#d1452f",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  trackColor: "#efefef",
+  goodColor: "#1d7f4f",
+  fairColor: "#b5770f",
+  lowColor: "#c0362f",
 };
 
 export const AGREEMENT_METER_SIZES: Record<AgreementMeterSize, Partial<AgreementMeterTokens>> = {

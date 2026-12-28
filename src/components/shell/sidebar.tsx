@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { Activity, Bot, ChevronDown, Database, Menu, PanelLeftClose, PanelLeftOpen, Play, Search, ShieldCheck, X, type LucideIcon } from "lucide-react";
-import { LAYER_COLOR, childrenOf, findAnyItem, layerSections, topLevel } from "@/registry/navigation";
+import { AppWindow, ChevronDown, LayoutGrid, Menu, Palette, PanelLeft, Play, Search, X, type LucideIcon } from "lucide-react";
+import { NAVIGATION, allComponents, allScreens, hrefFor } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
-import { WipTag } from "@/components/shell/wip-tag";
 
 /* Collapsed state lives in localStorage so it survives reloads and syncs across tabs. */
 const STORAGE_KEY = "fd-sidebar-collapsed";
@@ -28,10 +27,9 @@ function setCollapsed(value: boolean) {
 
 function LogoMark() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="flex-none">
-      <rect x="1" y="1" width="20" height="20" rx="6" fill="#3450d8" />
-      <path d="M7 15.5V6.5h8" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d="M7 11h5.5" stroke="#dfe5ff" strokeWidth="1.8" strokeLinecap="round" />
+    <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden className="flex-none">
+      <rect x="1" y="1" width="20" height="20" rx="6" fill="#0d0d0e" />
+      <path d="M7 15.5V6.5h8M7 11h5.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   );
 }
@@ -40,7 +38,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5 rounded-md outline-offset-4">
       <LogoMark />
-      <span className="text-[14px] font-semibold tracking-[-0.01em]">
+      <span className="text-[14px] font-medium tracking-[-0.01em]">
         Fluidesigns <span className="font-normal text-subtle">UI</span>
       </span>
     </Link>
@@ -49,47 +47,92 @@ export function Logo() {
 
 const SHORTCUT_HINT = "Ctrl/⌘ + \\";
 
+const row = "group flex h-[30px] items-center rounded-lg text-[13px] transition-colors";
 
-function NavLink({ href, active, onNavigate, children, className }: { href: string; active: boolean; onNavigate?: () => void; children: React.ReactNode; className?: string }) {
+function NavLink({ href, active, icon: Icon, onNavigate, children }: { href: string; active: boolean; icon?: LucideIcon; onNavigate?: () => void; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex h-8 items-center justify-between rounded-md px-2.5 text-[13px] transition-colors",
-        active ? "bg-surface-3 font-medium text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
-        className,
+        row,
+        Icon ? "gap-2.5 px-2.5 font-medium text-ink" : "pr-2.5 pl-[34px]",
+        active ? "bg-surface-3 text-ink" : cn("hover:bg-surface-3/60", !Icon && "text-muted hover:text-ink"),
       )}
     >
-      {active && <span aria-hidden className="absolute top-1.5 bottom-1.5 -left-3 w-[2px] rounded-full bg-accent" />}
-      {children}
+      {Icon && <Icon size={15} strokeWidth={1.75} className="flex-none text-subtle" />}
+      <span className="truncate">{children}</span>
     </Link>
   );
 }
 
-/** The kit a page belongs to: the kit itself or the parent of a component. */
-function kitOf(pathname: string): string | null {
-  const item = findAnyItem(pathname.split("/")[2] ?? "")?.item;
-  return item?.parent ?? (item?.composedOf ? item.slug : null);
-}
-
-function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
+/** A heading that links to its index and folds the list under it. */
+function NavGroup({ id, title, count, href, icon: Icon, items, defaultOpen, onNavigate }: { id: string; title: string; count?: number; href?: string; icon: LucideIcon; items: { href: string; title: string }[]; defaultOpen: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const idPrefix = useId();
-  // Accordion: at most one kit is open. It follows the page, so landing on a
-  // kit or one of its components opens that kit and closes the previous one.
-  const [openKit, setOpenKit] = useState<string | null>(() => kitOf(pathname));
+  const listId = `${useId()}-${id}`;
+  const here = items.some((i) => i.href === pathname);
+  const [open, setOpen] = useState(defaultOpen || here);
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
-    const kit = kitOf(pathname);
-    if (kit) setOpenKit(kit);
+    if (here) setOpen(true);
   }
+  const label = (
+    <>
+      <Icon size={15} strokeWidth={1.75} className="flex-none text-subtle" />
+      <span>{title}</span>
+      {count !== undefined && <span className="-ml-1 font-normal text-subtle tabular-nums">{count}</span>}
+    </>
+  );
+  return (
+    <div data-nav-group={id}>
+      <div className={cn(row, "relative font-medium text-ink", href && pathname === href ? "bg-surface-3" : "hover:bg-surface-3/60")}>
+        {href ? (
+          <Link href={href} onClick={onNavigate} aria-current={pathname === href ? "page" : undefined} className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5">
+            {label}
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setOpen(!open)} tabIndex={-1} aria-hidden className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-left">
+            {label}
+          </button>
+        )}
+        <button
+          type="button"
+          data-nav-toggle={id}
+          aria-label={`${title} list`}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen(!open)}
+          className="mr-1 grid h-6 w-6 flex-none place-items-center rounded-md text-subtle transition-colors hover:text-ink"
+        >
+          <ChevronDown size={13} className={cn("transition-transform", !open && "-rotate-90")} />
+        </button>
+      </div>
+      <ul id={listId} hidden={!open} data-nav-list={id} className="mt-0.5 mb-3">
+        {items.map((i) => (
+          <li key={i.href}>
+            <NavLink href={i.href} active={pathname === i.href} onNavigate={onNavigate}>
+              {i.title}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
+/* Alphabetical, so a name is easy to find in a long list. */
+const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title);
+const SCREENS = allScreens().map(({ item }) => ({ href: hrefFor(item.slug)!, title: item.title })).sort(byTitle);
+const COMPONENT_LINKS = allComponents().map(({ item }) => ({ href: hrefFor(item.slug)!, title: item.title })).sort(byTitle);
+const FOUNDATIONS = NAVIGATION.find((s) => s.base === "/foundations")!.items.map((i) => ({ href: `/foundations/${i.slug}`, title: i.title }));
+
+function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
+  const pathname = usePathname();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 flex-none items-center justify-between pr-2 pl-4">
+      <div className="flex h-[54px] flex-none items-center justify-between pr-2.5 pl-4">
         <Logo />
         {onCollapse && (
           <button
@@ -97,13 +140,13 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             onClick={onCollapse}
             aria-label="Collapse sidebar"
             title={`Collapse sidebar (${SHORTCUT_HINT})`}
-            className="grid h-8 w-8 place-items-center rounded-md text-subtle hover:bg-surface-2 hover:text-ink"
+            className="grid h-7 w-7 place-items-center rounded-lg text-subtle hover:bg-surface-3 hover:text-ink"
           >
-            <PanelLeftClose size={16} />
+            <PanelLeft size={15} strokeWidth={1.75} />
           </button>
         )}
       </div>
-      <div className="px-3 pb-2">
+      <div className="px-2.5 pb-3">
         <button
           type="button"
           onClick={() => {
@@ -111,105 +154,37 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             openCommandPalette();
           }}
           data-open-palette
-          className="flex h-8 w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[13px] text-subtle transition-colors hover:border-line-strong hover:text-muted"
+          className="flex h-[33px] w-full items-center gap-2.5 rounded-[10px] bg-surface px-2.5 text-[13px] text-subtle shadow-sm transition-colors hover:text-ink"
         >
-          <Search size={13} />
-          <span className="flex-1 text-left">Find anything</span>
-          <kbd className="rounded border border-line px-1 font-sans text-[10.5px]">⌘K</kbd>
+          <Search size={14} />
+          <span className="flex-1 text-left">Search</span>
+          <kbd className="rounded bg-surface-2 px-1.5 font-sans text-[11px] leading-[18px]">⌘K</kbd>
         </button>
       </div>
-      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 pb-6" aria-label="Library">
-        <ul className="mt-2 flex flex-col gap-px">
-          <li>
-            <NavLink href="/previews" active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
-              <span className="flex items-center gap-2.5"><Play size={14} className="text-subtle" />Previews</span>
-            </NavLink>
-          </li>
-        </ul>
-        {layerSections().map((section) => (
-          <div key={section.title} className="mt-5" data-nav-level={section.base.slice(1)}>
-            <Link
-              href={section.base}
-              onClick={onNavigate}
-              aria-current={pathname === section.base ? "page" : undefined}
-              className={cn(
-                "mb-1 flex items-center gap-2 rounded px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase transition-colors hover:text-ink",
-                pathname === section.base ? "text-ink" : "text-subtle",
-              )}
-            >
-              <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: LAYER_COLOR[section.base] }} aria-hidden />
-              {section.title}
-            </Link>
-            <ul className="flex flex-col gap-px">
-              {topLevel(section).map((item) => {
-                const href = `${section.base}/${item.slug}`;
-                const kids = childrenOf(section, item.slug);
-                const isOpen = openKit === item.slug;
-                const listId = `${idPrefix}-${item.slug}`;
-                return (
-                  <li key={item.slug} className="relative">
-                    <NavLink
-                      href={href}
-                      active={pathname === href}
-                      onNavigate={() => {
-                        if (kids.length) setOpenKit(item.slug);
-                        onNavigate?.();
-                      }}
-                      className={kids.length ? "pr-9" : undefined}
-                    >
-                      <span className="truncate">{item.title}</span>
-                      {!kids.length && item.tag && <WipTag>{item.tag}</WipTag>}
-                    </NavLink>
-                    {kids.length > 0 && (
-                      <>
-                        <button
-                          type="button"
-                          data-nav-toggle={item.slug}
-                          aria-label={`${item.title} components`}
-                          aria-expanded={isOpen}
-                          aria-controls={listId}
-                          onClick={() => setOpenKit(isOpen ? null : item.slug)}
-                          className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded text-subtle transition-colors hover:bg-surface-3 hover:text-ink"
-                        >
-                          <ChevronDown size={13} className={cn("transition-transform", !isOpen && "-rotate-90")} />
-                        </button>
-                        <ul id={listId} hidden={!isOpen} data-nav-kit={item.slug} className={cn("mt-px mb-1 ml-3.5 flex-col gap-px border-l border-line pl-2", isOpen && "flex")}>
-                          {kids.map((kid) => {
-                            const kidHref = `${section.base}/${kid.slug}`;
-                            return (
-                              <li key={kid.slug}>
-                                <NavLink href={kidHref} active={pathname === kidHref} onNavigate={onNavigate} className="h-7 text-[12.5px]">
-                                  <span className="truncate">{kid.title}</span>
-                                </NavLink>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-2.5 pb-8" aria-label="Library">
+        <NavLink href="/previews" icon={Play} active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
+          Previews
+        </NavLink>
+        <NavGroup id="foundations" title="Design system" icon={Palette} items={FOUNDATIONS} defaultOpen={false} onNavigate={onNavigate} />
+        <div className="mt-6">
+          <NavGroup id="screens" title="Screens" count={SCREENS.length} href="/screens" icon={AppWindow} items={SCREENS} defaultOpen={false} onNavigate={onNavigate} />
+          <NavGroup id="components" title="Components" count={COMPONENT_LINKS.length} href="/components" icon={LayoutGrid} items={COMPONENT_LINKS} defaultOpen onNavigate={onNavigate} />
+        </div>
       </nav>
-      <div className="flex-none border-t border-line px-4 py-3 text-[11.5px] text-subtle">v0.3 · AI screen library</div>
     </div>
   );
 }
-
-const LAYER_ICON: Record<string, LucideIcon> = { "/data": Database, "/private-ai": ShieldCheck, "/evals": Activity, "/agents": Bot };
 
 function Rail({ onExpand }: { onExpand: () => void }) {
   const pathname = usePathname();
   const items = [
     { href: "/previews", label: "Previews", icon: Play, active: pathname.startsWith("/previews") },
-    ...layerSections().map((l) => ({ href: l.base, label: l.title, icon: LAYER_ICON[l.base] ?? Database, active: pathname.startsWith(l.base) })),
+    { href: "/screens", label: "Screens", icon: AppWindow, active: pathname.startsWith("/screens") },
+    { href: "/components", label: "Components", icon: LayoutGrid, active: pathname.startsWith("/components") || pathname.startsWith("/category") },
   ];
   return (
     <div className="flex h-full flex-col items-center">
-      <Link href="/" aria-label="Fluidesigns UI home" className="grid h-14 w-full flex-none place-items-center">
+      <Link href="/" aria-label="Fluidesigns UI home" className="grid h-[54px] w-full flex-none place-items-center">
         <LogoMark />
       </Link>
       <button
@@ -217,19 +192,19 @@ function Rail({ onExpand }: { onExpand: () => void }) {
         onClick={onExpand}
         aria-label="Expand sidebar"
         title={`Expand sidebar (${SHORTCUT_HINT})`}
-        className="mb-3 grid h-8 w-8 place-items-center rounded-md text-subtle hover:bg-surface-2 hover:text-ink"
+        className="mb-3 grid h-8 w-8 place-items-center rounded-lg text-subtle hover:bg-surface-3 hover:text-ink"
       >
-        <PanelLeftOpen size={16} />
+        <PanelLeft size={15} strokeWidth={1.75} />
       </button>
       <nav aria-label="Library" className="flex flex-col items-center gap-1">
         <button
           type="button"
-          aria-label="Find anything"
-          title="Find anything (⌘K)"
+          aria-label="Search"
+          title="Search (⌘K)"
           onClick={openCommandPalette}
-          className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+          className="mb-2 grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-3 hover:text-ink"
         >
-          <Search size={16} />
+          <Search size={15} strokeWidth={1.75} />
         </button>
         {items.map(({ href, label, icon: Icon, active }) => (
           <Link
@@ -238,12 +213,9 @@ function Rail({ onExpand }: { onExpand: () => void }) {
             aria-label={label}
             title={label}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "grid h-9 w-9 place-items-center rounded-md transition-colors",
-              active ? "bg-surface-3 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
-            )}
+            className={cn("grid h-8 w-8 place-items-center rounded-lg transition-colors", active ? "bg-surface-3 text-ink" : "text-muted hover:bg-surface-3 hover:text-ink")}
           >
-            <Icon size={16} />
+            <Icon size={15} strokeWidth={1.75} />
           </Link>
         ))}
       </nav>
@@ -253,6 +225,7 @@ function Rail({ onExpand }: { onExpand: () => void }) {
 
 export function Sidebar() {
   const [open, setOpen] = useState(false);
+  const home = usePathname() === "/";
   const collapsed = useSyncExternalStore(subscribe, getCollapsed, () => false);
 
   // Ctrl/⌘ + \ toggles the sidebar.
@@ -267,26 +240,29 @@ export function Sidebar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The home page has its own top bar and no sidebar (see SiteFrame).
+  if (home) return <CommandPalette />;
+
   return (
     <>
       <CommandPalette />
       <aside
         data-collapsed={collapsed || undefined}
         className={cn(
-          "sticky top-0 hidden h-dvh flex-none overflow-hidden border-r border-line bg-canvas transition-[width] duration-200 ease-out lg:block",
-          collapsed ? "w-[56px]" : "w-[248px]",
+          "sticky top-0 hidden h-dvh flex-none overflow-hidden bg-canvas transition-[width] duration-200 ease-out lg:block",
+          collapsed ? "w-[56px]" : "w-[256px]",
         )}
       >
         {collapsed ? (
           <Rail onExpand={() => setCollapsed(false)} />
         ) : (
-          <div className="h-full w-[248px]">
+          <div className="h-full w-[256px]">
             <NavContent onCollapse={() => setCollapsed(true)} />
           </div>
         )}
       </aside>
 
-      <div className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 flex h-12 items-center justify-between bg-canvas/95 px-4 backdrop-blur lg:hidden">
         <Logo />
         <button
           type="button"
@@ -300,7 +276,7 @@ export function Sidebar() {
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-ink/20" onClick={() => setOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-line bg-canvas shadow-lg">
             <button
               type="button"

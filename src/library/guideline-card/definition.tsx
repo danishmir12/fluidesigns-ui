@@ -65,11 +65,11 @@ export const guidelineCardDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "doColor", label: "Do", swatches: ["#12805c", "#15803d", "#0f766e"] },
-        { type: "color", key: "dontColor", label: "Don't", swatches: ["#cf3b2c", "#b91c1c", "#be185d"] },
-        { type: "color", key: "warnColor", label: "Rule changed", swatches: ["#b86e00", "#a16207", "#c2410c"] },
+        { type: "color", key: "doColor", label: "Do", swatches: ["#1d7f4f", "#15803d", "#0f766e"] },
+        { type: "color", key: "dontColor", label: "Don't", swatches: ["#c0362f", "#b91c1c", "#be185d"] },
+        { type: "color", key: "warnColor", label: "Rule changed", swatches: ["#94600f", "#a16207", "#c2410c"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
-        { type: "color", key: "surface", label: "Examples", swatches: ["#f7f7f9", "#f4f4f5", "#f6f4ef"] },
+        { type: "color", key: "surface", label: "Examples", swatches: ["#f7f7f7", "#f4f4f5", "#f6f4ef"] },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
         { type: "color", key: "mutedColor", label: "Muted text", swatches: SWATCH.muted },

@@ -69,7 +69,7 @@ export function Select({
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-8 w-full appearance-none rounded-md border border-line bg-surface bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2210%22%20height=%2210%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%238a8f99%22%20stroke-width=%222.5%22%3E%3Cpath%20d=%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-[position:right_10px_center] bg-no-repeat pr-7 pl-2.5 text-[13px] text-ink transition-colors hover:border-line-strong focus:border-accent focus:outline-none"
+      className="h-8 w-full appearance-none rounded-md border border-line bg-surface bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2210%22%20height=%2210%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23737373%22%20stroke-width=%222.5%22%3E%3Cpath%20d=%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-[position:right_10px_center] bg-no-repeat pr-7 pl-2.5 text-[13px] text-ink transition-colors hover:border-line-strong focus:border-accent focus:outline-none"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -91,12 +91,12 @@ export function Toggle({ id, checked, onChange, label }: { id?: string; checked:
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-[18px] w-[30px] flex-none rounded-full transition-colors",
-        checked ? "bg-accent" : "bg-line-strong",
+        checked ? "bg-ink" : "bg-line-strong",
       )}
     >
       <span
         className={cn(
-          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(24_32_80/0.3)] transition-transform duration-150 ease-out-quart",
+          "absolute top-[2px] left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform duration-150 ease-out-quart",
           checked && "translate-x-[12px]",
         )}
       />
@@ -134,7 +134,7 @@ function Slider({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="fd-range h-1 flex-1 cursor-pointer appearance-none rounded-full"
-        style={{ background: `linear-gradient(to right, var(--color-accent) ${pct}%, var(--color-surface-3) ${pct}%)` }}
+        style={{ background: `linear-gradient(to right, var(--color-ink) ${pct}%, var(--color-surface-3) ${pct}%)` }}
       />
       <div className="flex h-7 w-[64px] items-center rounded-md border border-line bg-surface px-2 focus-within:border-accent">
         <input
@@ -182,7 +182,7 @@ function ColorInput({
           style={{
             background:
               value === "transparent"
-                ? "repeating-conic-gradient(#c7cee8 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
+                ? "repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
                 : value,
           }}
         >
@@ -216,7 +216,7 @@ function ColorInput({
                 s.toLowerCase() === value.toLowerCase() ? "border-ink ring-2 ring-accent/40" : "border-line-strong",
               )}
               style={{
-                background: s === "transparent" ? "repeating-conic-gradient(#c7cee8 0% 25%, #ffffff 0% 50%) 50% / 6px 6px" : s,
+                background: s === "transparent" ? "repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 50% / 6px 6px" : s,
               }}
             />
           ))}

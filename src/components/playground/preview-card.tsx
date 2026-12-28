@@ -42,8 +42,8 @@ export function PreviewCard({
         data-preview-card
         onPointerDownCapture={onPointerDownCapture}
         className={cn(
-          "relative rounded-xl border border-line",
-          flush ? "fd-stage overflow-hidden" : cn("fd-stage", compact ? "p-3 md:p-4" : "p-4 md:p-6"),
+          "relative border border-line",
+          flush ? "fd-stage overflow-hidden rounded-2xl" : cn("fd-stage fd-center grid grid-cols-[minmax(0,1fr)] content-center", compact ? "rounded-xl p-3 md:p-5" : "min-h-[420px] rounded-2xl p-3 sm:p-6 md:p-12"),
         )}
       >
         <Preview config={config} setConfig={setConfig} infoSlot={slot} topSlot={top} />

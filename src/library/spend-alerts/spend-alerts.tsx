@@ -6,23 +6,23 @@ import type { AlertPoint, SpendAlert, SpendAlertsProps, SpendAlertsSize, SpendAl
 import "./spend-alerts.css";
 
 export const SPEND_ALERTS_BASE_TOKENS: SpendAlertsTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f6f7fb",
-  borderColor: "#e5e7ef",
-  textColor: "#1a1d2b",
-  mutedColor: "#686e82",
-  accent: "#3b5bd9",
-  watchColor: "#a85a08",
-  urgentColor: "#bb3a34",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  accent: "#3450d8",
+  watchColor: "#94600f",
+  urgentColor: "#c0362f",
 };
 
 export const SPEND_ALERTS_SIZES: Record<SpendAlertsSize, Partial<SpendAlertsTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12 },
-  md: { fontSize: 13, padding: 18, radius: 14 },
-  lg: { fontSize: 14, padding: 24, radius: 16 },
+  sm: { fontSize: 12, padding: 14, radius: 10 },
+  md: { fontSize: 13, padding: 18, radius: 12 },
+  lg: { fontSize: 14, padding: 24, radius: 14 },
 };
 
 export const SPEND_ALERTS_VARIANTS: Record<SpendAlertsVariant, { label: string; description: string }> = {

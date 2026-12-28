@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { CodeDialog } from "@/components/previews/code-dialog";
-import { WipTag } from "@/components/shell/wip-tag";
 
-type Tab = { slug: string; title: string; tag?: string };
+type Tab = { slug: string; title: string };
 
 /**
  * The component tabs on the Previews page. They stay pinned to the top while
@@ -38,7 +37,7 @@ export function PreviewTabsBar({ items, slug }: { items: Tab[]; slug: string }) 
         className={cn(
           "sticky top-12 z-20 -mx-5 flex items-center justify-between gap-3 border-b px-5 py-2.5 transition-[background-color,border-color,box-shadow] md:-mx-8 md:px-8 lg:top-0 lg:-mx-10 lg:px-10",
           stuck
-            ? "border-line bg-canvas/90 shadow-[0_1px_0_rgb(24_32_80/0.05)] backdrop-blur"
+            ? "border-line bg-canvas/90 shadow-[0_1px_0_rgb(0_0_0/0.04)] backdrop-blur"
             : "border-transparent bg-transparent",
         )}
       >
@@ -54,12 +53,10 @@ export function PreviewTabsBar({ items, slug }: { items: Tab[]; slug: string }) 
                   data-preview-tab={i.slug}
                   className={cn(
                     "inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] whitespace-nowrap transition-colors",
-                    active ? "bg-accent font-medium text-on-accent" : "text-muted hover:bg-surface-2 hover:text-ink",
+                    active ? "bg-ink font-medium text-on-accent" : "text-muted hover:bg-surface-2 hover:text-ink",
                   )}
                 >
                   {i.title}
-                  {i.tag && !active && <WipTag>{i.tag}</WipTag>}
-                  {i.tag && active && <span className="text-[11px] font-medium text-on-accent/60">{i.tag}</span>}
                 </Link>
               );
             })}

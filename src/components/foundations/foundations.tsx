@@ -67,6 +67,7 @@ import {
 } from "lucide-react";
 import { COLOR_GROUPS, RADII, SHADOWS, SPACING, TYPE_SCALE } from "@/lib/tokens";
 import { copyText } from "@/components/playground/code-panel";
+import { PageColumn, PageHeader } from "@/components/library/ui";
 import { cn } from "@/lib/cn";
 
 function useCopied() {
@@ -166,7 +167,7 @@ function Spacing() {
         <div key={s} className="flex items-center gap-6 border-b border-line px-5 py-3 last:border-0">
           <div className="w-24 font-mono text-[12px] text-muted">space-{s / 4 >= 1 ? s / 4 : s / 4}</div>
           <div className="w-14 font-mono text-[12px] text-ink">{s}px</div>
-          <div className="h-3 rounded-sm bg-accent/80" style={{ width: s * 3 }} />
+          <div className="h-3 rounded-sm bg-ink/80" style={{ width: s * 3 }} />
         </div>
       ))}
     </div>
@@ -267,7 +268,7 @@ function IconsPage() {
 }
 
 const PAGES: Record<string, { title: string; description: string; Body: React.ComponentType }> = {
-  colours: { title: "Colours", description: "A white and pale blue base with a single cobalt accent and four status tones. Click a swatch to copy its value.", Body: Colours },
+  colours: { title: "Colours", description: "Neutral surfaces, near-black text, a single cobalt accent and three status tones. Click a swatch to copy its value.", Body: Colours },
   typography: { title: "Typography", description: "Geist Sans for interface and content, Geist Mono for code and data. A compact scale tuned for dense product UI.", Body: Typography },
   spacing: { title: "Spacing", description: "A 4px grid with a few 2px and 6px half-steps for tight controls.", Body: Spacing },
   radius: { title: "Border radius", description: "Small radii keep the system precise. Larger surfaces get slightly larger corners.", Body: Radius },
@@ -280,13 +281,9 @@ export function FoundationPage({ slug }: { slug: string }) {
   if (!page) return null;
   const { Body } = page;
   return (
-    <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 py-8 md:px-8 lg:px-10">
-      <header>
-        <div className="text-[12.5px] text-subtle">Foundations</div>
-        <h1 className="mt-2 text-[26px] font-semibold tracking-[-0.02em]">{page.title}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted">{page.description}</p>
-      </header>
+    <PageColumn className="gap-10">
+      <PageHeader title={page.title} lead={page.description} />
       <Body />
-    </div>
+    </PageColumn>
   );
 }

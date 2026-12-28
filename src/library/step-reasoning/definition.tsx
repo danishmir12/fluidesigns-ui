@@ -64,9 +64,9 @@ export const stepReasoningDefinition = kitDefinition({
       title: "Colour",
       controls: [
         { type: "color", key: "markColor", label: "Marker", swatches: ["#ffe9a8", "#d5e6ff", "#d3efdd", "#ffdccf"] },
-        { type: "color", key: "accentColor", label: "Picked option", swatches: ["#3350c8", "#1f6f5c", "#6d4bb0", "#1b1f2a"] },
+        { type: "color", key: "accentColor", label: "Picked option", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#1c1c1e"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
-        { type: "color", key: "surface", label: "Hover", swatches: ["#f5f7fc", "#f4f4f5", "#f6f4ef"] },
+        { type: "color", key: "surface", label: "Hover", swatches: ["#f7f7f7", "#f4f4f5", "#f6f4ef"] },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
         { type: "color", key: "mutedColor", label: "Muted text", swatches: SWATCH.muted },

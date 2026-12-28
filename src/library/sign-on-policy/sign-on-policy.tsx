@@ -6,24 +6,24 @@ import type { SignOnDomain, SignOnPerson, SignOnPolicyProps, SignOnPolicySize, S
 import "./sign-on-policy.css";
 
 export const SIGN_ON_POLICY_BASE_TOKENS: SignOnPolicyTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f6f7fb",
-  borderColor: "#e4e7f0",
-  textColor: "#181d2e",
-  mutedColor: "#646b82",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
   accent: "#3450d8",
-  okColor: "#1c7a56",
-  warnColor: "#96590c",
-  blockedColor: "#b83a34",
+  okColor: "#1d7f4f",
+  warnColor: "#94600f",
+  blockedColor: "#c0362f",
 };
 
 export const SIGN_ON_POLICY_SIZES: Record<SignOnPolicySize, Partial<SignOnPolicyTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12 },
-  md: { fontSize: 13, padding: 18, radius: 14 },
-  lg: { fontSize: 14, padding: 24, radius: 16 },
+  sm: { fontSize: 12, padding: 14, radius: 10 },
+  md: { fontSize: 13, padding: 18, radius: 12 },
+  lg: { fontSize: 14, padding: 24, radius: 14 },
 };
 
 export const SIGN_ON_POLICY_VARIANTS: Record<SignOnPolicyVariant, { label: string; description: string }> = {

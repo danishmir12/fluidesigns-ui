@@ -1,17 +1,17 @@
 /* Fluidesigns Review queue bar. Every value is a custom property set by reviewQueueBarTokensToStyle(). */
 .fdrq {
-  --fdrq-radius: 14px;
+  --fdrq-radius: 12px;
   --fdrq-h: 36px;
   --fdrq-font: 13px;
   --fdrq-bg: #ffffff;
-  --fdrq-float-bg: #14182b;
-  --fdrq-border: #e9e9eb;
-  --fdrq-text: #181d27;
-  --fdrq-muted: #717680;
-  --fdrq-accent: #2a4bd7;
-  --fdrq-accept: #12805c;
-  --fdrq-fix: #b86e00;
-  --fdrq-reject: #cf3b2c;
+  --fdrq-float-bg: #1c1c1e;
+  --fdrq-border: #ebebeb;
+  --fdrq-text: #1c1c1e;
+  --fdrq-muted: #6e6e73;
+  --fdrq-accent: #3450d8;
+  --fdrq-accept: #1d7f4f;
+  --fdrq-fix: #94600f;
+  --fdrq-reject: #c0362f;
   --fdrq-surface: color-mix(in srgb, var(--fdrq-text) 5%, var(--fdrq-bg));
   --fdrq-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -54,7 +54,7 @@
 .fdrq-pos { display: inline-flex; gap: 4px; padding: 0 6px; font-family: var(--fdrq-mono); font-size: 0.92em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fdrq-pos span { color: var(--fdrq-muted); }
 .fdrq-titles { display: flex; min-width: 0; flex-direction: column; }
-.fdrq-title { overflow: hidden; font-family: var(--fdrq-mono); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.fdrq-title { overflow: hidden; font-family: var(--fdrq-mono); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fdrq-meta { overflow: hidden; color: var(--fdrq-muted); font-size: 0.9em; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Progress */
@@ -81,9 +81,9 @@
   height: 26px;
   overflow: hidden;
   border-radius: 999px;
-  background: #eef0f6;
+  background: #f0f0f0;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   box-shadow: 0 0 0 2px var(--fdrq-bg), 0 0 0 3.5px color-mix(in srgb, var(--fdrq-accent) 45%, transparent);
 }
 .fdrq-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -94,7 +94,7 @@
 .fdrq-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .fdrq-switch-ui { position: relative; width: 28px; height: 16px; border-radius: 999px; background: color-mix(in srgb, var(--fdrq-text) 18%, var(--fdrq-bg)); transition: background-color 0.15s ease; }
 .fdrq-switch-ui::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 0.15s ease; }
-.fdrq-switch input:checked + .fdrq-switch-ui { background: var(--fdrq-accent); }
+.fdrq-switch input:checked + .fdrq-switch-ui { background: var(--fdrq-text); }
 .fdrq-switch input:checked + .fdrq-switch-ui::after { transform: translateX(12px); }
 .fdrq-switch input:focus-visible + .fdrq-switch-ui { outline: 2px solid var(--fdrq-accent); outline-offset: 2px; }
 .fdrq-switch:has(input:checked) { color: var(--fdrq-text); }
@@ -106,13 +106,13 @@
   height: var(--fdrq-h);
   padding: 0 12px;
   border-radius: calc(var(--fdrq-radius) - 4px);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .fdrq-ghost { border: 1px solid var(--fdrq-border); background: var(--fdrq-bg); }
 .fdrq-ghost:hover:not(:disabled) { background: var(--fdrq-surface); }
 .fdrq-ghost:disabled { opacity: 0.45; }
-.fdrq-submit { border: 0; background: var(--fdrq-accent); color: #fff !important; box-shadow: 0 1px 2px rgb(16 24 40 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.15); }
+.fdrq-submit { border: 0; background: var(--fdrq-text); color: #fff !important; box-shadow: 0 1px 2px rgb(0 0 0 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.15); }
 .fdrq-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--fdrq-accent) 88%, #000); }
 .fdrq-submit:disabled:not([data-done]) { background: var(--fdrq-surface); box-shadow: inset 0 0 0 1px var(--fdrq-border); color: var(--fdrq-muted) !important; }
 .fdrq-submit[data-done] { background: var(--fdrq-accept); }
@@ -142,13 +142,13 @@
   border: 0;
   border-radius: 999px;
   background: var(--fdrq-float-bg);
-  color: #f4f5fb;
+  color: #fafafa;
   box-shadow: 0 10px 28px -10px rgb(10 12 30 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06) inset;
 }
 /* Dark-pill colours, set on the children so they win over the inline light tokens */
 .fdrq[data-variant="floating"] > * {
   --fdrq-bg: var(--fdrq-float-bg);
-  --fdrq-text: #f4f5fb;
+  --fdrq-text: #fafafa;
   --fdrq-muted: rgb(244 245 251 / 0.55);
   --fdrq-border: rgb(255 255 255 / 0.1);
   --fdrq-surface: rgb(255 255 255 / 0.08);

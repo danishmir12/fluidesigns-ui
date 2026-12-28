@@ -3,6 +3,10 @@
  * stack. Only built screens are listed; a layer with nothing in it yet is hidden
  * everywhere on the site (see layerSections).
  *
+ * Routes: /components and /screens list everything, /components/<slug> is one
+ * component, /screens/<slug> is one screen type, /category/<layer> is one layer.
+ * Always link with hrefFor(slug).
+ *
  *   Data for AI                 sourcing, labelling and licensing training data
  *   Private AI and deployment   running and tuning models inside the client's walls
  *   Testing and monitoring      knowing the AI works, before and after launch
@@ -17,14 +21,12 @@
  *
  * The earlier atoms / molecules / pages library is kept in archive/atomic-library.
  */
-export type LayerBase = "/data" | "/private-ai" | "/evals" | "/agents";
+export type LayerBase = "/category/data" | "/category/private-ai" | "/category/evals" | "/category/agents";
 
 export interface NavItem {
   slug: string;
   title: string;
   summary: string;
-  /** Short label shown next to the name, e.g. "WIP" while a component is still being finished. */
-  tag?: string;
   /** Slugs of other library items this one is built from. */
   composedOf?: string[];
   /** Slug of the kit this component belongs to; shown nested under it. */
@@ -40,14 +42,6 @@ export interface NavSection {
   audience?: string;
   items: NavItem[];
 }
-
-/** Dot colour per layer, used across the sidebar, chips and indexes. */
-export const LAYER_COLOR: Record<string, string> = {
-  "/data": "#a8650a",
-  "/private-ai": "#4a63e0",
-  "/evals": "#0f7f66",
-  "/agents": "#c9433a",
-};
 
 export const NAVIGATION: NavSection[] = [
   {
@@ -65,28 +59,25 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Data for AI",
-    base: "/data",
+    base: "/category/data",
     description: "Sourcing, labelling and licensing training data.",
     audience: "Research leads at model labs and robotics companies, who need to trust where every clip came from and that it is ready to train on.",
     items: [
       {
         slug: "annotation-review",
         title: "Annotation review",
-       
-        tag: "Kit",
         summary: "Six components to build a label review screen: check video and audio labels, settle disagreements, accept, fix or reject.",
         composedOf: ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"],
       },
       { slug: "review-queue-bar", parent: "annotation-review", title: "Review queue bar", summary: "Position in the queue, progress by outcome, requeue and submit." },
       { slug: "annotation-player", parent: "annotation-review", title: "Annotation player", summary: "The clip with labelled boxes, frame stepping and a tinted scrubber." },
       { slug: "label-timeline", parent: "annotation-review", title: "Label timeline", summary: "A track per annotator under the consensus, on one clock." },
-      { slug: "review-decision", parent: "annotation-review", title: "Review decision", summary: "Accept, fix or reject from the keyboard, with reasons and undo." },
+      { slug: "review-decision", parent: "annotation-review", title: "Review decision", summary: "Accept, fix or reject one span, with reasons and undo." },
       { slug: "guideline-card", parent: "annotation-review", title: "Guideline card", summary: "The rule for the label in play, with a do and a don't." },
       { slug: "agreement-meter", parent: "annotation-review", title: "Agreement meter", summary: "Agreement as a ring, bar or badge, with target and kappa." },
       {
         slug: "provenance-trail",
         title: "Provenance and licence trail",
-        tag: "Kit",
         summary: "Four components that prove where data came from: the licence and consent behind it, what was done to it, who opened it, and a pack for the lawyers.",
         composedOf: ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"],
       },
@@ -98,14 +89,13 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Private AI and deployment",
-    base: "/private-ai",
+    base: "/category/private-ai",
     description: "Running and tuning models inside the client's walls.",
     audience: "CIOs and security leads in regulated industries, who need to see where the model runs, who can reach it and what it costs.",
     items: [
       {
         slug: "deployment-console",
         title: "Deployment console",
-        tag: "Kit",
         summary: "Four components that show where each model runs and whether it is healthy: a floor plan, proof of the build, versions and traffic, and live logs.",
         composedOf: ["model-placement", "trust-check", "traffic-split", "live-logs"],
       },
@@ -116,7 +106,6 @@ export const NAVIGATION: NavSection[] = [
       {
         slug: "security-access",
         title: "Security and access",
-        tag: "Kit",
         summary: "Six components for the page a security reviewer opens first: who gets in, what they may do, where data lives, who holds the keys, and the proof.",
         composedOf: ["sign-on-policy", "role-matrix", "residency-map", "key-custody", "certification-shelf", "audit-export"],
       },
@@ -130,14 +119,13 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Testing and monitoring",
-    base: "/evals",
+    base: "/category/evals",
     description: "Knowing the AI works, before and after launch.",
     audience: "Engineering and AI platform leads, who want regressions caught, every step explained and spend kept in check.",
     items: [
       {
         slug: "usage-cost",
         title: "Usage and cost",
-        tag: "Kit",
         summary: "Four components to keep AI spend in check: where the month is heading, the limit, what the money goes on, and who hears about it.",
         composedOf: ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"],
       },
@@ -149,14 +137,13 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Agents and decisions",
-    base: "/agents",
+    base: "/category/agents",
     description: "AI that does work and helps leaders decide.",
     audience: "Executives and operators, who need reasoning, sources and impact in business terms, with a person approving what matters.",
     items: [
       {
         slug: "agent-run",
         title: "Agent run",
-        tag: "Kit",
         summary: "Four components to watch an agent work: who has control, each step and the tools it used, why it did that, and what it cost.",
         composedOf: ["run-controls", "run-steps", "step-reasoning", "run-meter"],
       },
@@ -178,7 +165,7 @@ export function layerSections() {
 }
 
 export function findLayer(id: string) {
-  return layerSections().find((s) => s.base === `/${id}`);
+  return layerSections().find((s) => s.base === `/category/${id}`);
 }
 
 /** Finds a screen by slug across the layers. */
@@ -192,7 +179,8 @@ export function findAnyItem(slug: string): { item: NavItem; section: NavSection 
 
 export function hrefFor(slug: string): string | undefined {
   const found = findAnyItem(slug);
-  return found ? `${found.section.base}/${slug}` : undefined;
+  if (!found) return undefined;
+  return found.item.parent ? `/components/${slug}` : `/screens/${slug}`;
 }
 
 /** Items that list `slug` in their composedOf. */
@@ -216,6 +204,19 @@ export function siblingsOf(slug: string) {
   if (!found) return { prev: undefined, next: undefined };
   const items = found.item.parent ? childrenOf(found.section, found.item.parent) : topLevel(found.section);
   const i = items.findIndex((x) => x.slug === slug);
-  const wrap = (x?: NavItem) => (x ? { item: x, href: `${found.section.base}/${x.slug}` } : undefined);
+  const wrap = (x?: NavItem) => (x ? { item: x, href: hrefFor(x.slug)! } : undefined);
   return { prev: wrap(items[i - 1]), next: wrap(items[i + 1]) };
 }
+
+/** Every component on the site, in navigation order. */
+export function allComponents() {
+  return layerSections().flatMap((section) => section.items.filter((i) => i.parent).map((item) => ({ item, section })));
+}
+
+/** Every screen type on the site, in navigation order. */
+export function allScreens() {
+  return layerSections().flatMap((section) => topLevel(section).map((item) => ({ item, section })));
+}
+
+/** Last part of a category's path, e.g. "private-ai". */
+export const categoryId = (base: NavSection["base"]) => base.split("/").pop()!;

@@ -10,13 +10,13 @@ export const GUIDELINE_CARD_BASE_TOKENS: GuidelineCardTokens = {
   padding: 14,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f7f7f9",
-  borderColor: "#e9e9eb",
-  textColor: "#181d27",
-  mutedColor: "#717680",
-  doColor: "#12805c",
-  dontColor: "#cf3b2c",
-  warnColor: "#b86e00",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  doColor: "#1d7f4f",
+  dontColor: "#c0362f",
+  warnColor: "#94600f",
 };
 
 export const GUIDELINE_CARD_SIZES: Record<GuidelineCardSize, Partial<GuidelineCardTokens>> = {

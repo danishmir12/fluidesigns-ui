@@ -71,7 +71,7 @@ export const annotationPlayerDefinition = kitDefinition({
       title: "Colour",
       controls: [
         { type: "color", key: "accent", label: "Progress", swatches: SWATCH.accent },
-        { type: "color", key: "mediaBackground", label: "Media background", swatches: ["#0d0f18", "#000000", "#1b1f33"] },
+        { type: "color", key: "mediaBackground", label: "Media background", swatches: ["#111111", "#000000", "#1b1f33"] },
         { type: "color", key: "barBackground", label: "Transport bar", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },

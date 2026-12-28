@@ -6,19 +6,19 @@ import type { LabelTimelineProps, LabelTimelineSize, LabelTimelineTokens, LabelT
 import "./label-timeline.css";
 
 export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
-  radius: 14,
+  radius: 12,
   trackHeight: 30,
   segmentRadius: 6,
   headerWidth: 164,
   waveHeight: 44,
   fontSize: 12.5,
   background: "#ffffff",
-  laneColor: "#f7f7f9",
-  borderColor: "#ececf0",
-  textColor: "#1b1f2a",
-  mutedColor: "#7a7f8c",
-  accent: "#3b5bdb",
-  flagColor: "#e8590c",
+  laneColor: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  accent: "#3450d8",
+  flagColor: "#d9730d",
 };
 
 export const LABEL_TIMELINE_SIZES: Record<LabelTimelineSize, Partial<LabelTimelineTokens>> = {

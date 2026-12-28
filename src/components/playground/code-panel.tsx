@@ -75,7 +75,7 @@ export function CodePanel({ tabs, componentSlug }: { tabs: CodeTab[]; componentS
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-2 pt-2">
         <div role="tablist" aria-label="Code format" className="scrollbar-thin -mb-px flex overflow-x-auto">
           {tabs.map((t) => (
@@ -112,7 +112,7 @@ export function CodePanel({ tabs, componentSlug }: { tabs: CodeTab[]; componentS
       </div>
 
       {tab.note && (
-        <div className="flex items-start gap-2 border-b border-line bg-canvas px-4 py-2.5 text-[12.5px] text-muted">
+        <div className="flex items-start gap-2 border-b border-line px-4 py-2.5 text-[12.5px] text-muted">
           <Info size={13} className="mt-[3px] flex-none text-subtle" />
           <span>{tab.note}</span>
         </div>

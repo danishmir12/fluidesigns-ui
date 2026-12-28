@@ -3,23 +3,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
-import { ArrowRight, CornerDownLeft, Search } from "lucide-react";
-import { LAYER_COLOR, layerSections } from "@/registry/navigation";
+import { CornerDownLeft, Search } from "lucide-react";
+import { hrefFor, layerSections } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
 type Entry = { href: string; title: string; group: string; summary?: string; keywords: string };
 
-const DOT: Record<string, string> = Object.fromEntries(layerSections().map((s) => [s.title, LAYER_COLOR[s.base]]));
-
 function entries(): Entry[] {
   const out: Entry[] = [
-    { href: "/", title: "Home", group: "Go to", keywords: "overview start layers" },
+    { href: "/", title: "Home", group: "Go to", keywords: "overview start" },
+    { href: "/components", title: "Components", group: "Go to", keywords: "library all" },
+    { href: "/screens", title: "Screens", group: "Go to", keywords: "examples kits" },
     { href: "/previews", title: "Previews", group: "Go to", keywords: "demos motion clips" },
   ];
   for (const s of layerSections()) out.push({ href: s.base, title: s.title, group: "Go to", keywords: `layer ${s.description}` });
-  for (const s of layerSections()) {
-    for (const i of s.items)
-      out.push({ href: `${s.base}/${i.slug}`, title: i.title, group: s.title, summary: i.summary, keywords: `${i.slug} ${i.summary}` });
+  // Screens first, then components, so each group has one heading.
+  for (const screens of [true, false]) for (const s of layerSections()) {
+    for (const i of s.items.filter((x) => !x.parent === screens))
+      out.push({ href: hrefFor(i.slug)!, title: i.title, group: i.parent ? "Components" : "Screens", summary: i.summary, keywords: `${i.slug} ${s.title} ${i.summary}` });
   }
   return out;
 }
@@ -97,11 +98,11 @@ export function CommandPalette() {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fd-fade fixed inset-0 z-[60] bg-ink/25 backdrop-blur-sm" />
+        <Dialog.Overlay className="fd-fade fixed inset-0 z-[60] bg-ink/20" />
         <Dialog.Content
           data-command-palette
           aria-describedby={undefined}
-          className="fd-pop fixed top-[14vh] left-1/2 z-[61] flex max-h-[min(560px,72vh)] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-overlay"
+          className="fd-pop fixed top-[14vh] left-1/2 z-[61] flex max-h-[min(560px,72vh)] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 flex-col overflow-hidden rounded-2xl bg-surface shadow-overlay"
         >
           <Dialog.Title className="sr-only">Go to a component or page</Dialog.Title>
           <label className="flex h-13 flex-none items-center gap-3 border-b border-line px-4">
@@ -142,7 +143,7 @@ export function CommandPalette() {
               const isActive = i === active;
               return (
                 <div key={e.href}>
-                  {header && <div className="px-3 pt-3 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-subtle uppercase">{header}</div>}
+                  {header && <div className="px-3 pt-3 pb-1.5 text-[12px] text-subtle">{header}</div>}
                   <div
                     id={`fd-pal-${e.href}`}
                     role="option"
@@ -151,15 +152,10 @@ export function CommandPalette() {
                     onMouseMove={() => setActive(i)}
                     onClick={() => go(e)}
                     className={cn(
-                      "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors",
-                      isActive ? "bg-surface-3 text-ink" : "text-ink-2",
+                      "flex h-9 cursor-pointer items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors",
+                      isActive ? "bg-surface-2 text-ink" : "text-ink-2",
                     )}
                   >
-                    {DOT[e.group] ? (
-                      <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: DOT[e.group] }} aria-hidden />
-                    ) : (
-                      <ArrowRight size={13} className="flex-none text-subtle" aria-hidden />
-                    )}
                     <span className="flex-none font-medium">{e.title}</span>
                     {e.summary && <span className="min-w-0 truncate text-[12.5px] text-subtle">{e.summary}</span>}
                     {isActive && <CornerDownLeft size={13} className="ml-auto flex-none text-subtle" aria-hidden />}

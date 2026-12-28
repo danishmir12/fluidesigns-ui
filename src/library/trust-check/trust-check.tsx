@@ -6,24 +6,24 @@ import type { Attestation, TrustCheckProps, TrustCheckSize, TrustCheckTokens, Tr
 import "./trust-check.css";
 
 export const TRUST_CHECK_BASE_TOKENS: TrustCheckTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   printSize: 108,
   background: "#ffffff",
-  surface: "#f5f7fd",
-  borderColor: "#e2e6f3",
-  textColor: "#161d38",
-  mutedColor: "#5d6685",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
   accent: "#3450d8",
-  okColor: "#1b8a5a",
-  alertColor: "#c4343c",
+  okColor: "#1d7f4f",
+  alertColor: "#c0362f",
 };
 
 export const TRUST_CHECK_SIZES: Record<TrustCheckSize, Partial<TrustCheckTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, printSize: 88 },
-  md: { fontSize: 13, padding: 18, radius: 14, printSize: 108 },
-  lg: { fontSize: 14, padding: 24, radius: 16, printSize: 132 },
+  sm: { fontSize: 12, padding: 14, radius: 10, printSize: 88 },
+  md: { fontSize: 13, padding: 18, radius: 12, printSize: 108 },
+  lg: { fontSize: 14, padding: 24, radius: 14, printSize: 132 },
 };
 
 export const TRUST_CHECK_VARIANTS: Record<TrustCheckVariant, { label: string; description: string }> = {

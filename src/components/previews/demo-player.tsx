@@ -8,7 +8,6 @@ import type { ComponentDefinition, Config, ConfigValue, DemoClip, DemoScript, De
 import { cn } from "@/lib/cn";
 import { PreviewCard } from "@/components/playground/preview-card";
 import { hrefFor } from "@/registry/navigation";
-import { WipTag, componentTag } from "@/components/shell/wip-tag";
 import { CodeDialog } from "@/components/previews/code-dialog";
 
 /* -------------------------------------------------------------------------- */
@@ -235,13 +234,11 @@ function ClipPlayer({ slug, clip }: { slug: string; clip: DemoClip<Config> }) {
 function StaticPreview({ slug }: { slug: string }) {
   const def = COMPONENTS[slug];
   const [config, setConfig] = useState<Config>(def.defaults);
-  const tag = componentTag(slug);
   return (
     <section data-demo={slug} aria-label={`${def.name} preview`} className="flex flex-col gap-3">
       <header className="flex items-center gap-3">
         <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]">
           {def.name}
-          {tag && <WipTag>{tag}</WipTag>}
         </h2>
         <span className="text-[12.5px] text-subtle">No scripted demo yet</span>
       </header>
@@ -529,7 +526,6 @@ function ScriptedPreview({ slug }: { slug: string }) {
   };
 
   const current = steps[step];
-  const tag = componentTag(slug);
 
   return (
     <section
@@ -543,7 +539,6 @@ function ScriptedPreview({ slug }: { slug: string }) {
         <div className="flex min-w-0 items-center gap-3">
           <h2 className="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em]">
             {def.name}
-            {tag && <WipTag>{tag}</WipTag>}
           </h2>
           <Link
             href={hrefFor(slug) ?? "/"}
@@ -583,7 +578,7 @@ function ScriptedPreview({ slug }: { slug: string }) {
             type="button"
             onClick={toggle}
             aria-label={playing ? "Pause" : "Play"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-on-accent hover:bg-ink-2"
           >
             {playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
             {playing ? "Pause" : "Play"}

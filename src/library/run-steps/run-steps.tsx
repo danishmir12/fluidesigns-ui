@@ -6,24 +6,24 @@ import type { RunStep, RunStepKind, RunStepsProps, RunStepsSize, RunStepsTokens,
 import "./run-steps.css";
 
 export const RUN_STEPS_BASE_TOKENS: RunStepsTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   nodeSize: 28,
   background: "#ffffff",
-  surface: "#f5f7fc",
-  borderColor: "#e4e7f0",
-  textColor: "#1b1f2a",
-  mutedColor: "#646b7d",
-  agentColor: "#3350c8",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  agentColor: "#3450d8",
   personColor: "#b4531f",
-  failedColor: "#b3352e",
+  failedColor: "#c0362f",
 };
 
 export const RUN_STEPS_SIZES: Record<RunStepsSize, Partial<RunStepsTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, nodeSize: 24 },
-  md: { fontSize: 13, padding: 18, radius: 14, nodeSize: 28 },
-  lg: { fontSize: 14, padding: 24, radius: 16, nodeSize: 32 },
+  sm: { fontSize: 12, padding: 14, radius: 10, nodeSize: 24 },
+  md: { fontSize: 13, padding: 18, radius: 12, nodeSize: 28 },
+  lg: { fontSize: 14, padding: 24, radius: 14, nodeSize: 32 },
 };
 
 export const RUN_STEPS_VARIANTS: Record<RunStepsVariant, { label: string; description: string }> = {

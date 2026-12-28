@@ -9,37 +9,38 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 
-  /* Surfaces & text: a light theme of white and pale blue. No neutral
-     greys: every surface, line and text colour carries a little blue. */
-  --color-ink: #12162e;
-  --color-ink-2: #2e3557;
-  --color-muted: #525a80;
-  --color-subtle: #5f678d;
-  --color-faint: #99a1c3;
-  --color-canvas: #f8f9fe;
+  /* Surfaces & text: neutral. The page is a soft grey frame around a near-white
+     panel; colour is left to the components. */
+  --color-ink: #0d0d0e;
+  --color-ink-2: #3d3d40;
+  --color-muted: #66666a;
+  --color-subtle: #6f6f74;
+  --color-faint: #a6a6ab;
+  --color-canvas: #f4f4f4;
+  --color-panel: #fcfcfc;
   --color-surface: #ffffff;
-  --color-surface-2: #f1f3fc;
-  --color-surface-3: #e6eafa;
-  --color-line: #e2e6f5;
-  --color-line-strong: #c7cee8;
+  --color-surface-2: #f5f5f5;
+  --color-surface-3: #eaeaea;
+  --color-line: #e9e9e9;
+  --color-line-strong: #d6d6d6;
 
   /* Accent */
   --color-accent: #3450d8;
   --color-accent-hover: #2740bd;
-  --color-accent-soft: #eaeefe;
-  --color-accent-line: #bfcaf8;
+  --color-accent-soft: #eef1fd;
+  --color-accent-line: #c9d2f7;
   --color-on-accent: #ffffff;
 
   /* Status */
-  --color-success: #0b7a4b;
-  --color-success-soft: #e3f6ec;
-  --color-warning: #93560a;
-  --color-warning-soft: #fdf1dc;
-  --color-danger: #c5303a;
-  --color-danger-hover: #a8242e;
-  --color-danger-soft: #fdebec;
+  --color-success: #177245;
+  --color-success-soft: #eaf5ee;
+  --color-warning: #8a5a0b;
+  --color-warning-soft: #fbf3e0;
+  --color-danger: #c0362f;
+  --color-danger-hover: #a32b25;
+  --color-danger-soft: #fcefee;
   --color-info: #3450d8;
-  --color-info-soft: #eaeefe;
+  --color-info-soft: #eef1fd;
 
   /* Type scale */
   --text-2xs: 0.6875rem;
@@ -54,16 +55,17 @@
   /* Radius */
   --radius-xs: 3px;
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 
-  /* Elevation: soft, blue-tinted shadows. */
-  --shadow-xs: 0 1px 2px rgb(24 32 80 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(24 32 80 / 0.05), 0 2px 6px rgb(24 32 80 / 0.05);
-  --shadow-md: 0 2px 4px rgb(24 32 80 / 0.05), 0 8px 24px rgb(24 32 80 / 0.1);
-  --shadow-lg: 0 4px 8px rgb(24 32 80 / 0.05), 0 20px 48px rgb(24 32 80 / 0.14);
-  --shadow-overlay: 0 0 0 1px rgb(24 32 80 / 0.04), 0 24px 80px rgb(24 32 80 / 0.22);
+  /* Elevation: a hairline and very little shadow. */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-md: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.04), 0 20px 48px rgb(0 0 0 / 0.12);
+  --shadow-overlay: 0 0 0 1px rgb(0 0 0 / 0.06), 0 24px 80px rgb(0 0 0 / 0.18);
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -139,7 +141,7 @@
   border-radius: 999px;
   background: #fff;
   border: 1px solid var(--color-line-strong);
-  box-shadow: 0 1px 3px rgb(24 32 80 / 0.2);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
   transition: transform 120ms;
 }
 .fd-range::-moz-range-thumb {
@@ -148,7 +150,7 @@
   border-radius: 999px;
   background: #fff;
   border: 1px solid var(--color-line-strong);
-  box-shadow: 0 1px 3px rgb(24 32 80 / 0.2);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
 .fd-range:active::-webkit-slider-thumb {
   transform: scale(1.12);
@@ -247,12 +249,33 @@
   animation: fd-enter 220ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Preview stage: a cool dotted surface a step deeper than the page, so white
-   components stand out on it. */
+/* Preview stage: the panel's own colour inside a hairline frame. The component
+   is the only thing on it. */
 .fd-stage {
   color-scheme: light;
-  background-color: #eef0f8;
-  background-image: radial-gradient(rgb(48 55 95 / 0.09) 1px, transparent 1px);
-  background-size: 16px 16px;
-  color: #181d27;
+  background-color: #fafafa;
+  color: #1c1c1e;
+}
+
+/* Centres a component on the stage or in a card. It keeps the full width up to
+   its own max-width, because components size themselves with container queries. */
+.fd-center > :not([aria-hidden]) {
+  width: 100%;
+  margin-inline: auto !important;
+}
+
+/* The dot that separates list items in the docs sections. */
+.fd-list > li {
+  position: relative;
+  padding-left: 18px;
+}
+.fd-list > li::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-faint);
 }
