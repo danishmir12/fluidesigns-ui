@@ -21,6 +21,8 @@ export interface AgreementItem {
   name: string;
   /** What each person said, by person id: the id of a label. Items with fewer than two answers are left out. */
   votes: Record<string, string>;
+  /** How long it is, for video or sound. When any item has it, the meter also adds up the seconds. */
+  seconds?: number;
   /** A picture of it. */
   image?: string;
 }

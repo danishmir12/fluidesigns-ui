@@ -345,7 +345,9 @@ for (const [slug, T] of Object.entries({
   const steps = () => text(`${m} .fdam-steps > span`);
   const cells = await page.$$eval(`${m} .fdam-bar > span`, (c) => ({ all: c.length, agreed: c.filter((e) => !e.hasAttribute("data-differ")).length }));
   const head = await text(`${m} .fdam-head`);
-  ok(`agreement: the score is counted from the clips (${head})`, cells.all === 50 && cells.agreed === 38 && head.includes("76%") && head.includes("38 of 50 clips") && head.includes("Target is 80%, 2 more clips to go") && (await text(`${m} .fdam-key`)) === "38 agreed12 not agreed");
+  ok(`agreement: the score is counted from the clips (${head})`, cells.all === 50 && cells.agreed === 38 && head.includes("76%") && head.includes("38 of 50 clips") && head.includes("Target is 80%, 2 more clips to go") && (await text(`${m} .fdam-key`)) .replace(/\d+ seconds/g, "#") === "38 clips agreed#12 clips not agreed#");
+  const secs = [await text(`${m} .fdam-key`), await text(`${m} .fdam-title small`), await text(`${m} .fdam-target`)];
+  ok(`agreement: shows seconds and names the target line (${secs.join(" | ")})`, secs[1] === "5.4 seconds" && secs[2] === "Target 80%");
   const off = await page.$eval(`${m} .fdam-target`, (e) => { const r = e.getBoundingClientRect(); const c = e.parentElement.children; return Math.abs(r.x + r.width / 2 - (c[39].getBoundingClientRect().right + c[40].getBoundingClientRect().left) / 2); });
   ok(`agreement: the target line sits after the 40th of 50 blocks (${off.toFixed(1)}px off)`, off < 1);
   const f0 = await picked(); const s0 = await steps();

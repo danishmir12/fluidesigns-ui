@@ -24,6 +24,9 @@ const SPLIT: Clip[] = [
   ["4-6", "in", "in", "turn"],
 ];
 
+/** How long the clips run, in seconds. */
+const LENGTHS = [4.2, 2.8, 6.1, 3.5, 5.4, 2.2, 7.3];
+
 /** Fifty clips, `split` of them labelled differently, in the order they were filmed. */
 export function clips(split: number): AgreementItem[] {
   let done = 0;
@@ -31,6 +34,6 @@ export function clips(split: number): AgreementItem[] {
     // Spread through the fifty, as they would be.
     const differs = Math.floor(((i + 1) * split) / 50) > done;
     const [frame, ao, kw = ao, lr = ao] = differs ? SPLIT[done++ % SPLIT.length] : AGREED[(i * 3) % AGREED.length];
-    return { id: `clip-${i + 1}`, name: `Clip ${i + 1}`, votes: { ao, kw, lr }, image: `/samples/clips/${frame}.jpg` };
+    return { id: `clip-${i + 1}`, name: `Clip ${i + 1}`, votes: { ao, kw, lr }, seconds: LENGTHS[i % LENGTHS.length], image: `/samples/clips/${frame}.jpg` };
   });
 }

@@ -76,6 +76,13 @@ export function fleissKappa(items: AgreementItem[], people: AgreementPerson[]): 
   return chance >= 1 ? null : (observed - chance) / (1 - chance);
 }
 
+/** "4.2 seconds", "152 seconds", or minutes once there are more than ten. */
+function lengthOf(seconds: number): string {
+  const s = seconds < 10 ? Math.round(seconds * 10) / 10 : Math.round(seconds);
+  if (s <= 600) return `${s} ${s === 1 ? "second" : "seconds"}`;
+  return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+}
+
 function Face({ person }: { person: AgreementPerson }) {
   // Plain <img>: the library stays framework-free.
   // eslint-disable-next-line @next/next/no-img-element
@@ -110,6 +117,8 @@ export function AgreementMeter({
   const count = list.length;
   const agreed = list.filter((x) => !x.differ).length;
   const split = count - agreed;
+  const timed = list.some((x) => x.item.seconds !== undefined);
+  const secondsOf = (differ: boolean) => lengthOf(list.reduce((sum, x) => sum + (x.differ === differ ? (x.item.seconds ?? 0) : 0), 0));
   const share = count ? agreed / count : 0;
   // Rounded down, so it never claims a target that hasn't been met.
   const percent = `${Math.floor(share * 100 + 1e-9)}%`;
@@ -205,7 +214,7 @@ export function AgreementMeter({
               "aria-valuemin": 1,
               "aria-valuemax": count,
               "aria-valuenow": at + 1,
-              "aria-valuetext": current && `${current.item.name}: ${said.map((x) => `${first(x.person)} said ${x.label.name}`).join(", ")}`,
+              "aria-valuetext": current && `${current.item.name}${current.item.seconds === undefined ? "" : `, ${lengthOf(current.item.seconds)}`}: ${said.map((x) => `${first(x.person)} said ${x.label.name}`).join(", ")}`,
               onPointerDown: scrub,
               onPointerMove: scrub,
               onKeyDown: onKey,
@@ -214,15 +223,25 @@ export function AgreementMeter({
       >
         {ready && list.map(({ item, differ }, i) => <span key={item.id} data-differ={differ || undefined} data-on={(live && i === at) || undefined} />)}
         {ready && count > 0 && target !== undefined && (
-          <i className="fdam-target" data-end={target > 0.92 || undefined} style={{ left: `${target * 100}%` }} aria-hidden>
-            <span>Target</span>
+          <i className="fdam-target" data-start={target < 0.4 || undefined} style={{ left: `${target * 100}%` }} aria-hidden>
+            <span>Target {Math.round(target * 100)}%</span>
           </i>
         )}
       </div>
       {ready && count > 0 && (
         <p className="fdam-key">
-          {agreed > 0 && <span>{agreed} agreed</span>}
-          {split > 0 && <span data-differ>{split} not agreed</span>}
+          {agreed > 0 && (
+            <span>
+              {many(agreed)} agreed
+              {timed && <small>{secondsOf(false)}</small>}
+            </span>
+          )}
+          {split > 0 && (
+            <span data-differ>
+              {many(split)} not agreed
+              {timed && <small>{secondsOf(true)}</small>}
+            </span>
+          )}
         </p>
       )}
 
@@ -237,7 +256,10 @@ export function AgreementMeter({
           {current && (
             <div className="fdam-said">
               <div className="fdam-title">
-                <b>{current.item.name}</b>
+                <b>
+                  {current.item.name}
+                  {current.item.seconds !== undefined && <small>{lengthOf(current.item.seconds)}</small>}
+                </b>
                 {split > 0 && (
                   <span className="fdam-steps">
                     <span>{at >= agreed ? `${at - agreed + 1} of ${split}` : "Agreed"}</span>
