@@ -1,103 +1,57 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { LAYER_COLOR, findAnyItem, hrefFor, siblingsOf, usedIn } from "@/registry/navigation";
+import { ChevronRight } from "lucide-react";
+import { NAVIGATION, childrenOf, findAnyItem, hrefFor, siblingsOf, type NavSection } from "@/registry/navigation";
+import { CardGrid, LibraryCard } from "@/components/library/thumb";
+import { DocSection } from "@/components/library/ui";
 
-/** A pill that links to another component or page, with a dot for its layer. */
-export function ItemChip({ slug }: { slug: string }) {
-  const found = findAnyItem(slug);
-  if (!found) return null;
-  return (
-    <Link
-      href={hrefFor(slug)!}
-      data-chip={slug}
-      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12.5px] text-ink-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
-    >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: LAYER_COLOR[found.section.base] }} aria-hidden />
-      {found.item.title}
-    </Link>
-  );
-}
+const crumbLink = "rounded-md transition-colors hover:text-ink";
 
-/** "Built from" and "Used in" rows: how this item connects to other screens. */
-export function Relations({ slug }: { slug: string }) {
-  const found = findAnyItem(slug);
-  if (!found) return null;
-  const parts = found.item.composedOf ?? [];
-  const parents = usedIn(slug);
-  if (!parts.length && !parents.length) return null;
+/** Components / Category / Name, or Screens / Name. */
+export function Breadcrumb({ slug, base }: { slug?: string; base?: NavSection["base"] }) {
+  const found = slug ? findAnyItem(slug) : undefined;
+  const section = found?.section ?? NAVIGATION.find((s) => s.base === base);
+  if (!section) return null;
+  const screen = found && !found.item.parent;
+  const trail = [
+    screen ? { href: "/screens", label: "Screens" } : { href: "/components", label: "Components" },
+    ...(found ? [{ href: section.base as string, label: section.title }] : []),
+  ];
   return (
-    <div data-relations className="flex flex-col gap-2.5">
-      {parts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 w-[68px] text-[12px] font-medium text-subtle">Built from</span>
-          {parts.map((s) => (
-            <ItemChip key={s} slug={s} />
-          ))}
-        </div>
-      )}
-      {parents.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 w-[68px] text-[12px] font-medium text-subtle">Used in</span>
-          {parents.map(({ item }) => (
-            <ItemChip key={item.slug} slug={item.slug} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Breadcrumb: Layer / Item, with the layer linking to its index. */
-export function Breadcrumb({ slug }: { slug: string }) {
-  const found = findAnyItem(slug);
-  if (!found) return null;
-  return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12.5px] text-subtle">
-      <Link href={found.section.base} className="inline-flex items-center gap-1.5 hover:text-ink">
-        <span className="h-1.5 w-1.5 rounded-full" style={{ background: LAYER_COLOR[found.section.base] }} aria-hidden />
-        {found.section.title}
-      </Link>
-      <span aria-hidden>/</span>
-      {found.item.parent && findAnyItem(found.item.parent) && (
-        <>
-          <Link href={hrefFor(found.item.parent)!} className="hover:text-ink">
-            {findAnyItem(found.item.parent)!.item.title}
+    <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+      {trail.map((t) => (
+        <span key={t.href} className="inline-flex items-center gap-1.5">
+          <Link href={t.href} className={crumbLink}>
+            {t.label}
           </Link>
-          <span aria-hidden>/</span>
-        </>
-      )}
-      <span className="text-muted" aria-current="page">
-        {found.item.title}
+          <ChevronRight size={12} className="text-faint" aria-hidden />
+        </span>
+      ))}
+      <span className="text-ink" aria-current="page">
+        {found?.item.title ?? section.title}
       </span>
     </nav>
   );
 }
 
-/** Previous / next within the same layer, at the bottom of every page. */
-export function PrevNext({ slug }: { slug: string }) {
-  const { prev, next } = siblingsOf(slug);
+/** Related: the screen a component belongs to and the other components in it. */
+export function Related({ slug }: { slug: string }) {
   const found = findAnyItem(slug);
-  if (!prev && !next) return null;
+  const parent = found?.item.parent ? findAnyItem(found.item.parent) : undefined;
+  if (!found || !parent) return null;
+  const { prev, next } = siblingsOf(slug);
+  const near = childrenOf(found.section, parent.item.slug).filter((i) => i.slug !== slug);
+  // The neighbours first, then the rest of the same screen: three in total, next to the screen itself.
+  const picks = [prev?.item, next?.item, ...near].filter((i, n, all) => i && all.indexOf(i) === n).slice(0, 3) as typeof near;
   return (
-    <nav aria-label={`More ${found?.section.title.toLowerCase() ?? ""}`} data-prev-next className="grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
-      {prev ? (
-        <Link href={prev.href} className="group flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong hover:bg-surface-2">
-          <span className="inline-flex items-center gap-1 text-[12px] text-subtle">
-            <ArrowLeft size={12} className="transition-transform group-hover:-translate-x-0.5" /> Previous
-          </span>
-          <span className="text-[14px] font-medium">{prev.item.title}</span>
-        </Link>
-      ) : (
-        <span />
-      )}
-      {next && (
-        <Link href={next.href} className="group flex flex-col items-end gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-right transition-colors hover:border-line-strong hover:bg-surface-2">
-          <span className="inline-flex items-center gap-1 text-[12px] text-subtle">
-            Next <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
-          </span>
-          <span className="text-[14px] font-medium">{next.item.title}</span>
-        </Link>
-      )}
-    </nav>
+    <DocSection id="related" title="Related">
+      <div data-related>
+        <CardGrid screens>
+          <LibraryCard screen slug={parent.item.slug} title={`${parent.item.title} screen`} summary={parent.item.summary} href={hrefFor(parent.item.slug)!} />
+          {picks.map((i) => (
+            <LibraryCard key={i.slug} slug={i.slug} title={i.title} summary={i.summary} href={hrefFor(i.slug)!} />
+          ))}
+        </CardGrid>
+      </div>
+    </DocSection>
   );
 }

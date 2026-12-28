@@ -48,7 +48,7 @@ export function CodeDialog({
             type="button"
             data-get-code
             aria-label="Get code"
-            className="inline-flex h-9 flex-none items-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-medium text-on-accent shadow-xs transition-colors hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
+            className="inline-flex h-9 flex-none items-center gap-2 rounded-lg bg-ink px-3.5 text-[13px] font-medium text-on-accent shadow-xs transition-colors hover:bg-ink-2 focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none"
           >
             <Code2 size={15} />
             <span className="hidden sm:inline">Get code</span>

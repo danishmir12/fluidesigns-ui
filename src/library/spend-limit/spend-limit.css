@@ -1,17 +1,17 @@
 /* Fluidesigns Spend limit. Every value is a custom property set by spendLimitTokensToStyle(). */
 .fdul {
-  --fdul-radius: 14px;
+  --fdul-radius: 12px;
   --fdul-pad: 18px;
   --fdul-font: 13px;
   --fdul-track: 14px;
   --fdul-bg: #ffffff;
-  --fdul-surface: #f6f7fb;
-  --fdul-border: #e5e7ef;
-  --fdul-text: #1a1d2b;
-  --fdul-muted: #686e82;
-  --fdul-accent: #3b5bd9;
-  --fdul-warn: #a85a08;
-  --fdul-over: #bb3a34;
+  --fdul-surface: #f7f7f7;
+  --fdul-border: #ebebeb;
+  --fdul-text: #1c1c1e;
+  --fdul-muted: #6e6e73;
+  --fdul-accent: #3450d8;
+  --fdul-warn: #94600f;
+  --fdul-over: #c0362f;
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -30,15 +30,15 @@
 .fdul p, .fdul h3, .fdul ul { margin: 0; padding: 0; }
 .fdul ul { list-style: none; }
 .fdul svg { width: 1.15em; height: 1.15em; flex: none; }
-.fdul h3 { font-size: 1.12em; font-weight: 650; letter-spacing: -0.01em; }
-.fdul strong { font-weight: 650; }
+.fdul h3 { font-size: 1.12em; font-weight: 500; letter-spacing: -0.01em; }
+.fdul strong { font-weight: 500; }
 .fdul small { color: var(--fdul-muted); font-size: 0.96em; }
 .fdul :focus-visible { outline: 2px solid var(--fdul-accent); outline-offset: 2px; }
 
 .fdul-head { display: flex; min-height: 28px; align-items: center; justify-content: space-between; gap: 12px; }
 .fdul-used { color: var(--fdul-muted); font-variant-numeric: tabular-nums; }
 .fdul-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; margin-top: 4px !important; color: var(--fdul-muted); }
-.fdul-amount strong { color: var(--fdul-text); font-size: 2.45em; font-weight: 620; letter-spacing: -0.03em; line-height: 1.15; }
+.fdul-amount strong { color: var(--fdul-text); font-size: 2.45em; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; }
 
 /* Solid is spent, striped is expected, the pin is the limit. */
 .fdul-meter { position: relative; margin: 20px 0 14px; }
@@ -57,14 +57,14 @@
 .fdul-pace { color: color-mix(in srgb, var(--fdul-text) 82%, var(--fdul-bg)); text-wrap: pretty; }
 .fdul[data-state="warn"] .fdul-pace strong { color: var(--fdul-warn); }
 .fdul[data-state="over"] .fdul-pace strong { color: var(--fdul-over); }
-.fdul-set { height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--fdul-text); color: var(--fdul-bg) !important; font-weight: 550 !important; white-space: nowrap; }
+.fdul-set { height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--fdul-text); color: var(--fdul-bg) !important; font-weight: 500 !important; white-space: nowrap; }
 
 .fdul-action { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--fdul-border); }
 .fdul-action small { grid-column: 1 / -1; }
 .fdul-options { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--fdul-surface); }
 .fdul-options button { height: 26px; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: var(--fdul-muted); white-space: nowrap; }
 .fdul-options button:hover { color: var(--fdul-text); }
-.fdul-options button[aria-pressed="true"] { background: var(--fdul-bg); color: var(--fdul-text); font-weight: 550; box-shadow: 0 1px 2px color-mix(in srgb, var(--fdul-text) 16%, transparent); }
+.fdul-options button[aria-pressed="true"] { background: var(--fdul-bg); color: var(--fdul-text); font-weight: 500; box-shadow: 0 1px 2px color-mix(in srgb, var(--fdul-text) 16%, transparent); }
 
 /* Teams */
 .fdul-groups { margin: 14px calc(var(--fdul-pad) * -1) calc(var(--fdul-pad) * -1) !important; border-top: 1px solid var(--fdul-border); padding: 6px 0 !important; }
@@ -77,8 +77,8 @@
 li[data-state="warn"] .fdul-group-bar i { background: var(--fdul-warn); }
 li[data-state="over"] .fdul-group-bar i { background: var(--fdul-over); }
 .fdul-group-share { text-align: right; font-variant-numeric: tabular-nums; }
-li[data-state="warn"] .fdul-group-share { color: var(--fdul-warn); font-weight: 600; }
-li[data-state="over"] .fdul-group-share { color: var(--fdul-over); font-weight: 600; }
+li[data-state="warn"] .fdul-group-share { color: var(--fdul-warn); font-weight: 500; }
+li[data-state="over"] .fdul-group-share { color: var(--fdul-over); font-weight: 500; }
 .fdul-group svg { color: var(--fdul-muted); transition: transform 0.15s ease; }
 .fdul-group[aria-expanded="true"] svg { transform: rotate(180deg); }
 .fdul-group-edit { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px var(--fdul-pad) 11px; background: var(--fdul-surface); color: var(--fdul-muted); }
@@ -87,7 +87,7 @@ li[data-state="over"] .fdul-group-share { color: var(--fdul-over); font-weight: 
 .fdul-stepper button { display: grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fdul-muted); }
 .fdul-stepper button:hover:not(:disabled) { background: var(--fdul-surface); color: var(--fdul-text); }
 .fdul-stepper button:disabled { cursor: default; opacity: 0.4; }
-.fdul-stepper output { min-width: 5em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fdul-stepper output { min-width: 5em; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* Dial */
 .fdul[data-variant="dial"] { text-align: center; }
@@ -111,7 +111,7 @@ li[data-state="over"] .fdul-group-share { color: var(--fdul-over); font-weight: 
 .fdul[data-variant="strip"] .fdul-track { height: calc(var(--fdul-track) * 0.6); }
 .fdul[data-variant="strip"] .fdul-mark { top: -4px; bottom: -4px; }
 .fdul[data-variant="strip"] .fdul-amount { flex-wrap: nowrap; margin: 0 !important; white-space: nowrap; }
-.fdul[data-variant="strip"] .fdul-amount strong { font-size: 1em; font-weight: 650; letter-spacing: 0; }
+.fdul[data-variant="strip"] .fdul-amount strong { font-size: 1em; font-weight: 500; letter-spacing: 0; }
 
 .fdul-skeleton { display: flex; width: 100%; flex-direction: column; gap: 14px; }
 .fdul-skeleton span { height: 14px; border-radius: 9px; background: color-mix(in srgb, var(--fdul-text) 6%, var(--fdul-bg)); }

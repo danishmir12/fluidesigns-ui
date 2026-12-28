@@ -53,9 +53,9 @@ export const auditExportDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#181d2e"] },
-        { type: "color", key: "paperColor", label: "File preview", swatches: ["#f6f7fb", "#fbfaf7", "#ffffff"] },
-        { type: "color", key: "refusedColor", label: "Refused", swatches: ["#b83a34", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#1c1c1e"] },
+        { type: "color", key: "paperColor", label: "File preview", swatches: ["#f7f7f7", "#fbfaf7", "#ffffff"] },
+        { type: "color", key: "refusedColor", label: "Refused", swatches: ["#c0362f", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Tinted areas", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

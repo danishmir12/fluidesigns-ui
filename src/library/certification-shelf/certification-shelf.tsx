@@ -6,24 +6,24 @@ import type { Certification, CertificationShelfProps, CertificationShelfSize, Ce
 import "./certification-shelf.css";
 
 export const CERTIFICATION_SHELF_BASE_TOKENS: CertificationShelfTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   sealSize: 46,
   background: "#ffffff",
-  surface: "#f6f7fb",
-  borderColor: "#e4e7f0",
-  textColor: "#181d2e",
-  mutedColor: "#646b82",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
   accent: "#3450d8",
-  warnColor: "#96590c",
-  dangerColor: "#b83a34",
+  warnColor: "#94600f",
+  dangerColor: "#c0362f",
 };
 
 export const CERTIFICATION_SHELF_SIZES: Record<CertificationShelfSize, Partial<CertificationShelfTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, sealSize: 40 },
-  md: { fontSize: 13, padding: 18, radius: 14, sealSize: 46 },
-  lg: { fontSize: 14, padding: 24, radius: 16, sealSize: 56 },
+  sm: { fontSize: 12, padding: 14, radius: 10, sealSize: 40 },
+  md: { fontSize: 13, padding: 18, radius: 12, sealSize: 46 },
+  lg: { fontSize: 14, padding: 24, radius: 14, sealSize: 56 },
 };
 
 export const CERTIFICATION_SHELF_VARIANTS: Record<CertificationShelfVariant, { label: string; description: string }> = {

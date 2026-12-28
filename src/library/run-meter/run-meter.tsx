@@ -6,24 +6,24 @@ import type { RunMeterItem, RunMeterProps, RunMeterSize, RunMeterTokens, RunMete
 import "./run-meter.css";
 
 export const RUN_METER_BASE_TOKENS: RunMeterTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   barHeight: 14,
   background: "#ffffff",
-  surface: "#f5f7fc",
-  borderColor: "#e4e7f0",
-  textColor: "#1b1f2a",
-  mutedColor: "#646b7d",
-  timeColor: "#3350c8",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  timeColor: "#3450d8",
   costColor: "#14806f",
-  limitColor: "#a8560c",
+  limitColor: "#94600f",
 };
 
 export const RUN_METER_SIZES: Record<RunMeterSize, Partial<RunMeterTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, barHeight: 11 },
-  md: { fontSize: 13, padding: 18, radius: 14, barHeight: 14 },
-  lg: { fontSize: 14, padding: 24, radius: 16, barHeight: 18 },
+  sm: { fontSize: 12, padding: 14, radius: 10, barHeight: 11 },
+  md: { fontSize: 13, padding: 18, radius: 12, barHeight: 14 },
+  lg: { fontSize: 14, padding: 24, radius: 14, barHeight: 18 },
 };
 
 export const RUN_METER_VARIANTS: Record<RunMeterVariant, { label: string; description: string }> = {

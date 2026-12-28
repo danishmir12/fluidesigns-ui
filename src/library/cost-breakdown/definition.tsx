@@ -54,8 +54,8 @@ export const costBreakdownDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#3b5bd9", "#0f766e", "#7048c8", "#1a1d2b"] },
-        { type: "color", key: "series1", label: "Series 1", swatches: ["#3b5bd9", "#2f4b8f"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#0f766e", "#7048c8", "#1c1c1e"] },
+        { type: "color", key: "series1", label: "Series 1", swatches: ["#3450d8", "#2f4b8f"] },
         { type: "color", key: "series2", label: "Series 2", swatches: ["#e8734a", "#c2553a"] },
         { type: "color", key: "series3", label: "Series 3", swatches: ["#1c9c86", "#0f766e"] },
         { type: "color", key: "series4", label: "Series 4", swatches: ["#d99a1c", "#b7791f"] },

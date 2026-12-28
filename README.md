@@ -2,18 +2,29 @@
 
 The Fluidesigns AI screen library: the product screens AI companies need and can't find anywhere else, each one ready to explore, customise and export.
 
-A screen type is built as a **kit**: a set of components you compose into the screen yourself, plus an example screen put together from them. Each component has a live playground (variants × sizes × states), a control panel bound to its design tokens, and code export that reflects the selected configuration. Exports are only offered for formats that are tested (kit components offer React, Next.js, CSS and TypeScript; the example screen React and Next.js). Configurations are encoded in the URL, so you can share an exact setup with the team.
+Every **component** works alone: a live playground (variants × sizes × states), a Customise panel bound to its design tokens, and code that follows the chosen setup. A **screen** is an example put together from components. Exports are only offered for formats that are tested (components: React, Next.js, CSS and TypeScript; screens: React and Next.js). The configuration is kept in the URL.
 
-The site is grouped by the layers of the AI stack. Only built screens are listed, and a layer appears once it has one:
+| Route | What is there |
+| --- | --- |
+| `/` | Home, with its own top bar and no sidebar |
+| `/components`, `/components/<slug>` | The gallery of live previews, and a page per component |
+| `/screens`, `/screens/<slug>` | The example screens |
+| `/category/<data, private-ai, evals, agents>` | The same, by layer of the AI stack |
+| `/previews/<slug>` | Scripted demos |
+| `/foundations/<slug>` | Colours, type, spacing and the rest ("Design system" in the sidebar) |
 
-| Layer | Route | Built |
-| --- | --- | --- |
-| **Data for AI** | `/data` | Annotation review kit (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail kit (licence record, transformation trail, access ledger, evidence pack) |
-| **Private AI and deployment** | `/private-ai` | Deployment console kit (model placement, trust check, traffic split, live logs); Security and access kit (sign-on policy, role matrix, residency map, key custody, certification shelf, audit export) |
-| **Testing and monitoring** | `/evals` | Usage and cost kit (spend forecast, spend limit, cost breakdown, spend alerts) |
-| **Agents and decisions** | `/agents` | Agent run kit (run controls, run steps, step reasoning, run meter) |
+| Category | Screens and their components |
+| --- | --- |
+| **Data for AI** | Annotation review (queue bar, player, label timeline, review decision, guideline card, agreement meter); Provenance and licence trail (licence record, transformation trail, access ledger, evidence pack) |
+| **Private AI and deployment** | Deployment console (model placement, trust check, traffic split, live logs); Security and access (sign-on policy, role matrix, residency map, key custody, certification shelf, audit export) |
+| **Testing and monitoring** | Usage and cost (spend forecast, spend limit, cost breakdown, spend alerts) |
+| **Agents and decisions** | Agent run (run controls, run steps, step reasoning, run meter) |
 
-`/` lists every kit with its components; ⌘K / Ctrl+K jumps to anything. The sidebar is an accordion: one kit open at a time. The platform UI is a light, blue-tinted theme; library components ship their own light theme and are shown on a dotted stage.
+⌘K / Ctrl+K jumps to anything. The sidebar lists every component alphabetically. Addresses from before the move (`/data/label-timeline`, `/atoms/…`) redirect; see `next.config.ts`.
+
+### Visual rules
+
+Neutral greys on white, hairline borders, weights 400 and 500, and one accent. Colour is for data and status: no tinted icon tiles, tinted status pills or gradients. A status is coloured text or a small mark, a primary button is ink, and only the current thing carries the accent. Library components share this palette through the defaults in their token tables.
 
 The earlier atoms / molecules / pages library (Data Table, Modal, Metric card, Chart and the other atoms, and the Dashboard page) is archived in [`archive/atomic-library`](archive/atomic-library/README.md), with steps to bring a component back.
 
@@ -43,10 +54,7 @@ npm run dev        # http://localhost:3000
 
 ```
 src/
-  app/                         Routes: / (home), /[layer] (layer index, e.g. /data),
-                               /[layer]/[slug] (a kit's page, or a component's playground),
-                               /previews/[slug] (one tab per built screen), /foundations/[slug] (not in the sidebar).
-                               Archived /atoms, /molecules, /pages and /components links redirect to /.
+  app/                         Routes, as listed above
   library/                     The library itself
     label-timeline/            One kit component (same layout for every one)
       label-timeline.tsx       Component (exported verbatim)
@@ -55,7 +63,7 @@ src/
       definition.tsx           Playground config via kitDefinition(): axes, controls, docs, demo, code
   templates/
     annotation-review/         Example screen composed from the kit, its layout CSS and sample data
-                               (exported verbatim on the kit page; also the playgrounds' sample data)
+                               (exported verbatim on the screen's page; also the playgrounds' sample data)
     provenance-trail/          The same for the Provenance and licence trail kit
     deployment-console/        The same for the Deployment console kit
     security-access/           The same for the Security and access kit
@@ -67,12 +75,13 @@ src/
     components.ts              Map of slug → component definition
     types.ts                   ComponentDefinition, controls, code tabs
   components/
-    playground/                Generic playground, control panel, code viewer
-    kit/                       Kit page: component cards, the example screen, its code
+    playground/                Component page: preview, Customise panel, code viewer
+    kit/                       Screen page: the example, its code and its components; examples.tsx maps them
+    library/                   Page layout, galleries and the live thumbnail cards
     previews/                  Demo player for the /previews page (scripted interactions)
     foundations/               Foundation pages
-    nav/                       Layer index, breadcrumb, prev / next
-    shell/                     Sidebar (collapsible, Ctrl/⌘ + \) and command palette
+    nav/                       Breadcrumb and related components
+    shell/                     Site frame, sidebar (collapsible, Ctrl/⌘ + \), command palette, footer
   lib/
     tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
     codegen.ts                 Helpers for code generation
@@ -93,7 +102,7 @@ Every component definition declares three independent axes (`variants`, `sizes`,
 
 ### Adding a screen
 
-Build a screen type as a kit: its components in `src/library/`, each registered with `parent` set to the kit's slug, and the kit item listing them in `composedOf`. Put an example screen in `src/templates/<kit>/` and register it in `src/components/kit/kit-page.tsx`. For each component:
+Build a screen type as a kit: its components in `src/library/`, each registered with `parent` set to the kit's slug, and the kit item listing them in `composedOf`. Put an example screen in `src/templates/<kit>/` and register it in `src/components/kit/examples.tsx`. For each component:
 
 
 1. Create `src/library/<name>/` with `<name>.tsx`, `<name>.css` and `types.ts`. Keep it self-contained (React + `radix-ui` + `lucide-react` only) so it can be exported as-is.

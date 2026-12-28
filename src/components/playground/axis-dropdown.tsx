@@ -35,12 +35,12 @@ export function AxisDropdown({
           aria-label={`${axis.label}: ${axisLabel(axis, value)}`}
           data-axis={axis.key}
           className={cn(
-            "group inline-flex h-8 min-w-0 items-center gap-2 rounded-md border border-line bg-surface pr-2 pl-2.5 text-left text-[12.5px] shadow-xs transition-colors hover:border-line-strong data-[state=open]:border-line-strong data-[state=open]:bg-surface-2/60",
-            full && "w-full",
+            "group inline-flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-2 text-left text-[13px] transition-colors",
+            full ? "w-full border border-line bg-surface hover:border-line-strong" : "hover:bg-surface-3/70 data-[state=open]:bg-surface-3/70",
           )}
         >
-          {!full && <span className="flex-none text-subtle">{axis.label}</span>}
-          <span className="min-w-0 flex-1 truncate font-medium text-ink">{axisLabel(axis, value)}</span>
+          {!full && <span className="flex-none font-medium text-ink">{axis.label}</span>}
+          <span className={cn("min-w-0 flex-1 truncate", full ? "text-ink" : "text-muted")}>{axisLabel(axis, value)}</span>
           {multi && count > 1 && (
             <span className="flex-none rounded bg-surface-2 px-1.5 text-[11px] font-medium text-muted tabular-nums">{count}</span>
           )}
@@ -52,7 +52,7 @@ export function AxisDropdown({
           align="start"
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-[248px] overflow-y-auto rounded-lg border border-line bg-surface p-1 text-[13px] shadow-md"
+          className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-[248px] overflow-y-auto rounded-xl bg-surface p-1 text-[13px] shadow-md"
         >
           {axis.hint && <div className="px-2 pt-1.5 pb-1 text-[11.5px] leading-4 text-subtle">{axis.hint}</div>}
           {groups.map((group, gi) => {
@@ -63,7 +63,7 @@ export function AxisDropdown({
                 {gi > 0 && <DropdownMenu.Separator className="-mx-1 my-1 h-px bg-line" />}
                 {group && (
                   <DropdownMenu.Label className="px-2 pt-1.5 pb-1">
-                    <div className="text-[11px] font-semibold tracking-[0.05em] text-subtle uppercase">{group.label}</div>
+                    <div className="text-[11px] font-medium text-subtle">{group.label}</div>
                     {group.hint && <div className="text-[11.5px] leading-4 text-subtle">{group.hint}</div>}
                   </DropdownMenu.Label>
                 )}
@@ -84,7 +84,7 @@ export function AxisDropdown({
                         className={cn(
                           "grid h-4 w-4 flex-none place-items-center border transition-colors",
                           groupSingle ? "rounded-full" : "rounded-[4px]",
-                          active ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface",
+                          active ? "border-ink bg-ink text-on-accent" : "border-line-strong bg-surface",
                         )}
                       >
                         {active &&

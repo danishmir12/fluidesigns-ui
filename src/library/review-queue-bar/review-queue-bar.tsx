@@ -6,24 +6,24 @@ import type { ReviewQueueBarProps, ReviewQueueBarSize, ReviewQueueBarTokens, Rev
 import "./review-queue-bar.css";
 
 export const REVIEW_QUEUE_BAR_BASE_TOKENS: ReviewQueueBarTokens = {
-  radius: 14,
+  radius: 12,
   height: 36,
   fontSize: 13,
   background: "#ffffff",
-  floatingBackground: "#14182b",
-  borderColor: "#e9e9eb",
-  textColor: "#181d27",
-  mutedColor: "#717680",
-  accent: "#2a4bd7",
-  acceptColor: "#12805c",
-  fixColor: "#b86e00",
-  rejectColor: "#cf3b2c",
+  floatingBackground: "#1c1c1e",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  accent: "#3450d8",
+  acceptColor: "#1d7f4f",
+  fixColor: "#94600f",
+  rejectColor: "#c0362f",
 };
 
 export const REVIEW_QUEUE_BAR_SIZES: Record<ReviewQueueBarSize, Partial<ReviewQueueBarTokens>> = {
-  sm: { height: 30, fontSize: 12, radius: 12 },
-  md: { height: 36, fontSize: 13, radius: 14 },
-  lg: { height: 42, fontSize: 14, radius: 16 },
+  sm: { height: 30, fontSize: 12, radius: 10 },
+  md: { height: 36, fontSize: 13, radius: 12 },
+  lg: { height: 42, fontSize: 14, radius: 14 },
 };
 
 export const REVIEW_QUEUE_BAR_VARIANTS: Record<ReviewQueueBarVariant, { label: string; description: string }> = {

@@ -6,23 +6,23 @@ import type { EvidenceFormat, EvidencePackProps, EvidencePackSize, EvidencePackS
 import "./evidence-pack.css";
 
 export const EVIDENCE_PACK_BASE_TOKENS: EvidencePackTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f7f8fa",
-  deskColor: "#e9eeec",
-  borderColor: "#e6e7ec",
-  textColor: "#1b1f2a",
-  mutedColor: "#6a7080",
-  accent: "#1f6f5c",
-  errorColor: "#b93a32",
+  surface: "#f7f7f7",
+  deskColor: "#f3f3f3",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  accent: "#3450d8",
+  errorColor: "#c0362f",
 };
 
 export const EVIDENCE_PACK_SIZES: Record<EvidencePackSize, Partial<EvidencePackTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12 },
-  md: { fontSize: 13, padding: 18, radius: 14 },
-  lg: { fontSize: 14, padding: 24, radius: 16 },
+  sm: { fontSize: 12, padding: 14, radius: 10 },
+  md: { fontSize: 13, padding: 18, radius: 12 },
+  lg: { fontSize: 14, padding: 24, radius: 14 },
 };
 
 export const EVIDENCE_PACK_VARIANTS: Record<EvidencePackVariant, { label: string; description: string }> = {

@@ -14,25 +14,25 @@ import type {
 import "./licence-record.css";
 
 export const LICENCE_RECORD_BASE_TOKENS: LicenceRecordTokens = {
-  radius: 14,
+  radius: 12,
   padding: 18,
   fontSize: 13,
   sealSize: 68,
   background: "#ffffff",
-  surface: "#f7f8fa",
-  borderColor: "#e6e7ec",
-  textColor: "#1b1f2a",
-  mutedColor: "#6a7080",
-  sealColor: "#1f6f5c",
-  allowedColor: "#1f7a55",
-  limitedColor: "#a5650f",
-  prohibitedColor: "#b93a32",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  sealColor: "#3450d8",
+  allowedColor: "#1d7f4f",
+  limitedColor: "#94600f",
+  prohibitedColor: "#c0362f",
 };
 
 export const LICENCE_RECORD_SIZES: Record<LicenceRecordSize, Partial<LicenceRecordTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 12, sealSize: 54 },
-  md: { fontSize: 13, padding: 18, radius: 14, sealSize: 68 },
-  lg: { fontSize: 14, padding: 24, radius: 16, sealSize: 84 },
+  sm: { fontSize: 12, padding: 14, radius: 10, sealSize: 54 },
+  md: { fontSize: 13, padding: 18, radius: 12, sealSize: 68 },
+  lg: { fontSize: 14, padding: 24, radius: 14, sealSize: 84 },
 };
 
 export const LICENCE_RECORD_VARIANTS: Record<LicenceRecordVariant, { label: string; description: string }> = {

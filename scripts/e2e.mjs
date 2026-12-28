@@ -17,30 +17,39 @@ page.on("console", (m) => { if (["error", "warn"].includes(m.type())) errors.pus
 page.on("pageerror", (e) => errors.push(`[pageerror] ${e.message}`));
 const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? "PASS" : "FAIL"}  ${name}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const AR = "/data/annotation-review";
+const AR = "/screens/annotation-review";
 const KIT = ["review-queue-bar", "annotation-player", "label-timeline", "review-decision", "guideline-card", "agreement-meter"];
-const PT = "/data/provenance-trail";
+const PT = "/screens/provenance-trail";
 const KIT2 = ["licence-record", "transformation-trail", "access-ledger", "evidence-pack"];
-const DC = "/private-ai/deployment-console";
+const DC = "/screens/deployment-console";
 const KIT_DC = ["model-placement", "trust-check", "traffic-split", "live-logs"];
-const SA = "/private-ai/security-access";
+const SA = "/screens/security-access";
 const KIT_SA = ["sign-on-policy", "role-matrix", "residency-map", "key-custody", "certification-shelf", "audit-export"];
-const UC = "/evals/usage-cost";
+const UC = "/screens/usage-cost";
 const KIT3 = ["spend-forecast", "spend-limit", "cost-breakdown", "spend-alerts"];
-const AG = "/agents/agent-run";
+const AG = "/screens/agent-run";
 const KIT4 = ["run-controls", "run-steps", "step-reasoning", "run-meter"];
 /** Every kit on the site, in navigation order. A new kit needs one line here; the structure checks below read it. */
 const SCREENS = [
-  { base: "/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
-  { base: "/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
-  { base: "/private-ai", layer: "Private AI and deployment", slug: "deployment-console", title: "Deployment console", parts: KIT_DC },
-  { base: "/private-ai", layer: "Private AI and deployment", slug: "security-access", title: "Security and access", parts: KIT_SA },
-  { base: "/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
-  { base: "/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
+  { base: "/category/data", layer: "Data for AI", slug: "annotation-review", title: "Annotation review", parts: KIT },
+  { base: "/category/data", layer: "Data for AI", slug: "provenance-trail", title: "Provenance and licence trail", parts: KIT2 },
+  { base: "/category/private-ai", layer: "Private AI and deployment", slug: "deployment-console", title: "Deployment console", parts: KIT_DC },
+  { base: "/category/private-ai", layer: "Private AI and deployment", slug: "security-access", title: "Security and access", parts: KIT_SA },
+  { base: "/category/evals", layer: "Testing and monitoring", slug: "usage-cost", title: "Usage and cost", parts: KIT3 },
+  { base: "/category/agents", layer: "Agents and decisions", slug: "agent-run", title: "Agent run", parts: KIT4 },
 ];
 const BASES = [...new Set(SCREENS.map((s) => s.base))];
-const LAYERS = [...new Set(SCREENS.map((s) => s.layer))];
+const PARTS = SCREENS.flatMap((s) => s.parts);
 const ex = "[data-kit-example]";
+
+/** Preview and code sit behind one switch; the code is only on the page in Code view. */
+async function showView(view) {
+  await page.click(`[data-view="${view}"]`);
+  await sleep(150);
+}
+const codeTabs = () => page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
+const titles = (sel) => page.$$eval(sel, (els) => els.map((e) => e.textContent.trim()));
+const sorted = (list) => [...list].sort((a, b) => a.localeCompare(b)).join();
 
 // Axis dropdowns (variant / size / state) in the playground toolbar.
 async function openAxis(axis) {
@@ -74,7 +83,7 @@ await page.setViewport({ width: 1440, height: 1000 });
 await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
 await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPage: true });
 {
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()));
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card));
   ok(`kit page lists its 6 components (${cards.join(", ")})`, cards.join() === KIT.join());
   const parts = await page.$eval(ex, (r) => [".fdrq", ".fdap", ".fdlt", ".fdrd", ".fdgc", ".fdam"].filter((c) => r.querySelector(c)).length);
   ok(`the example screen is composed from all 6 (${parts})`, parts === 6);
@@ -144,7 +153,8 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   await page.click(`${ex} .fdap-play`); await sleep(900); await page.click(`${ex} .fdap-play`);
   const after = await clock();
   ok(`play advances the player and the timeline together (${before[0]} -> ${after[0]} / ${after[1]})`, after[0] !== before[0] && after[0] === after[1]);
-  const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
+  await showView("code");
+  const tabs = await codeTabs();
   const code = await page.evaluate(() => document.body.textContent.includes("export function AnnotationReviewScreen"));
   ok(`example code is offered for React and Next.js (${tabs})`, tabs === "React,Next.js" && code);
 }
@@ -153,7 +163,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
 {
   await page.goto(`${BASE}${PT}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: SHOTS + "/provenance-trail-kit-1440.png", fullPage: true });
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card).join());
   const parts = await page.$eval(ex, (r) => [".fdlr", ".fdtt", ".fdal", ".fdep"].filter((c) => r.querySelector(c)).length);
   ok(`provenance kit lists its 4 components and the example uses all ${parts}`, cards === KIT2.join() && parts === 4);
   await sleep(1000);
@@ -204,13 +214,13 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`leaving out a part shortens the pack (${size}); building shows a receipt and adds a ledger entry`, size === "35 pages" && done && (await rows()) === all + 1 && (await text(`${ex} .fdal-row`)).includes("Evidence pack"));
 
   // On their own playgrounds.
-  await page.goto(`${BASE}/data/transformation-trail`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/transformation-trail`, { waitUntil: "networkidle0" });
   await pick("state", "Step edited later");
   await page.click("[data-preview-card] .fdtt-btn");
   ok("an edited step breaks the chain, and the check names the step", await waitText("[data-preview-card] .fdtt-verdict", "Chain breaks at step 6, Quality checked"));
   await page.focus("[data-preview-card] .fdtt-compare input"); await page.keyboard.press("ArrowLeft"); await sleep(50);
   ok("the before and after handle moves with the arrow keys", (await page.$eval("[data-preview-card] .fdtt-compare", (e) => e.style.getPropertyValue("--at"))) === "49%");
-  await page.goto(`${BASE}/data/evidence-pack`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/evidence-pack`, { waitUntil: "networkidle0" });
   const hidden = await count("[data-preview-card] .fdep-redacted");
   await page.click("[data-preview-card] .fdep-switch"); await sleep(80);
   ok("Black out names covers the signature, and switching it off shows it", hidden === 1 && (await count("[data-preview-card] .fdep-redacted")) === 0 && (await text("[data-preview-card] .fdep-cover")).includes("Priya Nair"));
@@ -220,7 +230,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
 {
   await page.goto(`${BASE}${DC}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: SHOTS + "/deployment-console-kit-1440.png", fullPage: true });
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card).join());
   const parts = await page.$eval(ex, (r) => [".fdmp", ".fdtc", ".fdts", ".fdll"].filter((c) => r.querySelector(c)).length);
   await sleep(1500);
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
@@ -272,10 +282,10 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   await page.click(`${ex} .fdtc-check`); await sleep(100);
   const asking = await text(`${ex} .fdtc-verdict strong`);
   ok(`Check again asks the machine and updates the time (${asking})`, asking.startsWith("Asking") && (await waitText(`${ex} .fdtc-verdict`, "Checked just now")));
-  await page.goto(`${BASE}/private-ai/trust-check`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/trust-check`, { waitUntil: "networkidle0" });
   await pick("state", "Build changed");
   ok("a changed build is named and drawn in red", (await text("[data-preview-card] .fdtc-verdict strong")) === "This is not the build you approved" && (await count("[data-preview-card] .fdtc-cells [data-differs]")) > 20);
-  await page.goto(`${BASE}/private-ai/live-logs`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/live-logs`, { waitUntil: "networkidle0" });
   const card = "[data-preview-card]";
   const total = () => page.$$eval(`${card} .fdll-levels span`, (s) => s.reduce((n, x) => n + Number(x.textContent), 0));
   const n0 = await total(); await sleep(1500); const n1 = await total();
@@ -292,7 +302,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
 {
   await page.goto(`${BASE}${SA}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: SHOTS + "/security-access-kit-1440.png", fullPage: true });
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card).join());
   const parts = await page.$eval(ex, (r) => [".fdsp", ".fdpm", ".fdzm", ".fdkc", ".fdcs", ".fdax"].filter((c) => r.querySelector(c)).length);
   ok(`security kit lists its 6 components and the example uses all ${parts}`, cards === KIT_SA.join() && parts === 6);
   await sleep(1000);
@@ -379,7 +389,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`the exported file matches (${file.name}, ${lines.length - 1} events)`, lines.length - 1 === wanted && lines[0] === "time,actor,action,target,result,ip" && !file.t.includes("session.started") && !/\d+\.\d+\.\d+\.\d+/.test(file.t) && file.t.includes("role.updated") && file.shown.endsWith(file.hash) && file.name.endsWith(".csv"));
 
   // The boundary switch sits outside the stage and swaps the map.
-  await page.goto(`${BASE}/private-ai/residency-map`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/residency-map`, { waitUntil: "networkidle0" });
   await page.click("[data-preview-top] [data-region=in]"); await sleep(200);
   const india = await text("[data-preview-card] .fdzm");
   await pick("state", "Outside the boundary");
@@ -391,7 +401,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   await page.goto(`${BASE}${UC}`, { waitUntil: "networkidle0" });
   await page.screenshot({ path: SHOTS + "/usage-cost-kit-1440.png", fullPage: true });
   const text = (sel) => page.$eval(sel, (e) => e.textContent);
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card).join());
   const parts = await page.$eval(ex, (r) => [".fdusf", ".fdul", ".fducb", ".fdual"].filter((c) => r.querySelector(c)).length);
   ok(`usage kit lists its 4 components and the example uses all ${parts}`, cards === KIT3.join() && parts === 4);
   await sleep(1000);
@@ -436,7 +446,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok(`opening an item shows its own forecast (${t1}), closing it goes back (${t2}), an alert opens its cause (${t3}, ${tab})`, t1 !== "All spend" && t2 === "All spend" && t3 === "Task planner" && tab === "Feature" && !!(await page.$(`${ex} .fducb-parts`)));
 
   // On their own playgrounds.
-  await page.goto(`${BASE}/evals/spend-forecast`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/spend-forecast`, { waitUntil: "networkidle0" });
   const card = "[data-preview-card]";
   await page.focus(`${card} .fdusf-plot`);
   for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowLeft");
@@ -448,7 +458,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const bars = await page.$$eval(`${card} .fdusf-bars span`, (b) => [b.length, b.filter((x) => x.hasAttribute("data-expected")).length].join());
   ok(`Per day shows 31 bars, 9 of them expected (${bars})`, bars === "31,9");
 
-  await page.goto(`${BASE}/evals/spend-alerts`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/spend-alerts`, { waitUntil: "networkidle0" });
   const bells = () => page.$$eval(`${card} .fdual-point`, (b) => b.map((x) => x.getAttribute("aria-valuenow")).join());
   const b0 = await bells();
   const bell = await (await page.$$(`${card} .fdual-point`))[1].boundingBox();
@@ -463,7 +473,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   while (await page.$(`${card} .fdual-done`)) { await page.click(`${card} .fdual-done`); await sleep(50); }
   ok("Done clears the alerts", (await text(`${card} .fdual`)).includes("Nothing needs you right now"));
 
-  await page.goto(`${BASE}/evals/spend-limit`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/spend-limit`, { waitUntil: "networkidle0" });
   await pick("state", "No limit set");
   await page.click(`${card} .fdul-set`); await sleep(80);
   ok(`Set a limit starts above what is expected (${await text(`${card} .fdul-amount`)})`, (await text(`${card} .fdul-pace`)).startsWith("On track"));
@@ -476,7 +486,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   const text = (sel) => page.$eval(sel, (e) => e.textContent);
   const count = (sel) => page.$$eval(sel, (e) => e.length);
   const click = async (sel, wait = 100) => { await page.click(sel); await sleep(wait); };
-  const cards = await page.$$eval("[data-kit-grid] a", (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
+  const cards = await page.$$eval("[data-kit-grid] [data-card]", (as) => as.map((a) => a.dataset.card).join());
   const parts = await page.$eval(ex, (r) => [".fdrc", ".fdrs", ".fdsr", ".fdrm"].filter((c) => r.querySelector(c)).length);
   ok(`agent run kit lists its 4 components and the example uses all ${parts}`, cards === KIT4.join() && parts === 4);
   const look = () => page.$eval(ex, (r) => r.textContent);
@@ -523,7 +533,7 @@ await page.screenshot({ path: SHOTS + "/annotation-review-kit-1440.png", fullPag
   ok("raising the limit lets it finish", (await waitText(`${ex} .fdrc-text`, "Skipper is done", 20000)) && (await text(`${ex} .fdrs-head p`)) === "8 of 8 done");
 
   // The playground's own Play control.
-  await page.goto(`${BASE}/agents/run-steps`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/run-steps`, { waitUntil: "networkidle0" });
   const s0 = await text("[data-preview-card] .fdrs"); await sleep(500);
   const still = s0 === (await text("[data-preview-card] .fdrs"));
   await click("[data-preview-top] [data-run-player]", 900);
@@ -563,7 +573,7 @@ const PLAYGROUNDS = {
 };
 for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const screen = SCREENS.find((s) => s.parts.includes(slug));
-  await page.goto(`${BASE}${screen.base}/${slug}`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/${slug}`, { waitUntil: "networkidle0" });
   const sel = `[data-preview-card] ${P.root}`;
   const seen = [];
   for (const [label, value] of P.variants) {
@@ -576,14 +586,15 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   let states = 0;
   for (const label of P.states) { await pick("state", label); if (await page.$(sel)) states++; }
   await resetAxis("state");
-  const tabs = await page.$$eval('[aria-label="Code format"] [role=tab]', (t) => t.map((x) => x.textContent).join());
+  await showView("code");
+  const tabs = await codeTabs();
   const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`${screen.layer}/${screen.title}/`.replace(/\s/g, "")));
+  ok(`${slug}: ${P.variants.length} variants, sizes ${sizes.join("/")}, ${states} states, ${tabs}, ${crumbs}`, seen.every(Boolean) && sizes.join() === "sm,lg,md" && states === P.states.length && tabs === "React,Next.js,CSS,TypeScript" && crumbs.startsWith(`Components${screen.layer}`.replace(/\s/g, "")));
 }
 
 // Component behaviour.
 {
-  await page.goto(`${BASE}/data/review-decision`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/review-decision`, { waitUntil: "networkidle0" });
   const card = "[data-preview-card]";
   const out = () => page.$eval(`${card} .fdrd`, (r) => r.querySelector(".fdrd-outcome-line")?.textContent ?? "");
   const by = () => page.$eval(`${card} .fdrd`, (r) => r.querySelector(".fdrd-by")?.textContent ?? "");
@@ -605,7 +616,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.keyboard.press("a"); await page.keyboard.press("r"); await sleep(80);
   ok(`no key hints and no letter shortcuts (${hints} hints)`, hints === 0 && (await out()) === "" && !(await page.$(`${card} .fdrd-drawer`)));
 
-  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/label-timeline`, { waitUntil: "networkidle0" });
   const clockT = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
   const c0 = await clockT();
   const ruler = await (await page.$("[data-preview-card] .fdlt-ruler")).boundingBox();
@@ -639,7 +650,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? "");
   ok(`segments select, arrows move along a track (${sel}; ${focused.slice(0, 30)})`, sel === 5 && focused.startsWith("Consensus: Stir"));
 
-  await page.goto(`${BASE}/data/annotation-player`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/annotation-player`, { waitUntil: "networkidle0" });
   const t0 = await page.$eval("[data-preview-card] .fdap-time strong", (e) => e.textContent);
   await page.click("[data-preview-card] .fdap-play"); await sleep(800); await page.click("[data-preview-card] .fdap-play");
   const t1 = await page.$eval("[data-preview-card] .fdap-time strong", (e) => e.textContent);
@@ -648,7 +659,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const boxes = await page.$$eval("[data-preview-card] .fdap-box-tag", (b) => b.map((x) => x.textContent).join());
   ok(`player plays (${t0} -> ${t1}), steps frames (${frames}), labels boxes (${boxes})`, t0 !== t1 && /^F\d+$/.test(frames) && boxes.length > 0);
 
-  await page.goto(`${BASE}/data/review-queue-bar`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/review-queue-bar`, { waitUntil: "networkidle0" });
   const dis = await page.$eval("[data-preview-card] .fdrq-submit", (b) => b.disabled);
   await pick("state", "Ready to submit");
   await page.click("[data-preview-card] .fdrq-submit");
@@ -657,7 +668,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`queue bar shows no key chips (${kbds})`, kbds === 0);
   // Floating: a dark pill with a real width (it used to collapse and render light).
   const fcfg = Buffer.from(JSON.stringify({ variant: "floating" })).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  await page.goto(`${BASE}/data/review-queue-bar?config=${fcfg}`, { waitUntil: "networkidle0" }); await sleep(150);
+  await page.goto(`${BASE}/components/review-queue-bar?config=${fcfg}`, { waitUntil: "networkidle0" }); await sleep(150);
   const fl = await page.$eval("[data-preview-card] .fdrq", (r) => {
     const rgb = getComputedStyle(r).backgroundColor.match(/\d+/g).map(Number);
     const title = r.querySelector(".fdrq-title").getBoundingClientRect();
@@ -668,16 +679,18 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 
 /* ------------------------------ Recording switch ----------------------------- */
 {
-  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
+  await page.goto(`${BASE}/components/label-timeline`, { waitUntil: "networkidle0" });
   const group = "[data-preview-top] [role=radiogroup][aria-label=Recording]";
   const sw = await page.$$eval(`${group} [role=radio]`, (b) => b.map((x) => `${x.dataset.recording}:${x.getAttribute("aria-checked")}`).join());
   const inside = await page.$$eval("[data-preview-card] [role=radiogroup][aria-label=Recording]", (g) => g.length);
   const swBox = await (await page.$(group)).boundingBox();
   const cardBox = await (await page.$("[data-preview-card]")).boundingBox();
+  const closedAtFirst = !(await page.$("[data-customise-panel]"));
+  await page.click("[data-customise]"); await sleep(150);
   await page.click(`${group} [data-recording=call]`); await sleep(250);
   const afterCall = await page.$eval("[data-preview-card] .fdlt", (r) => r.querySelectorAll(".fdlt-wave rect").length);
   const panel = await page.evaluate(() => [...document.querySelectorAll("[role=radio], button")].filter((b) => b.checkVisibility() && b.textContent.trim() === "Support call" && !b.closest("[data-preview-top]")).map((b) => b.getAttribute("aria-checked") ?? b.getAttribute("aria-pressed") ?? b.dataset.state).join());
-  ok(`Video / Call switch sits above the card, outside the stage (${sw}, ${inside} inside), and swaps the recording (${afterCall} bars); side panel follows (${panel})`, sw === "video:true,call:false" && inside === 0 && swBox.y + swBox.height <= cardBox.y && afterCall > 40 && (panel === "" || /true|on|checked/.test(panel)));
+  ok(`Video / Call switch sits above the card, outside the stage (${sw}, ${inside} inside), and swaps the recording (${afterCall} bars); the Customise panel is closed until asked for and follows (${panel})`, closedAtFirst && sw === "video:true,call:false" && inside === 0 && swBox.y + swBox.height <= cardBox.y && afterCall > 40 && /true|on|checked/.test(panel));
   // Play runs the playhead until Pause; nothing moves before that.
   const clock = () => page.$eval("[data-preview-card] .fdlt-clock", (e) => e.textContent);
   const p0 = await clock(); await sleep(400); const p1 = await clock();
@@ -698,41 +711,71 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 /* ------------------------------- Site structure ------------------------------ */
 {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-  const map = await page.$$eval("[data-system-map] h2", (hs) => hs.map((h) => h.textContent).join("|"));
-  ok(`/ shows only the layers with something built (${map})`, map === LAYERS.join("|"));
-  const homeKits = await page.$$eval("[data-home-kit]", (els) => els.map((e) => `${e.dataset.homeKit}:${e.querySelectorAll("li a").length}`).join());
-  ok(`/ lists each kit with its components (${homeKits})`, homeKits === SCREENS.map((s) => `${s.slug}:${s.parts.length}`).join());
-  const layers = await page.$$eval("aside [data-nav-level]", (els) => els.map((e) => e.dataset.navLevel).join());
+  const home = await page.evaluate(() => ({
+    components: document.querySelectorAll('[data-home="components"] [data-card]').length,
+    screens: [...document.querySelectorAll('[data-home="screens"] [data-card]')].map((e) => e.dataset.card).join(),
+    sidebar: !!document.querySelector("aside nav"),
+  }));
+  ok(`/ shows ${home.components} components and every screen, with no sidebar`, home.components === 6 && home.screens === SCREENS.map((s) => s.slug).join() && !home.sidebar);
+
+  await page.goto(`${BASE}/components`, { waitUntil: "networkidle0" });
+  const cards = (sel) => page.$$eval(`${sel} [data-card]`, (els) => els.map((e) => e.dataset.card).join());
+  ok(`/components lists all ${PARTS.length}`, (await cards('[data-library="components"]')) === PARTS.join());
+  const still = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
+  ok(`nothing in the gallery moves by itself (${still} running)`, still === 0);
+  const reachable = await page.evaluate(() => [...document.querySelectorAll("[data-card] button, [data-card] input, [data-card] a")].filter((e) => !e.closest("[inert]") && !e.closest("h3, h2") && !e.matches("[data-card] > a")).length);
+  ok(`previews inside cards take no focus (${reachable} reachable)`, reachable === 0);
+
+  // Sidebar: every component in one alphabetical list, the other groups folded.
+  const list = (id) => titles(`aside [data-nav-list="${id}"] a`);
+  const shown = () => page.$$eval("aside [data-nav-list]", (els) => els.filter((e) => e.checkVisibility()).map((e) => e.dataset.navList).join());
+  const names = await list("components");
   const navText = await page.$eval("aside nav", (n) => n.textContent);
-  ok(`sidebar groups screens by layer (${layers})`, layers === BASES.map((x) => x.slice(1)).join() && navText.includes("Annotation review") && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
-  const nested = await page.$$eval('aside [data-nav-kit="annotation-review"] a', (as) => as.map((a) => a.getAttribute("href").split("/").pop()).join());
-  ok(`the kit's components are nested under it in the sidebar (${nested})`, nested === KIT.join());
-  // Accordion: nothing open on the home page, never more than one kit open.
-  const openKits = () => page.$$eval("aside [data-nav-kit]", (els) => els.filter((e) => e.checkVisibility()).map((e) => e.dataset.navKit).join());
-  const toggles = await page.$$eval("aside [data-nav-toggle]", (els) => els.map((e) => e.dataset.navToggle));
-  const atStart = await openKits();
-  const afterEach = [];
-  for (const kit of toggles) { await page.click(`aside [data-nav-toggle="${kit}"]`); await sleep(60); afterEach.push(await openKits()); }
-  await page.click(`aside [data-nav-toggle="${toggles.at(-1)}"]`); await sleep(60);
-  ok(`nav starts closed ("${atStart}"), opens one kit at a time (${afterEach.join(" then ")}), closes again`, atStart === "" && toggles.length > 0 && afterEach.join() === toggles.join() && (await openKits()) === "");
-  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
-  ok("a component's page opens its own kit in the sidebar", (await openKits()) === "annotation-review");
-  for (const path of ["/", "/previews", ...BASES, ...SCREENS.map((s) => `${s.base}/${s.slug}`)]) {
+  ok(`sidebar lists all ${names.length} components alphabetically`, names.length === PARTS.length && names.join() === sorted(names) && !/Overview|Data Tables|Atoms|Molecules/.test(navText));
+  const screensNav = await list("screens");
+  ok(`and the ${screensNav.length} screens`, screensNav.join() === sorted(SCREENS.map((s) => s.title)));
+  const atStart = await shown();
+  await page.click('aside [data-nav-toggle="screens"]'); await sleep(60);
+  const opened = await shown();
+  await page.click('aside [data-nav-toggle="screens"]'); await page.click('aside [data-nav-toggle="components"]'); await sleep(60);
+  ok(`groups fold (${atStart}; ${opened}; "${await shown()}")`, atStart === "components" && opened === "screens,components" && (await shown()) === "");
+  await page.goto(`${BASE}${AR}`, { waitUntil: "networkidle0" });
+  const current = await page.$eval('aside a[aria-current="page"]', (a) => `${a.textContent}:${a.checkVisibility()}`);
+  ok(`a screen's page opens its group and marks it (${current})`, current === "Annotation review:true");
+
+  const pages = ["/", "/previews", "/components", "/screens", ...BASES, ...SCREENS.map((s) => `/screens/${s.slug}`)];
+  for (const path of pages) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
     const soon = await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText));
     ok(`${path} has no "soon" items`, !soon);
   }
-  await page.goto(`${BASE}/data`, { waitUntil: "networkidle0" });
-  const cards = await page.$$eval("[data-level-grid] h2 a", (as) => as.map((a) => a.textContent));
-  const chips = await page.$$eval("[data-kit-parts] a", (as) => as.length);
-  ok(`/data lists its screens, the kit first with its ${chips} parts (${cards.join(", ")})`, cards.join() === "Annotation review,Provenance and licence trail" && chips === 10);
-  for (const old of ["/molecules/data-tables", "/atoms/buttons", "/pages/dashboard", "/components/modals"]) {
-    const res = await fetch(`${BASE}${old}`, { redirect: "manual" });
-    ok(`archived link ${old} lands on the home page (${res.status} ${res.headers.get("location")})`, [307, 308].includes(res.status) && new URL(res.headers.get("location"), BASE).pathname === "/");
+  for (const base of BASES) {
+    const mine = SCREENS.filter((s) => s.base === base);
+    await page.goto(`${BASE}${base}`, { waitUntil: "networkidle0" });
+    const got = await cards(`[data-category="${base.split("/").pop()}"]`);
+    ok(`${base} lists its components, then its screens`, got === [...mine.flatMap((s) => s.parts), ...mine.map((s) => s.slug)].join());
   }
+
+  // Links from before the move still work.
+  const lands = async (from, to) => {
+    const res = await fetch(`${BASE}${from}`, { redirect: "manual" });
+    const at = res.headers.get("location");
+    return [307, 308].includes(res.status) && new URL(at, BASE).pathname === to;
+  };
+  const moved = [];
+  for (const s of SCREENS) {
+    const old = s.base.replace("/category", "");
+    if (!(await lands(old, s.base))) moved.push(old);
+    if (!(await lands(`${old}/${s.slug}`, `/screens/${s.slug}`))) moved.push(`${old}/${s.slug}`);
+    for (const p of s.parts) if (!(await lands(`${old}/${p}`, `/components/${p}`))) moved.push(`${old}/${p}`);
+  }
+  ok(`every earlier address redirects to its new page${moved.length ? ` (not: ${moved.join(", ")})` : ""}`, moved.length === 0);
+  for (const old of ["/molecules/data-tables", "/atoms/buttons", "/pages/dashboard"]) ok(`archived link ${old} lands on the components page`, await lands(old, "/components"));
   // Cache Components streams the shell first, so the not-found page arrives in a 200 response.
-  const missing = await (await fetch(`${BASE}/data/not-a-screen`)).text();
-  ok("unknown screens render the not-found page", missing.includes("This page could not be found"));
+  for (const path of ["/components/not-a-component", "/screens/not-a-screen", "/components/modals"]) {
+    const missing = await (await fetch(`${BASE}${path}`)).text();
+    ok(`${path} renders the not-found page`, missing.includes("This page could not be found"));
+  }
 
   // Ctrl+K palette.
   await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
@@ -742,15 +785,15 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const first = await page.$eval('[data-command-palette] [role="option"][aria-selected="true"]', (e) => e.textContent);
   await page.keyboard.press("Enter"); await page.waitForFunction((p) => location.pathname === p, {}, AR);
   ok(`Ctrl+K finds and opens a screen ("${first}")`, first.startsWith("Annotation review"));
-  const crumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  ok(`breadcrumb names the layer (${crumbs})`, crumbs === "DataforAI/Annotationreview");
-  const pn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
-  ok(`next goes to the other kit in the layer (${pn})`, pn === PT);
-  await page.goto(`${BASE}/data/label-timeline`, { waitUntil: "networkidle0" });
-  const kidCrumbs = await page.$eval('nav[aria-label="Breadcrumb"]', (n) => n.textContent.replace(/\s/g, ""));
-  const kidPn = await page.$$eval("[data-prev-next] a", (as) => as.filter((a) => a.checkVisibility()).map((a) => a.getAttribute("href")).join());
-  const usedIn = await page.$$eval("[data-relations] [data-chip]", (c) => c.map((x) => x.dataset.chip).join());
-  ok(`a component links back to its kit (${kidCrumbs}; ${kidPn}; used in ${usedIn})`, kidCrumbs === "DataforAI/Annotationreview/Labeltimeline" && kidPn === "/data/annotation-player,/data/review-decision" && usedIn === "annotation-review");
+  await page.waitForSelector('nav[aria-label="Breadcrumb"]');
+  const crumb = () => page.$$eval('nav[aria-label="Breadcrumb"]', (n) => n.find((x) => x.checkVisibility()).textContent.replace(/\s/g, ""));
+  const screenCrumbs = await crumb();
+  const more = await cards("[data-more-screens]");
+  ok(`a screen's breadcrumb names its category (${screenCrumbs}) and the page leads to other screens (${more})`, screenCrumbs === "ScreensDataforAIAnnotationreview" && more.split(",").length === 2 && !more.includes("annotation-review"));
+  await page.goto(`${BASE}/components/label-timeline`, { waitUntil: "networkidle0" });
+  const kidCrumbs = await crumb();
+  const related = await cards("[data-related]");
+  ok(`a component leads back to its screen and its neighbours (${kidCrumbs}; ${related})`, kidCrumbs === "ComponentsDataforAILabeltimeline" && related.startsWith("annotation-review,annotation-player,review-decision"));
 
   // Collapsible sidebar.
   const asideWidth = () => page.$eval("aside", (a) => Math.round(a.getBoundingClientRect().width));
@@ -758,23 +801,23 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.click('button[aria-label="Collapse sidebar"]'); await sleep(350);
   const wCollapsed = await asideWidth();
   await page.reload({ waitUntil: "networkidle0" }); await sleep(350);
-  ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 248 && wCollapsed === 56 && (await asideWidth()) === 56);
+  ok(`sidebar collapses ${wOpen}px -> ${wCollapsed}px and stays collapsed after reload`, wOpen === 256 && wCollapsed === 56 && (await asideWidth()) === 56);
   const rail = await page.$$eval("aside nav a", (as) => as.map((a) => a.getAttribute("aria-label")).join("|"));
-  ok(`the rail links Previews and every built layer (${rail})`, rail === ["Previews", ...LAYERS].join("|"));
+  ok(`the rail links ${rail}`, rail === "Previews|Screens|Components");
   await page.keyboard.down("Control"); await page.keyboard.press("\\"); await page.keyboard.up("Control"); await sleep(350);
-  ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 248);
+  ok(`Ctrl+\\ expands it again (${await asideWidth()}px)`, (await asideWidth()) === 256);
 
-  // Light site.
+  // Light, neutral site.
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const [r, g, b] = bg.match(/\d+/g).map(Number);
-  ok(`site is light and tinted (${bg})`, r + g + b > 720 && b > r && b > g);
+  ok(`site is light and neutral (${bg})`, r + g + b > 720 && Math.max(r, g, b) - Math.min(r, g, b) <= 2);
 }
 
 /* ---------------------------------- Previews --------------------------------- */
 {
   await page.goto(`${BASE}/previews`, { waitUntil: "networkidle0" });
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === SCREENS.flatMap((s) => s.parts).join());
+  ok(`previews has a tab per component (${tabs})`, tabs === PARTS.join());
   await page.goto(`${BASE}/previews/review-decision`, { waitUntil: "networkidle0" });
   await sleep(2500);
   const idle = await page.$eval('[data-demo="review-decision"]', (e) => ({ playing: e.hasAttribute("data-playing"), outcome: !!e.querySelector(".fdrd-outcome") }));
@@ -806,11 +849,12 @@ for (const [w, h] of [[768, 1024], [390, 844]]) {
   });
   ok(`${w}px: kit page has no overflow and the review column moves under the work`, !r.overflow && r.stacked);
   const wide = [];
-  for (const [slug, base] of SCREENS.flatMap((s) => [...s.parts, s.slug].map((x) => [x, s.base]))) {
-    await page.goto(`${BASE}${base}/${slug}`, { waitUntil: "networkidle0" });
+  const paths = ["/", "/components", "/screens", "/previews", ...BASES, ...PARTS.map((p) => `/components/${p}`), ...SCREENS.map((s) => `/screens/${s.slug}`)];
+  for (const slug of paths) {
+    await page.goto(`${BASE}${slug}`, { waitUntil: "networkidle0" });
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(slug);
   }
-  ok(`${w}px: no component page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);
+  ok(`${w}px: no page overflows${wide.length ? ` (${wide.join(", ")})` : ""}`, wide.length === 0);
 }
 
 console.log("\nConsole errors/warnings:", errors.length ? "\n" + [...new Set(errors)].join("\n") : "none");

@@ -12,24 +12,11 @@ import { CodePanel } from "./code-panel";
 import { decodeConfig, encodeConfig } from "@/lib/config-url";
 import { CodeBlock } from "./code-block";
 import { PreviewCard } from "./preview-card";
-import { WipTag, componentTag } from "@/components/shell/wip-tag";
-import { Breadcrumb, PrevNext, Relations } from "@/components/nav/relations";
+import { Breadcrumb, Related } from "@/components/nav/relations";
+import { DocList, DocSection, PageColumn, PageHeader } from "@/components/library/ui";
+import { CopyButton, ViewTabs, type View } from "./view-tabs";
 
 /* ------------------------------ URL persistence ----------------------------- */
-
-/* --------------------------------- Pieces ---------------------------------- */
-
-function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-20">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-        {description && <p className="hidden text-[12.5px] text-subtle sm:block">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function ControlGroupView<C extends Config>({
   title,
@@ -48,7 +35,7 @@ function ControlGroupView<C extends Config>({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-10 w-full items-center justify-between px-4 text-[12px] font-semibold tracking-wide text-ink-2 uppercase hover:bg-surface-2/60"
+        className="flex h-10 w-full items-center justify-between px-4 text-[13px] font-medium text-ink"
       >
         {title}
         <ChevronDown size={14} className={cn("text-subtle transition-transform", !open && "-rotate-90")} />
@@ -64,6 +51,7 @@ export function Playground({ slug }: { slug: string }) {
   const def = COMPONENTS[slug] as ComponentDefinition<Config>;
   const [config, setConfigState] = useState<Config>(def.defaults);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [view, setView] = useState<View>("preview");
 
   // Restore configuration from the URL (?config=…) on first load.
   useEffect(() => {
@@ -104,16 +92,15 @@ export function Playground({ slug }: { slug: string }) {
   const reset = () => setConfigState(def.defaults);
 
   const tabs = useMemo(() => def.getCode(config), [def, config]);
-  const changedAxes = [def.axes.variants, def.axes.sizes, def.axes.states].filter(
-    (a) => config[a.key] !== def.defaults[a.key],
-  ).length;
+  const axes = [def.axes.variants, def.axes.sizes, def.axes.states];
+  const changedAxes = axes.filter((a) => config[a.key] !== def.defaults[a.key]).length;
   const changed = Object.keys(config).filter((k) => config[k] !== def.defaults[k]).length;
 
   const panel = (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 flex-none items-center justify-between border-b border-line px-4">
+      <div className="flex h-14 flex-none items-center justify-between border-b border-line pr-2.5 pl-4">
         <div>
-          <div className="text-[13px] font-semibold">Customise</div>
+          <div className="text-[13px] font-medium">Customise</div>
           <div className="text-[11.5px] text-subtle">{changed ? `${changed} change${changed === 1 ? "" : "s"} from default` : "Default configuration"}</div>
         </div>
         <div className="flex items-center gap-1">
@@ -129,7 +116,7 @@ export function Playground({ slug }: { slug: string }) {
             type="button"
             onClick={() => setPanelOpen(false)}
             aria-label="Close controls"
-            className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-surface-2 xl:hidden"
+            className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-surface-2"
           >
             <X size={15} />
           </button>
@@ -161,161 +148,135 @@ export function Playground({ slug }: { slug: string }) {
     </div>
   );
 
+  const resetAxes = () =>
+    setConfigState((prev) => {
+      let next = { ...prev } as Config;
+      for (const axis of axes) {
+        next[axis.key] = def.defaults[axis.key];
+        next = { ...next, ...(def.onChange?.(axis.key, def.defaults[axis.key], next) ?? {}) } as Config;
+      }
+      return next;
+    });
+  // The example file: the shortest thing to paste.
+  const example = tabs[0].files[0];
+
   return (
     <div className="flex min-h-0 flex-1">
       <div className="min-w-0 flex-1">
-        <div className="mx-auto flex max-w-[1120px] flex-col gap-10 px-5 py-8 md:px-8 lg:px-10">
-          {/* Header */}
-          <header className="flex flex-col gap-3">
-            <Breadcrumb slug={def.slug} />
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="max-w-2xl">
-                <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-[-0.02em]">
-                  {def.name}
-                  {componentTag(def.slug) && <WipTag>{componentTag(def.slug)}</WipTag>}
-                </h1>
-                <p className="mt-2 text-[14px] leading-6 text-muted">{def.description}</p>
-                <div className="mt-4">
-                  <Relations slug={def.slug} />
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPanelOpen(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-medium text-on-accent hover:bg-accent-hover xl:hidden"
-                >
-                  <SlidersHorizontal size={13} /> Customise
-                </button>
-              </div>
-            </div>
-          </header>
+        <PageColumn>
+          <Breadcrumb slug={def.slug} />
+          <PageHeader title={def.name} lead={def.description} />
 
-          {/* Preview */}
-          <Section id="preview" title="Playground" description="Variants, sizes and states combine independently.">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {[def.axes.variants, def.axes.sizes, def.axes.states].map((axis) => (
+          <section id="preview" aria-label="Preview" className="mt-8 scroll-mt-6">
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <ViewTabs view={view} onChange={setView} />
+              <div className="ml-auto flex flex-wrap items-center gap-1">
+                {axes.map((axis) => (
                   <AxisDropdown key={axis.key} axis={axis} value={config[axis.key]} onChange={(v) => setValue(axis.key, v)} />
                 ))}
                 {changedAxes > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setConfigState((prev) => {
-                        let next = { ...prev } as Config;
-                        for (const axis of [def.axes.variants, def.axes.sizes, def.axes.states]) {
-                          next[axis.key] = def.defaults[axis.key];
-                          next = { ...next, ...(def.onChange?.(axis.key, def.defaults[axis.key], next) ?? {}) } as Config;
-                        }
-                        return next;
-                      })
-                    }
-                    className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-muted hover:bg-surface-2 hover:text-ink"
-                  >
-                    <RotateCcw size={12} /> Reset
+                  <button type="button" onClick={resetAxes} aria-label="Reset variant, size and state" title="Reset variant, size and state" className={iconButton}>
+                    <RotateCcw size={14} />
                   </button>
                 )}
+                <button
+                  type="button"
+                  data-customise
+                  aria-pressed={panelOpen}
+                  aria-label="Customise"
+                  title="Customise"
+                  onClick={() => setPanelOpen(!panelOpen)}
+                  className={cn(iconButton, "mr-1.5", panelOpen && "bg-surface-3 text-ink")}
+                >
+                  <SlidersHorizontal size={14} />
+                </button>
+                <CopyButton code={example.code} />
               </div>
+            </div>
+            <div hidden={view !== "preview"}>
               <PreviewCard def={def} config={config} setConfig={setConfig} />
             </div>
-          </Section>
+            {view === "code" && <CodePanel tabs={tabs} componentSlug={def.slug} />}
+          </section>
 
-          {/* Code */}
-          <Section id="code" title="Code" description="Generated from the configuration above.">
-            <CodePanel tabs={tabs} componentSlug={def.slug} />
-          </Section>
+          <DocSection id="when-to-use" title="When to use">
+            <DocList items={def.guidelines.use} />
+          </DocSection>
+          <DocSection id="when-not-to-use" title="When not to use">
+            <DocList items={def.guidelines.avoid} />
+          </DocSection>
 
-          {/* Installation */}
-          <Section id="installation" title="Installation">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-xl border border-line bg-surface p-4">
-                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">1 · Install dependencies</div>
-                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
-                  <CodeBlock code={`npm install ${def.install.dependencies.join(" ")}`} language="bash" />
-                </div>
-                <div className="mt-4 mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">2 · Copy the component files</div>
-                <ul className="flex flex-col gap-1">
-                  {def.install.files.map((f) => (
-                    <li key={f} className="font-mono text-[12px] text-ink-2">
-                      components/fluidesigns/{f}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-[12.5px] text-muted">Use “Download component” in the code panel to get every file at once.</p>
-              </div>
-              <div className="rounded-xl border border-line bg-surface p-4">
-                <div className="mb-2 text-[12px] font-semibold tracking-wide text-subtle uppercase">Notes</div>
-                <ul className="flex list-disc flex-col gap-2 pl-4 text-[13px] leading-5 text-muted marker:text-faint">
-                  {def.install.notes?.map((n) => <li key={n}>{n}</li>)}
-                </ul>
-              </div>
+          <DocSection id="installation" title="Installation" description="Install the dependencies, then copy these files into components/fluidesigns. The Code tab has them all, with a download.">
+            <div className="overflow-hidden rounded-xl border border-line bg-surface">
+              <CodeBlock code={`npm install ${def.install.dependencies.join(" ")}`} language="bash" />
+              <ul className="flex flex-col gap-1.5 border-t border-line px-5 py-4 font-mono text-[12.5px] text-muted">
+                {def.install.files.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
             </div>
-          </Section>
+            {def.install.notes && (
+              <div className="mt-4">
+                <DocList items={def.install.notes} />
+              </div>
+            )}
+          </DocSection>
 
-          {/* Props */}
-          <Section id="props" title="Props">
-            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-              <table className="w-full min-w-[640px] text-left text-[13px]">
+          <DocSection id="usage" title="Usage" description="Follows the variant, size and state picked above.">
+            <div className="scrollbar-thin max-h-[420px] overflow-auto rounded-xl border border-line bg-surface">
+              <CodeBlock code={example.code} language={example.language} />
+            </div>
+          </DocSection>
+
+          <DocSection id="props" title="API reference">
+            <div className="scrollbar-thin overflow-x-auto rounded-xl border border-line bg-surface p-1">
+              <table className="w-full min-w-[640px] text-left text-[13px] leading-5">
                 <thead>
-                  <tr className="border-b border-line bg-canvas text-[12px] text-muted">
-                    <th className="h-9 px-4 font-medium">Prop</th>
-                    <th className="h-9 px-4 font-medium">Type</th>
-                    <th className="h-9 px-4 font-medium">Default</th>
-                    <th className="h-9 px-4 font-medium">Description</th>
+                  <tr className="text-muted">
+                    {["Prop", "Type", "Default", "Description"].map((h) => (
+                      <th key={h} className="h-10 px-3.5 font-medium">
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {def.props.map((p) => (
-                    <tr key={p.name} className="border-b border-line align-top last:border-0">
-                      <td className="px-4 py-3 font-mono text-[12px] font-medium whitespace-nowrap text-ink">{p.name}</td>
-                      <td className="max-w-[260px] px-4 py-3 font-mono text-[11.5px] text-accent">{p.type}</td>
-                      <td className="px-4 py-3 font-mono text-[11.5px] whitespace-nowrap text-muted">{p.default ?? "–"}</td>
-                      <td className="px-4 py-3 leading-5 text-muted">{p.description}</td>
+                    <tr key={p.name} className="align-top odd:bg-surface-2/70">
+                      <td className="rounded-l-lg px-3.5 py-3 font-mono text-[12px] whitespace-nowrap text-ink">{p.name}</td>
+                      <td className="max-w-[260px] px-3.5 py-3 font-mono text-[12px] text-muted">{p.type}</td>
+                      <td className="px-3.5 py-3 font-mono text-[12px] whitespace-nowrap text-muted">{p.default ?? "–"}</td>
+                      <td className="rounded-r-lg px-3.5 py-3 text-muted">{p.description}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </Section>
+          </DocSection>
 
-          {/* Guidelines */}
-          <Section id="guidelines" title="Usage guidelines">
-            <div className="grid gap-4 lg:grid-cols-3">
-              {(
-                [
-                  ["Do", def.guidelines.use, "bg-success"],
-                  ["Avoid", def.guidelines.avoid, "bg-danger"],
-                  ["Accessibility", def.guidelines.accessibility, "bg-accent"],
-                ] as const
-              ).map(([title, items, dot]) => (
-                <div key={title} className="rounded-xl border border-line bg-surface p-4">
-                  <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold">
-                    <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />
-                    {title}
-                  </div>
-                  <ul className="flex flex-col gap-2.5 text-[13px] leading-5 text-muted">
-                    {items.map((i) => (
-                      <li key={i}>{i}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </Section>
+          <DocSection id="accessibility" title="Accessibility">
+            <DocList items={def.guidelines.accessibility} />
+          </DocSection>
 
-          <PrevNext slug={def.slug} />
-        </div>
+          <Related slug={def.slug} />
+        </PageColumn>
       </div>
 
-      {/* Right panel: docked on xl, drawer below */}
-      <aside className="sticky top-0 hidden h-dvh w-[300px] flex-none border-l border-line bg-surface xl:block">{panel}</aside>
+      {/* Customise: closed until asked for. Beside the page on xl, a drawer below. */}
       {panelOpen && (
-        <div className="fixed inset-0 z-40 xl:hidden">
-          <div className="absolute inset-0 bg-ink/25 backdrop-blur-sm" onClick={() => setPanelOpen(false)} aria-hidden />
-          <aside className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg">{panel}</aside>
-        </div>
+        <>
+          <div className="fixed inset-0 z-40 bg-ink/20 xl:hidden" onClick={() => setPanelOpen(false)} aria-hidden />
+          <aside
+            data-customise-panel
+            aria-label="Customise"
+            className="fixed inset-y-0 right-0 z-40 w-[320px] max-w-[90vw] border-l border-line bg-surface shadow-lg xl:sticky xl:top-2 xl:z-auto xl:h-[calc(100dvh-16px)] xl:w-[300px] xl:flex-none xl:overflow-hidden xl:rounded-r-2xl xl:shadow-none"
+          >
+            {panel}
+          </aside>
+        </>
       )}
     </div>
   );
 }
+
+const iconButton = "grid h-[30px] w-[30px] place-items-center rounded-lg text-muted transition-colors hover:bg-surface-3/70 hover:text-ink";

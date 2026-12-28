@@ -49,9 +49,9 @@ export const spendLimitDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#3b5bd9", "#0f766e", "#7048c8", "#1a1d2b"] },
-        { type: "color", key: "warnColor", label: "Heading over", swatches: ["#a85a08", "#a16207", "#7048c8"] },
-        { type: "color", key: "overColor", label: "Over", swatches: ["#bb3a34", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#0f766e", "#7048c8", "#1c1c1e"] },
+        { type: "color", key: "warnColor", label: "Heading over", swatches: ["#94600f", "#a16207", "#7048c8"] },
+        { type: "color", key: "overColor", label: "Over", swatches: ["#c0362f", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Soft fill", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

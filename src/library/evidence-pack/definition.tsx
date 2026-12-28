@@ -46,9 +46,9 @@ export const evidencePackDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#1f6f5c", "#2f4b8f", "#6d4bb0", "#1b1f2a"] },
-        { type: "color", key: "deskColor", label: "Behind the cover", swatches: ["#e9eeec", "#e8ecf4", "#eeeaf4", "#f0f1f3"], when: (c) => c.variant === "builder" },
-        { type: "color", key: "errorColor", label: "Error", swatches: ["#b93a32", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#2f4b8f", "#6d4bb0", "#1c1c1e"] },
+        { type: "color", key: "deskColor", label: "Behind the cover", swatches: ["#f3f3f3", "#e8ecf4", "#eeeaf4", "#f0f1f3"], when: (c) => c.variant === "builder" },
+        { type: "color", key: "errorColor", label: "Error", swatches: ["#c0362f", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Hover", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

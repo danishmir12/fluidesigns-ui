@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Sidebar } from "@/components/shell/sidebar";
+import { SiteFrame } from "@/components/shell/site-frame";
 import "./globals.css";
 // Component stylesheets load with the shell, so links that prefetch another
 // route never leave a preloaded stylesheet unused.
@@ -38,17 +38,14 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Fluidesigns UI", template: "%s · Fluidesigns UI" },
-  description: "The Fluidesigns AI screen library: the product screens AI companies need, ready to customise and export.",
+  description: "React components and screens for AI products, ready to customise and copy.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body className="min-h-dvh">
-        <div className="flex min-h-dvh flex-col lg:flex-row">
-          <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-        </div>
+        <SiteFrame>{children}</SiteFrame>
       </body>
     </html>
   );

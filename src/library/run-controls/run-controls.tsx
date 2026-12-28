@@ -6,24 +6,24 @@ import type { RunControlsProps, RunControlsSize, RunControlsStatus, RunControlsT
 import "./run-controls.css";
 
 export const RUN_CONTROLS_BASE_TOKENS: RunControlsTokens = {
-  radius: 14,
+  radius: 12,
   padding: 14,
   fontSize: 13,
   controlHeight: 34,
   background: "#ffffff",
-  surface: "#f4f6fb",
-  borderColor: "#e4e7f0",
-  textColor: "#1b1f2a",
-  mutedColor: "#646b7d",
-  agentColor: "#3350c8",
+  surface: "#f7f7f7",
+  borderColor: "#ebebeb",
+  textColor: "#1c1c1e",
+  mutedColor: "#6e6e73",
+  agentColor: "#3450d8",
   personColor: "#b4531f",
-  stopColor: "#b3352e",
+  stopColor: "#c0362f",
 };
 
 export const RUN_CONTROLS_SIZES: Record<RunControlsSize, Partial<RunControlsTokens>> = {
-  sm: { fontSize: 12, padding: 10, radius: 12, controlHeight: 30 },
-  md: { fontSize: 13, padding: 14, radius: 14, controlHeight: 34 },
-  lg: { fontSize: 14, padding: 18, radius: 16, controlHeight: 40 },
+  sm: { fontSize: 12, padding: 10, radius: 10, controlHeight: 30 },
+  md: { fontSize: 13, padding: 14, radius: 12, controlHeight: 34 },
+  lg: { fontSize: 14, padding: 18, radius: 14, controlHeight: 40 },
 };
 
 export const RUN_CONTROLS_VARIANTS: Record<RunControlsVariant, { label: string; description: string }> = {
