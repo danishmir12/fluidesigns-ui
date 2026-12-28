@@ -14,8 +14,8 @@ built, linted or type-checked: `archive/` is excluded in `tsconfig.json` and
 | `app/home.tsx`, `app/layout.tsx`, `components/library-index.tsx`, `registry/`, `next.config.ts` | The site as it was, for reference |
 | `scripts/e2e.mjs`, `scripts/verify-exports.mjs` | Their browser tests and export checks |
 
-Agreement meter and Transformation trail are still live in
-`src/library`; the copies of their sample data in `templates/` are older.
+`library/agreement-meter` is the earlier version, with a ring and a bar. The new
+one and Transformation trail are live in `src/library`; the copies of their sample data in `templates/` are older.
 
 ## Bringing a component back
 
