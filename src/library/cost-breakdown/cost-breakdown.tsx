@@ -6,17 +6,17 @@ import type { CostBreakdownProps, CostBreakdownSize, CostBreakdownTokens, CostBr
 import "./cost-breakdown.css";
 
 export const COST_BREAKDOWN_BASE_TOKENS: CostBreakdownTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   ribbonHeight: 64,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  accent: "#3450d8",
-  series1: "#3450d8",
+  surface: "#f6f7fb",
+  borderColor: "#e5e7ef",
+  textColor: "#1a1d2b",
+  mutedColor: "#686e82",
+  accent: "#3b5bd9",
+  series1: "#3b5bd9",
   series2: "#e8734a",
   series3: "#1c9c86",
   series4: "#d99a1c",
@@ -24,9 +24,9 @@ export const COST_BREAKDOWN_BASE_TOKENS: CostBreakdownTokens = {
 };
 
 export const COST_BREAKDOWN_SIZES: Record<CostBreakdownSize, Partial<CostBreakdownTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, ribbonHeight: 46 },
-  md: { fontSize: 13, padding: 18, radius: 12, ribbonHeight: 64 },
-  lg: { fontSize: 14, padding: 24, radius: 14, ribbonHeight: 84 },
+  sm: { fontSize: 12, padding: 14, radius: 12, ribbonHeight: 46 },
+  md: { fontSize: 13, padding: 18, radius: 14, ribbonHeight: 64 },
+  lg: { fontSize: 14, padding: 24, radius: 16, ribbonHeight: 84 },
 };
 
 export const COST_BREAKDOWN_VARIANTS: Record<CostBreakdownVariant, { label: string; description: string }> = {

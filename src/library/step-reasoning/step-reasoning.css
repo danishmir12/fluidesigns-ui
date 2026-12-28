@@ -1,15 +1,15 @@
 /* Fluidesigns Step reasoning. Every value is a custom property set by stepReasoningTokensToStyle(). */
 .fdsr {
-  --fdsr-radius: 12px;
+  --fdsr-radius: 14px;
   --fdsr-pad: 18px;
   --fdsr-font: 13px;
   --fdsr-bg: #ffffff;
-  --fdsr-surface: #f7f7f7;
-  --fdsr-border: #ebebeb;
-  --fdsr-text: #1c1c1e;
-  --fdsr-muted: #6e6e73;
+  --fdsr-surface: #f5f7fc;
+  --fdsr-border: #e4e7f0;
+  --fdsr-text: #1b1f2a;
+  --fdsr-muted: #646b7d;
   --fdsr-mark: #ffe9a8;
-  --fdsr-accent: #3450d8;
+  --fdsr-accent: #3350c8;
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -32,12 +32,12 @@
 .fdsr p, .fdsr h3, .fdsr ul, .fdsr figure, .fdsr blockquote { margin: 0; padding: 0; }
 .fdsr ul { list-style: none; }
 .fdsr svg { flex: none; }
-.fdsr strong { font-weight: 500; }
+.fdsr strong { font-weight: 600; }
 .fdsr :focus-visible { outline: 2px solid var(--fdsr-accent); outline-offset: 2px; }
 .fdsr-muted { color: var(--fdsr-muted); }
 
 .fdsr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.fdsr-head h3 { font-size: 1.12em; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; }
+.fdsr-head h3 { font-size: 1.12em; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; }
 .fdsr-nav { display: flex; flex: none; margin: -2px -7px 0 0; }
 .fdsr-nav button { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--fdsr-muted); }
 .fdsr-nav button:hover:not(:disabled) { background: var(--fdsr-surface); color: var(--fdsr-text); }
@@ -59,8 +59,8 @@
 .fdsr-options li:last-child { padding-bottom: 0; }
 .fdsr-dot { width: 14px; height: 14px; margin-top: 2px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fdsr-muted) 45%, var(--fdsr-bg)); }
 .fdsr-options li[data-picked] .fdsr-dot { box-shadow: inset 0 0 0 4.5px var(--fdsr-accent); }
-.fdsr-picked { margin-left: 8px; color: var(--fdsr-accent); font-weight: 500; }
-.fdsr-use { height: 28px; padding: 0 10px; border: 1px solid var(--fdsr-border); border-radius: 8px; background: var(--fdsr-bg); font-weight: 500 !important; white-space: nowrap; }
+.fdsr-picked { margin-left: 8px; color: var(--fdsr-accent); font-weight: 550; }
+.fdsr-use { height: 28px; padding: 0 10px; border: 1px solid var(--fdsr-border); border-radius: 8px; background: var(--fdsr-bg); font-weight: 550 !important; white-space: nowrap; }
 .fdsr-use:hover { background: var(--fdsr-surface); }
 .fdsr-unsure { display: flex; gap: 9px; color: color-mix(in srgb, var(--fdsr-text) 80%, var(--fdsr-bg)); }
 .fdsr-unsure svg { width: 15px; height: 15px; margin-top: 2px; color: var(--fdsr-muted); }

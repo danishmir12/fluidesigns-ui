@@ -5,23 +5,23 @@ import type { ForecastDay, SpendDay, SpendForecastProps, SpendForecastSize, Spen
 import "./spend-forecast.css";
 
 export const SPEND_FORECAST_BASE_TOKENS: SpendForecastTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   chartHeight: 210,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  accent: "#3450d8",
-  overColor: "#c0362f",
+  surface: "#f6f7fb",
+  borderColor: "#e5e7ef",
+  textColor: "#1a1d2b",
+  mutedColor: "#686e82",
+  accent: "#3b5bd9",
+  overColor: "#bb3a34",
 };
 
 export const SPEND_FORECAST_SIZES: Record<SpendForecastSize, Partial<SpendForecastTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, chartHeight: 160 },
-  md: { fontSize: 13, padding: 18, radius: 12, chartHeight: 210 },
-  lg: { fontSize: 14, padding: 24, radius: 14, chartHeight: 270 },
+  sm: { fontSize: 12, padding: 14, radius: 12, chartHeight: 160 },
+  md: { fontSize: 13, padding: 18, radius: 14, chartHeight: 210 },
+  lg: { fontSize: 14, padding: 24, radius: 16, chartHeight: 270 },
 };
 
 export const SPEND_FORECAST_VARIANTS: Record<SpendForecastVariant, { label: string; description: string }> = {

@@ -24,7 +24,7 @@ Every **component** works alone: a live playground (variants × sizes × states)
 
 ### Visual rules
 
-Neutral greys on white, hairline borders, weights 400 and 500, and one accent. Colour is for data and status: no tinted icon tiles, tinted status pills or gradients. A status is coloured text or a small mark, a primary button is ink, and only the current thing carries the accent. Library components share this palette through the defaults in their token tables.
+The site itself is neutral: greys on white, hairline borders, one accent, ink buttons, so the components stand out. It follows affectui.com for structure and cleanness only. Library components keep our own designs, each with the palette in its token tables; don't restyle them to match the site or AffectUI.
 
 The earlier atoms / molecules / pages library (Data Table, Modal, Metric card, Chart and the other atoms, and the Dashboard page) is archived in [`archive/atomic-library`](archive/atomic-library/README.md), with steps to bring a component back.
 

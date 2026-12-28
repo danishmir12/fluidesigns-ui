@@ -6,24 +6,24 @@ import type { CustodyKey, KeyCustodyProps, KeyCustodySize, KeyCustodyTokens, Key
 import "./key-custody.css";
 
 export const KEY_CUSTODY_BASE_TOKENS: KeyCustodyTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   keyWidth: 84,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f6f7fb",
+  borderColor: "#e4e7f0",
+  textColor: "#181d2e",
+  mutedColor: "#646b82",
   accent: "#3450d8",
-  warnColor: "#94600f",
-  dangerColor: "#c0362f",
+  warnColor: "#96590c",
+  dangerColor: "#b83a34",
 };
 
 export const KEY_CUSTODY_SIZES: Record<KeyCustodySize, Partial<KeyCustodyTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, keyWidth: 70 },
-  md: { fontSize: 13, padding: 18, radius: 12, keyWidth: 84 },
-  lg: { fontSize: 14, padding: 24, radius: 14, keyWidth: 104 },
+  sm: { fontSize: 12, padding: 14, radius: 12, keyWidth: 70 },
+  md: { fontSize: 13, padding: 18, radius: 14, keyWidth: 84 },
+  lg: { fontSize: 14, padding: 24, radius: 16, keyWidth: 104 },
 };
 
 export const KEY_CUSTODY_VARIANTS: Record<KeyCustodyVariant, { label: string; description: string }> = {

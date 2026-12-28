@@ -15,24 +15,24 @@ import type {
 import "./transformation-trail.css";
 
 export const TRANSFORMATION_TRAIL_BASE_TOKENS: TransformationTrailTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   bandWidth: 64,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  bandColor: "#3450d8",
-  removedColor: "#94600f",
-  brokenColor: "#c0362f",
+  surface: "#f7f8fa",
+  borderColor: "#e6e7ec",
+  textColor: "#1b1f2a",
+  mutedColor: "#6a7080",
+  bandColor: "#1f6f5c",
+  removedColor: "#b0601a",
+  brokenColor: "#b93a32",
 };
 
 export const TRANSFORMATION_TRAIL_SIZES: Record<TransformationTrailSize, Partial<TransformationTrailTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, bandWidth: 52 },
-  md: { fontSize: 13, padding: 18, radius: 12, bandWidth: 64 },
-  lg: { fontSize: 14, padding: 24, radius: 14, bandWidth: 84 },
+  sm: { fontSize: 12, padding: 14, radius: 12, bandWidth: 52 },
+  md: { fontSize: 13, padding: 18, radius: 14, bandWidth: 64 },
+  lg: { fontSize: 14, padding: 24, radius: 16, bandWidth: 84 },
 };
 
 export const TRANSFORMATION_TRAIL_VARIANTS: Record<TransformationTrailVariant, { label: string; description: string }> = {

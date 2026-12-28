@@ -24,11 +24,7 @@ function Preview({ c, tokens, status, info }: { c: AnyConfig; tokens: Record<str
   const [log, setLog] = useState<string[]>([]);
   return (
     <>
-      <div style={{ maxWidth: 380, padding: 16, border: "1px solid #ebebeb", borderRadius: 12, background: "#ffffff" }}>
-        <p style={{ margin: "0 0 12px", fontSize: 13, lineHeight: 1.45, color: "#6e6e73" }}>
-          <span style={{ display: "block", color: "#1c1c1e", fontWeight: 500 }}>{c.split ? "No agreement on this span" : "Is this a grasp?"}</span>
-          00:04.4 to 00:06.2
-        </p>
+      <div style={{ maxWidth: 420 }}>
         <ReviewDecision
           labels={labels}
           currentLabel={c.split ? null : "grasp"}
@@ -98,9 +94,9 @@ export const reviewDecisionDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "acceptColor", label: "Accept", swatches: ["#1d7f4f", "#0f766e", "#3b5bdb"] },
-        { type: "color", key: "fixColor", label: "Fix", swatches: ["#94600f", "#a16207", "#7048e8"] },
-        { type: "color", key: "rejectColor", label: "Reject", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "acceptColor", label: "Accept", swatches: ["#2f855a", "#0f766e", "#3b5bdb"] },
+        { type: "color", key: "fixColor", label: "Fix", swatches: ["#b7791f", "#a16207", "#7048e8"] },
+        { type: "color", key: "rejectColor", label: "Reject", swatches: ["#c53030", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Drawer", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
@@ -141,11 +137,11 @@ export const reviewDecisionDefinition = kitDefinition({
   ],
   guidelines: {
     use: ["Keep Accept first; it's the right answer most of the time.", "Always ask for a reason on reject, so annotators learn from it.", "Pair with the Guideline card so the rule is beside the button."],
-    avoid: ["Confirm dialogs. Undo is faster and safer.", "Loud filled buttons for all three; colour sits in the icon so the panel stays calm."],
+    avoid: ["Confirm dialogs. Undo is faster and safer.", "Loud filled buttons for all three; colour sits in the icon chip so the panel stays calm."],
     accessibility: ["Fix and Reject report aria-expanded for their drawers.", "The receipt is a live status, so screen readers hear 'Accepted as Grasp'.", "Every action is a plain button; no page-wide shortcuts."],
   },
   features: [
-    { title: "Calm, then clear", items: ["Neutral buttons with a coloured icon", "Accept shows the label it confirms"] },
+    { title: "Calm, then clear", items: ["Neutral buttons with a coloured icon chip", "Accept shows the label it confirms", "The chip fills on hover"] },
     { title: "Feedback loop", items: ["Reject reasons", "Note for the annotators", "A receipt with who decided, and Undo"] },
   ],
   demo: {

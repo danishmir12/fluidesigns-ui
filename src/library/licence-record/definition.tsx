@@ -50,10 +50,10 @@ export const licenceRecordDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "sealColor", label: "Seal", swatches: ["#3450d8", "#2f4b8f", "#7a3b56", "#1c1c1e"] },
-        { type: "color", key: "allowedColor", label: "Allowed", swatches: ["#1d7f4f", "#0f766e", "#3b5bdb"] },
-        { type: "color", key: "limitedColor", label: "With limits", swatches: ["#94600f", "#a16207", "#7048e8"] },
-        { type: "color", key: "prohibitedColor", label: "Not allowed", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "sealColor", label: "Seal", swatches: ["#1f6f5c", "#2f4b8f", "#7a3b56", "#1b1f2a"] },
+        { type: "color", key: "allowedColor", label: "Allowed", swatches: ["#1f7a55", "#0f766e", "#3b5bdb"] },
+        { type: "color", key: "limitedColor", label: "With limits", swatches: ["#a5650f", "#a16207", "#7048e8"] },
+        { type: "color", key: "prohibitedColor", label: "Not allowed", swatches: ["#b93a32", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Consent area", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

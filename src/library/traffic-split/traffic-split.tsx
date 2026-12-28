@@ -6,25 +6,25 @@ import type { ModelVersion, TrafficShares, TrafficSplitProps, TrafficSplitSize, 
 import "./traffic-split.css";
 
 export const TRAFFIC_SPLIT_BASE_TOKENS: TrafficSplitTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   rowHeight: 66,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f5f7fd",
+  borderColor: "#e2e6f3",
+  textColor: "#161d38",
+  mutedColor: "#5d6685",
   accent: "#3450d8",
   newColor: "#e08a3c",
-  stableColor: "#3450d8",
-  alertColor: "#c0362f",
+  stableColor: "#4a63e0",
+  alertColor: "#c4343c",
 };
 
 export const TRAFFIC_SPLIT_SIZES: Record<TrafficSplitSize, Partial<TrafficSplitTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10, rowHeight: 58 },
-  md: { fontSize: 13, padding: 18, radius: 12, rowHeight: 66 },
-  lg: { fontSize: 14, padding: 24, radius: 14, rowHeight: 78 },
+  sm: { fontSize: 12, padding: 14, radius: 12, rowHeight: 58 },
+  md: { fontSize: 13, padding: 18, radius: 14, rowHeight: 66 },
+  lg: { fontSize: 14, padding: 24, radius: 16, rowHeight: 78 },
 };
 
 export const TRAFFIC_SPLIT_VARIANTS: Record<TrafficSplitVariant, { label: string; description: string }> = {

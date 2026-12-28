@@ -45,9 +45,9 @@ export const keyCustodyDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "warnColor", label: "Due soon", swatches: ["#94600f", "#a16207", "#7048e8"] },
-        { type: "color", key: "dangerColor", label: "Overdue and cut", swatches: ["#c0362f", "#be185d", "#9a3412"] },
+        { type: "color", key: "accent", label: "Accent", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#181d2e"] },
+        { type: "color", key: "warnColor", label: "Due soon", swatches: ["#96590c", "#a16207", "#7048e8"] },
+        { type: "color", key: "dangerColor", label: "Overdue and cut", swatches: ["#b83a34", "#be185d", "#9a3412"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "surface", label: "Tinted areas", swatches: SWATCH.surface },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

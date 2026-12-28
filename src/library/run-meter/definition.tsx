@@ -79,11 +79,11 @@ export const runMeterDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "timeColor", label: "Time", swatches: ["#3450d8", "#1f6f5c", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "costColor", label: "Cost", swatches: ["#14806f", "#94600f", "#6d4bb0", "#1c1c1e"] },
-        { type: "color", key: "limitColor", label: "Limit warning", swatches: ["#94600f", "#b3352e", "#9f4a6b"] },
+        { type: "color", key: "timeColor", label: "Time", swatches: ["#3350c8", "#1f6f5c", "#6d4bb0", "#1b1f2a"] },
+        { type: "color", key: "costColor", label: "Cost", swatches: ["#14806f", "#a8560c", "#6d4bb0", "#1b1f2a"] },
+        { type: "color", key: "limitColor", label: "Limit warning", swatches: ["#a8560c", "#b3352e", "#9f4a6b"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
-        { type: "color", key: "surface", label: "Hover", swatches: ["#f7f7f7", "#f4f4f5", "#f6f4ef"] },
+        { type: "color", key: "surface", label: "Hover", swatches: ["#f5f7fc", "#f4f4f5", "#f6f4ef"] },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
         { type: "color", key: "textColor", label: "Text", swatches: SWATCH.text },
         { type: "color", key: "mutedColor", label: "Muted text", swatches: SWATCH.muted },

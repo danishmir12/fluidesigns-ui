@@ -6,21 +6,21 @@ import type { AnnotationPlayerProps, AnnotationPlayerSize, AnnotationPlayerToken
 import "./annotation-player.css";
 
 export const ANNOTATION_PLAYER_BASE_TOKENS: AnnotationPlayerTokens = {
-  radius: 12,
+  radius: 14,
   fontSize: 12.5,
   controlSize: 32,
-  mediaBackground: "#111111",
+  mediaBackground: "#0d0f18",
   barBackground: "#ffffff",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  accent: "#3450d8",
+  borderColor: "#e9e9eb",
+  textColor: "#181d27",
+  mutedColor: "#717680",
+  accent: "#2a4bd7",
 };
 
 export const ANNOTATION_PLAYER_SIZES: Record<AnnotationPlayerSize, Partial<AnnotationPlayerTokens>> = {
   sm: { fontSize: 11.5, controlSize: 26, radius: 10 },
-  md: { fontSize: 12.5, controlSize: 32, radius: 12 },
-  lg: { fontSize: 13.5, controlSize: 38, radius: 14 },
+  md: { fontSize: 12.5, controlSize: 32, radius: 14 },
+  lg: { fontSize: 13.5, controlSize: 38, radius: 16 },
 };
 
 export const ANNOTATION_PLAYER_VARIANTS: Record<AnnotationPlayerVariant, { label: string; description: string }> = {

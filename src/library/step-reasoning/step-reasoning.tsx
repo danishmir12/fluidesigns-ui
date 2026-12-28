@@ -6,22 +6,22 @@ import type { StepReasoningProps, StepReasoningSize, StepReasoningTokens, StepRe
 import "./step-reasoning.css";
 
 export const STEP_REASONING_BASE_TOKENS: StepReasoningTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f5f7fc",
+  borderColor: "#e4e7f0",
+  textColor: "#1b1f2a",
+  mutedColor: "#646b7d",
   markColor: "#ffe9a8",
-  accentColor: "#3450d8",
+  accentColor: "#3350c8",
 };
 
 export const STEP_REASONING_SIZES: Record<StepReasoningSize, Partial<StepReasoningTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10 },
-  md: { fontSize: 13, padding: 18, radius: 12 },
-  lg: { fontSize: 14, padding: 24, radius: 14 },
+  sm: { fontSize: 12, padding: 14, radius: 12 },
+  md: { fontSize: 13, padding: 18, radius: 14 },
+  lg: { fontSize: 14, padding: 24, radius: 16 },
 };
 
 export const STEP_REASONING_VARIANTS: Record<StepReasoningVariant, { label: string; description: string }> = {

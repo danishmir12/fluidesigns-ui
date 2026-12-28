@@ -6,23 +6,23 @@ import type { AuditEvent, AuditExportFile, AuditExportProps, AuditExportSize, Au
 import "./audit-export.css";
 
 export const AUDIT_EXPORT_BASE_TOKENS: AuditExportTokens = {
-  radius: 12,
+  radius: 14,
   padding: 18,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
+  surface: "#f6f7fb",
+  borderColor: "#e4e7f0",
+  textColor: "#181d2e",
+  mutedColor: "#646b82",
   accent: "#3450d8",
-  paperColor: "#f7f7f7",
-  refusedColor: "#c0362f",
+  paperColor: "#f6f7fb",
+  refusedColor: "#b83a34",
 };
 
 export const AUDIT_EXPORT_SIZES: Record<AuditExportSize, Partial<AuditExportTokens>> = {
-  sm: { fontSize: 12, padding: 14, radius: 10 },
-  md: { fontSize: 13, padding: 18, radius: 12 },
-  lg: { fontSize: 14, padding: 24, radius: 14 },
+  sm: { fontSize: 12, padding: 14, radius: 12 },
+  md: { fontSize: 13, padding: 18, radius: 14 },
+  lg: { fontSize: 14, padding: 24, radius: 16 },
 };
 
 export const AUDIT_EXPORT_VARIANTS: Record<AuditExportVariant, { label: string; description: string }> = {

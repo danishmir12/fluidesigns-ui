@@ -17,13 +17,13 @@ export const REVIEW_DECISION_BASE_TOKENS: ReviewDecisionTokens = {
   height: 34,
   fontSize: 13,
   background: "#ffffff",
-  surface: "#f7f7f7",
-  borderColor: "#ebebeb",
-  textColor: "#1c1c1e",
-  mutedColor: "#6e6e73",
-  acceptColor: "#1d7f4f",
-  fixColor: "#94600f",
-  rejectColor: "#c0362f",
+  surface: "#f8f8fa",
+  borderColor: "#e8e8ed",
+  textColor: "#1b1f2a",
+  mutedColor: "#7a7f8c",
+  acceptColor: "#2f855a",
+  fixColor: "#b7791f",
+  rejectColor: "#c53030",
 };
 
 export const REVIEW_DECISION_SIZES: Record<ReviewDecisionSize, Partial<ReviewDecisionTokens>> = {
