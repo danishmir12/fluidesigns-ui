@@ -225,11 +225,11 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 
   // One row open at a time, each saying what is left to do and how the labels are spread.
   const kitchens = await inside();
-  await row("Warehouse floor"); const ready = await inside(); const get = await text(`${root} .fdds-about button:last-child`);
+  await row("Warehouse floor"); const ready = await inside(); const get = await text(`${root} .fdds-labels header button`);
   await row("Clinic bookings"); const fresh = await inside(); const media = await count(`${root} .fdds-inside :is(img:not(.fdds-give img, .fdds-menu img), .fdds-wave)`);
   await row("Clinic bookings"); const shut = await count(`${root} .fdds-inside`);
   await press(".fdds-row:nth-child(2) td[data-col=left]"); const byRow = await count(`${root} .fdds-inside`);
-  ok("dataset table: rows open to what is left to do, one at a time, and close again", kitchens.includes("1,875 clips without a label") && kitchens.includes("212 clips people disagree on") && kitchens.includes("Assigned to Kenji") && kitchens.includes("Wash up187Too few") && !kitchens.includes("1,217Too few") && ready.includes("All 1,284 clips have a label") && get === "Download labels" && fresh.includes("812 calls without a label") && !fresh.includes("Labels so far") && media === 0 && shut === 0 && byRow === 1);
+  ok("dataset table: rows open to what is left to do, one at a time, and close again", kitchens.includes("1,875 clips without a label") && kitchens.includes("212 clips people disagree on") && kitchens.includes("Assigned to Kenji") && kitchens.includes("Wash up187Too few") && !kitchens.includes("1,217Too few") && ready.includes("Walk through611") && !ready.includes("To do") && get === "Download labels" && fresh.includes("812 calls without a label") && !fresh.includes("Labels so far") && media === 0 && shut === 0 && byRow === 1);
 
   // Work can be given to someone from the keyboard, and taken back.
   await row("Home kitchens");
@@ -372,6 +372,16 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await pull(c, "x", 50); await pull(r, "y", 30);
   const now = [await box(c), await box(n), await box(r)];
   ok(`data table: a column of data gets wider without squeezing the next (${Math.round(was[0].w)} to ${Math.round(now[0].w)}), and one row taller`, near(now[0].w, was[0].w + 50) && near(now[1].w, was[1].w) && near(now[2].h, was[2].h + 30) && (await count(`${card} .fddt-detail`)) === 0);
+  // An open row and what it holds are one card, lined up under its name.
+  await open("/components/dataset-table"); await sleep(400);
+  const joined = [];
+  for (const [slug, row, name, first] of [["dataset-table", ".fdds-row[data-open]", ".fdds-row[data-open] button > span", ".fdds-about p"], ["data-table", ".fddt-list tr[data-open]", ".fddt-list tr[data-open] button > span", ".fddt-inside .fddt-title"]]) {
+    if (slug === "data-table") { await open(`/components/${slug}`); await sleep(400); await page.click(`${card} [data-set=set_orders] button`); await sleep(400); }
+    const card_ = await box(slug === "dataset-table" ? ".fdds-inside > td > div" : ".fddt-inside > td > div"); const top = await box(row);
+    const under = await box(first); const title = await box(name); const last = await box(slug === "dataset-table" ? ".fdds-inside + tr" : ".fddt-inside + tr");
+    joined.push(near(card_.x, top.x) && near(card_.w, top.w) && near(card_.y, top.b) && near(under.x, title.x) && last.y - card_.b >= 9);
+  }
+  ok("tables: an open row and what it holds are one card, lined up under its name, with room before the next", joined.every(Boolean));
 }
 
 /* ---------------------------------- One look ----------------------------------- */

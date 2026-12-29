@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Ellipsis, Plus, Search, UserRound, X } from "lucide-react";
 import type { Dataset, DatasetLabel, DatasetPerson, DatasetPreview, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant, DatasetTask } from "./types";
@@ -233,15 +233,18 @@ function Assign({ people, value, about, onChange }: { people: DatasetPerson[]; v
 const PALETTE = ["#bce3f8", "#fae08a", "#c1e7bb", "#d8cbfb", "#fbc8b6", "#fab9d3", "#b4e6dc", "#f8cd96", "#c9d3fb", "#e2d5c3"];
 
 /** How often each label was used, most used first. */
-function Labels({ labels, unit }: { labels: DatasetLabel[]; unit: (n: number) => string }) {
+function Labels({ labels, unit, children }: { labels: DatasetLabel[]; unit: (n: number) => string; children?: ReactNode }) {
   const sorted = labels
     .map((l, i) => ({ ...l, color: l.color ?? PALETTE[i % PALETTE.length] }))
     .filter((l) => l.count > 0)
     .sort((a, b) => b.count - a.count);
-  if (!sorted.length) return null;
+  if (!sorted.length && !children) return null;
   return (
     <div className="fdds-labels">
-      <h4>Labels so far</h4>
+      <header>
+        <h4>Labels so far</h4>
+        {children}
+      </header>
       <ul>
         {sorted.map((l) => (
           <li key={l.name} title={`${l.name}, ${unit(l.count)}`}>
@@ -372,13 +375,24 @@ export function DatasetTable({
   const insideOf = (d: Dataset) => {
     const tasks = datasetTasks(d);
     const wait = waitOf(d);
-    const ready = !wait && !tasks.length;
     const download = onDownload && d.labelled > 0 && !wait;
     return (
       <>
+        <div className="fdds-about">
+          <p>{wait ?? d.description}</p>
+          {d.problem && onRetry && (
+            <button type="button" className="fdds-btn" onClick={() => onRetry(d)}>
+              Try again
+            </button>
+          )}
+          {!d.problem && onOpenDataset && (
+            <button type="button" className="fdds-btn" onClick={() => onOpenDataset(d)}>
+              Open dataset
+            </button>
+          )}
+        </div>
         {!wait && (
           <>
-            {ready && <p>{d.labelled >= d.count ? `All ${many(d, d.count)} have a label.` : "Nothing left to do."}</p>}
             {tasks.length > 0 && (
               <ul className="fdds-tasks" data-assign={(onAssign && people.length > 0) || undefined}>
                 <li aria-hidden>
@@ -400,27 +414,15 @@ export function DatasetTable({
                 ))}
               </ul>
             )}
-            <Labels labels={d.labels ?? []} unit={(n) => many(d, n)} />
+            <Labels labels={d.labels ?? []} unit={(n) => many(d, n)}>
+              {download && (
+                <button type="button" className="fdds-btn" onClick={() => onDownload(d)}>
+                  Download labels
+                </button>
+              )}
+            </Labels>
           </>
         )}
-        <div className="fdds-about">
-          <p>{wait ?? d.description}</p>
-          {d.problem && onRetry && (
-            <button type="button" className="fdds-btn" onClick={() => onRetry(d)}>
-              Try again
-            </button>
-          )}
-          {!d.problem && onOpenDataset && (
-            <button type="button" className="fdds-btn" onClick={() => onOpenDataset(d)}>
-              Open dataset
-            </button>
-          )}
-          {download && (
-            <button type="button" className="fdds-btn" onClick={() => onDownload(d)}>
-              Download labels
-            </button>
-          )}
-        </div>
       </>
     );
   };
@@ -588,7 +590,7 @@ export function DatasetTable({
                       )}
                     </tr>
                     {open && (
-                      <tr className="fdds-inside" id={`${uid}-${d.id}`}>
+                      <tr className="fdds-inside" id={`${uid}-${d.id}`} style={heightOf(d.id)}>
                         <td colSpan={span}>
                           <div>
                             <div>{insideOf(d)}</div>
