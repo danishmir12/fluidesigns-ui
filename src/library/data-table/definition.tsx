@@ -58,7 +58,7 @@ export const dataTableDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 12, max: 32, unit: "px" },
-        { type: "slider", key: "rowHeight", label: "Dataset height", min: 46, max: 84, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "rowHeight", label: "Dataset height", min: 40, max: 84, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "cellHeight", label: "Row height", min: 26, max: 60, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Inner radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "gridHeight", label: "Tallest", min: 200, max: 800, step: 10, unit: "px" },
@@ -69,8 +69,8 @@ export const dataTableDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#e6f3fc", "#e9f5e7", "#f0f0f1"] },
-        { type: "color", key: "matchColor", label: "Search match", swatches: ["#fbe7a1", "#cfeacb", "#e0d5fb"] },
+        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#f1f1f1", "#e4f2fb", "#e9f5e7"] },
+        { type: "color", key: "matchColor", label: "Search match", swatches: ["#fae08a", "#c1e7bb", "#d8cbfb"] },
         { type: "color", key: "problemColor", label: "Problem", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

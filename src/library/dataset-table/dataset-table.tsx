@@ -3,33 +3,33 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { DropdownMenu } from "radix-ui";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Ellipsis, Plus, Search, X } from "lucide-react";
-import type { Dataset, DatasetPerson, DatasetPreview, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant, DatasetTask } from "./types";
+import type { Dataset, DatasetLabel, DatasetPerson, DatasetPreview, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant, DatasetTask } from "./types";
 import "./dataset-table.css";
 
 export const DATASET_TABLE_BASE_TOKENS: DatasetTableTokens = {
   radius: 12,
   padding: 18,
   fontSize: 13,
-  rowHeight: 60,
-  rowRadius: 9,
-  thumbWidth: 64,
+  rowHeight: 48,
+  rowRadius: 7,
+  thumbWidth: 48,
+  barHeight: 46,
   background: "#ffffff",
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
-  labelledColor: "#7fc993",
-  soundColor: "#d3ebf9",
+  labelledColor: "#a5d8b0",
   problemColor: "#c8321f",
 };
 
 export const DATASET_TABLE_SIZES: Record<DatasetTableSize, Partial<DatasetTableTokens>> = {
-  sm: { padding: 14, fontSize: 12, rowHeight: 50, thumbWidth: 52 },
-  md: { padding: 18, fontSize: 13, rowHeight: 60, thumbWidth: 64 },
-  lg: { padding: 22, fontSize: 14.5, rowHeight: 70, thumbWidth: 78 },
+  sm: { padding: 14, fontSize: 12, rowHeight: 42, thumbWidth: 42, barHeight: 42 },
+  md: { padding: 18, fontSize: 13, rowHeight: 48, thumbWidth: 48, barHeight: 46 },
+  lg: { padding: 22, fontSize: 14.5, rowHeight: 54, thumbWidth: 56, barHeight: 52 },
 };
 
 export const DATASET_TABLE_VARIANTS: Record<DatasetTableVariant, { label: string; description: string }> = {
-  full: { label: "Full", description: "Search, filters and a small picture of each dataset" },
+  full: { label: "Full", description: "A heading, search and a small picture of each dataset" },
   compact: { label: "Compact", description: "The rows alone, for a page with its own search" },
 };
 
@@ -46,12 +46,12 @@ export function datasetTableTokensToStyle(t: Partial<DatasetTableTokens>): CSSPr
     "--fdds-row": px(t.rowHeight),
     "--fdds-row-radius": px(t.rowRadius),
     "--fdds-thumb": px(t.thumbWidth),
+    "--fdds-block": px(t.barHeight),
     "--fdds-bg": t.background,
     "--fdds-border": t.borderColor,
     "--fdds-text": t.textColor,
     "--fdds-muted": t.mutedColor,
     "--fdds-labelled": t.labelledColor,
-    "--fdds-sound": t.soundColor,
     "--fdds-problem": t.problemColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
@@ -59,12 +59,15 @@ export function datasetTableTokensToStyle(t: Partial<DatasetTableTokens>): CSSPr
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** Written out by hand, so the server and the browser agree. */
-const dayOf = (iso: string) => {
+/** Written out by hand, so the server and the browser agree. The year only when it isn't the newest one in the list. */
+const dayOf = (iso: string, year?: number) => {
   const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${d.getUTCFullYear() === year ? "" : ` ${d.getUTCFullYear()}`}`;
 };
+const firstName = (name: string) => name.split(" ")[0];
 const number = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** Whole blocks out of ten. The last one only fills when everything is done, and the first as soon as something is. */
+const blocksOf = (d: Dataset) => (d.labelled > 0 ? Math.max(1, Math.floor(shareOf(d) * 10 + 1e-9)) : 0);
 /** Rounded down, so 100% only ever means all of them. */
 const percent = (share: number) => `${Math.floor(share * 100 + 1e-9)}%`;
 const shareOf = (d: Dataset) => (d.count ? d.labelled / d.count : 0);
@@ -80,6 +83,7 @@ const left = (d: Dataset) => (d.problem || d.importing !== undefined || !d.count
 
 const COLUMNS: { key: DatasetSortKey; label: string }[] = [
   { key: "name", label: "Dataset" },
+  { key: "count", label: "Items" },
   { key: "labelled", label: "Labelled" },
   { key: "left", label: "Left to do" },
   { key: "updatedAt", label: "Last updated" },
@@ -88,6 +92,7 @@ const COLUMNS: { key: DatasetSortKey; label: string }[] = [
 function compare(a: Dataset, b: Dataset, key: DatasetSortKey) {
   if (key === "name") return a.name.localeCompare(b.name, "en");
   if (key === "updatedAt") return Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+  if (key === "count") return a.count - b.count;
   return key === "left" ? left(a) - left(b) : shareOf(a) - shareOf(b);
 }
 
@@ -109,18 +114,8 @@ function Thumb({ preview }: { preview?: DatasetPreview }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {preview?.type === "picture" && <img src={preview.src} alt="" loading="lazy" />}
       {preview?.type === "sound" && <Wave peaks={preview.peaks.slice(0, 18)} />}
-      {preview?.type === "text" && <span className="fdds-page">{preview.text}</span>}
-      {preview?.type === "rows" && (
-        <span className="fdds-grid">
-          {preview.rows.slice(0, 5).map((r, i) => (
-            <span key={i}>
-              {r.slice(0, 3).map((c, j) => (
-                <i key={j}>{c}</i>
-              ))}
-            </span>
-          ))}
-        </span>
-      )}
+      {preview?.type === "text" && <span>{preview.text}</span>}
+      {preview?.type === "rows" && <span>{preview.rows.slice(0, 4).map((r) => r.join("  ")).join("\n")}</span>}
     </span>
   );
 }
@@ -137,7 +132,7 @@ function Assign({ people, value, about, onChange }: { people: DatasetPerson[]; v
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger className="fdds-give" aria-label={person ? `${about}: given to ${person.name}` : `${about}: give to someone`}>
         {person && <Face person={person} />}
-        <span>{person ? person.name.split(" ")[0] : "Give to"}</span>
+        <span>{person ? firstName(person.name) : "Give to"}</span>
         <ChevronDown aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Content className="fdds-menu" align="start" sideOffset={4} collisionPadding={8}>
@@ -162,30 +157,35 @@ function Assign({ people, value, about, onChange }: { people: DatasetPerson[]; v
   );
 }
 
-/** How often each label was used, most used first. */
-function Labels({ labels }: { labels: { name: string; count: number }[] }) {
-  const sorted = [...labels].sort((a, b) => b.count - a.count);
-  const top = sorted[0]?.count ?? 0;
+/** The same soft colours as the label timelines. */
+const PALETTE = ["#bce3f8", "#fae08a", "#c1e7bb", "#d8cbfb", "#fbc8b6", "#fab9d3", "#b4e6dc", "#f8cd96", "#c9d3fb", "#e2d5c3"];
+
+/** The labels as blocks, as wide as they are used. Most used first. */
+function Labels({ labels, unit }: { labels: DatasetLabel[]; unit: (n: number) => string }) {
+  const sorted = labels
+    .map((l, i) => ({ ...l, color: l.color ?? PALETTE[i % PALETTE.length] }))
+    .filter((l) => l.count > 0)
+    .sort((a, b) => b.count - a.count);
+  if (!sorted.length) return null;
   // Under a tenth of the most used label: too few to learn from beside it.
-  const few = sorted.filter((l) => l.count < top / 10).map((l) => l.name);
-  const names = few.length > 1 ? `${few.slice(0, -1).join(", ")} and ${few[few.length - 1]} have` : `${few[0]} has`;
-  if (!top) return <p>No labels yet.</p>;
+  const few = sorted.filter((l) => l.count < sorted[0].count / 10);
+  const names = few.map((l) => `${l.name} (${number(l.count)})`);
+  const said = few.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} have far fewer examples than the rest.` : `${few[0]?.name} has only ${unit(few[0]?.count ?? 0)}, far fewer than the rest.`;
   return (
-    <>
-      <ul className="fdds-labels">
-        {sorted.slice(0, 6).map((l) => (
-          <li key={l.name}>
-            <span title={l.name}>{l.name}</span>
-            <span className="fdds-bar" aria-hidden>
-              <span style={{ width: `${(l.count / top) * 100}%` }} />
-            </span>
-            <span>{number(l.count)}</span>
+    <div className="fdds-labels">
+      <h4>Labels so far</h4>
+      <ul>
+        {sorted.map((l) => (
+          <li key={l.name} style={{ "--n": l.count, background: l.color } as CSSProperties} title={`${l.name}, ${unit(l.count)}`}>
+            <p>
+              <b>{l.name}</b>
+              <span>{number(l.count)}</span>
+            </p>
           </li>
         ))}
       </ul>
-      {sorted.length > 6 && <p>And {sorted.length - 6} more.</p>}
-      {few.length > 0 && <p>{names} far fewer examples than the rest.</p>}
-    </>
+      {few.length > 0 && <p>{said}</p>}
+    </div>
   );
 }
 
@@ -221,7 +221,6 @@ export function DatasetTable({
   const [own, setOwn] = useState<string | null>(defaultOpenId);
   const [sort, setSort] = useState<DatasetSort>(defaultSort);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
 
   // A row above that closes would pull the pressed one away from the pointer, so it is put back.
   const held = useRef<{ row: HTMLElement; top: number } | null>(null);
@@ -233,16 +232,13 @@ export function DatasetTable({
   const span = COLUMNS.length + (menu ? 1 : 0);
   const opened = openId !== undefined ? openId : own;
 
-  const kinds = [...new Set(datasets.map((d) => d.kind))].sort((a, b) => a.localeCompare(b, "en"));
-  // A kind can disappear with its last dataset.
-  const kind = full && picked !== null && kinds.includes(picked) ? picked : null;
   const words = full ? query.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
   const found = datasets.filter((d) => {
     const about = `${d.name} ${d.kind} ${d.description ?? ""} ${d.id}`.toLowerCase();
     return words.every((w) => about.includes(w));
   });
   const flip = sort.direction === "asc" ? 1 : -1;
-  const shown = found.filter((d) => kind === null || d.kind === kind).sort((a, b) => compare(a, b, sort.key) * flip || a.name.localeCompare(b.name, "en"));
+  const shown = found.sort((a, b) => compare(a, b, sort.key) * flip || a.name.localeCompare(b.name, "en"));
 
   useLayoutEffect(() => {
     if (!held.current) return;
@@ -265,10 +261,13 @@ export function DatasetTable({
   };
   const sortBy = (key: DatasetSortKey) =>
     setSort((s) => (s.key === key ? { key, direction: s.direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" }));
-  const clear = () => {
-    setQuery("");
-    setPicked(null);
-  };
+  const newest = Math.max(...datasets.map((d) => new Date(d.updatedAt).getUTCFullYear()));
+
+  const stuck = datasets.filter((d) => d.problem).length;
+  const coming = datasets.filter((d) => !d.problem && d.importing !== undefined).length;
+  const work = datasets.filter((d) => left(d) > 0).length;
+  const done = datasets.filter((d) => left(d) === 0).length;
+  const said = [work && `${work} with something left to do`, coming && `${coming} copying in`, stuck && `${stuck} that couldn’t copy in`].filter(Boolean).join(", ");
 
   const message = status === "error" ? "error" : ready && !datasets.length ? "empty" : null;
 
@@ -294,38 +293,32 @@ export function DatasetTable({
     return (
       <>
         {!wait && (
-          <div className="fdds-work">
-            <div>
-              <h4>Left to do</h4>
-              {ready && <p>{d.labelled >= d.count ? `Nothing. All ${many(d, d.count)} have a label.` : "Nothing. It is ready to use."}</p>}
-              {tasks.length > 0 && (
-                <ul className="fdds-tasks">
-                  {tasks.map((t, i) => (
-                    <li key={t.id}>
-                      <p>
-                        <b>{many(d, t.count)}</b> {t.about}
-                      </p>
-                      {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
-                      {onStart && (
-                        <button type="button" className="fdds-btn" data-main={i === 0 || undefined} onClick={() => onStart(t, d)}>
-                          {t.action}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <h4>Labels so far</h4>
-              <Labels labels={d.labels ?? []} />
-            </div>
-          </div>
+          <>
+            {ready && <p>{d.labelled >= d.count ? `All ${many(d, d.count)} have a label. Nothing is left to do.` : "Nothing is left to do."}</p>}
+            {tasks.length > 0 && (
+              <ul className="fdds-tasks">
+                {tasks.map((t) => (
+                  <li key={t.id}>
+                    <p>
+                      <b>{many(d, t.count)}</b> {t.about}
+                    </p>
+                    {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
+                    {onStart && (
+                      <button type="button" className="fdds-btn" onClick={() => onStart(t, d)}>
+                        {t.action}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Labels labels={d.labels ?? []} unit={(n) => many(d, n)} />
+          </>
         )}
         <div className="fdds-about">
           <p>{wait ?? d.description}</p>
           {d.problem && onRetry && (
-            <button type="button" className="fdds-btn" data-main onClick={() => onRetry(d)}>
+            <button type="button" className="fdds-btn" onClick={() => onRetry(d)}>
               Try again
             </button>
           )}
@@ -335,7 +328,7 @@ export function DatasetTable({
             </button>
           )}
           {download && (
-            <button type="button" className="fdds-btn" data-main={ready || undefined} onClick={() => onDownload(d)}>
+            <button type="button" className="fdds-btn" onClick={() => onDownload(d)}>
               Download labels
             </button>
           )}
@@ -356,15 +349,19 @@ export function DatasetTable({
       aria-busy={status === "loading" || undefined}
     >
       {full && !message && (
-        <div className="fdds-tools">
-          <div className="fdds-kinds" role="group" aria-label="Show">
-            {ready &&
-              [null, ...kinds].map((k) => (
-                <button key={k ?? ""} type="button" aria-pressed={kind === k} onClick={() => setPicked(k)}>
-                  {k ?? "All"} <span>{k === null ? found.length : found.filter((d) => d.kind === k).length}</span>
-                </button>
-              ))}
-          </div>
+        <header className="fdds-head">
+          <p>
+            {ready ? (
+              <>
+                <strong>
+                  {done} of {datasets.length === 1 ? "1 dataset" : `${datasets.length} datasets`} ready to use
+                </strong>
+                {said}
+              </>
+            ) : (
+              <span className="fdds-title-wait" />
+            )}
+          </p>
           <label className="fdds-search">
             <Search aria-hidden />
             <input
@@ -388,12 +385,12 @@ export function DatasetTable({
             )}
           </label>
           {onCreate && (
-            <button type="button" className="fdds-btn" data-main disabled={!ready} onClick={onCreate}>
+            <button type="button" className="fdds-btn" disabled={!ready} onClick={onCreate}>
               <Plus aria-hidden />
               New dataset
             </button>
           )}
-        </div>
+        </header>
       )}
 
       {message && (
@@ -408,7 +405,7 @@ export function DatasetTable({
             </button>
           )}
           {message === "empty" && onCreate && (
-            <button type="button" className="fdds-btn" data-main onClick={onCreate}>
+            <button type="button" className="fdds-btn" onClick={onCreate}>
               <Plus aria-hidden />
               New dataset
             </button>
@@ -457,21 +454,21 @@ export function DatasetTable({
                       <td data-col="name">
                         <div>
                           {full && <Thumb preview={d.preview} />}
-                          <p>
-                            <button type="button" aria-expanded={open} aria-controls={open ? `${uid}-${d.id}` : undefined} onClick={(e) => toggle(d.id, e.currentTarget)}>
-                              <span title={d.name}>{d.name}</span>
-                              <ChevronDown aria-hidden />
-                            </button>
-                            <small>{d.count ? many(d, d.count) : d.kind}</small>
-                          </p>
+                          <button type="button" aria-expanded={open} aria-controls={open ? `${uid}-${d.id}` : undefined} onClick={(e) => toggle(d.id, e.currentTarget)}>
+                            <span title={d.name}>{d.name}</span>
+                            <ChevronDown aria-hidden />
+                          </button>
                         </div>
+                      </td>
+                      <td data-col="count">
+                        <span>{d.count ? many(d, d.count) : "None yet"}</span>
                       </td>
                       <td data-col="labelled">
                         <div>
                           <span className="fdds-bar" aria-hidden>
-                            <span style={{ width: `${shareOf(d) * 100}%` }} />
+                            <span style={{ width: `${blocksOf(d) * 10}%` }} />
                           </span>
-                          <b>{percent(shareOf(d))}</b>
+                          <span>{percent(shareOf(d))}</span>
                         </div>
                       </td>
                       <td data-col="left">
@@ -480,10 +477,8 @@ export function DatasetTable({
                       <td data-col="updatedAt">
                         <div>
                           {d.updatedBy && <Face person={d.updatedBy} />}
-                          <p>
-                            {d.updatedBy && <span>{d.updatedBy.name}</span>}
-                            <small>{dayOf(d.updatedAt)}</small>
-                          </p>
+                          {d.updatedBy && <span title={d.updatedBy.name}>{firstName(d.updatedBy.name)}</span>}
+                          <time dateTime={d.updatedAt}>{dayOf(d.updatedAt, newest)}</time>
                         </div>
                       </td>
                       {menu && (
@@ -507,9 +502,7 @@ export function DatasetTable({
                       <tr className="fdds-inside" id={`${uid}-${d.id}`}>
                         <td colSpan={span}>
                           <div>
-                            <div>
-                              {insideOf(d)}
-                            </div>
+                            <div>{insideOf(d)}</div>
                           </div>
                         </td>
                       </tr>
@@ -521,10 +514,9 @@ export function DatasetTable({
               <tr className="fdds-none">
                 <td colSpan={span}>
                   <p>
-                    Nothing matches{query.trim() && ` “${query.trim()}”`}
-                    {kind && ` in ${kind}`}.
+                    Nothing matches “{query.trim()}”.
                   </p>
-                  <button type="button" className="fdds-btn" onClick={clear}>
+                  <button type="button" className="fdds-btn" onClick={() => setQuery("")}>
                     Show all datasets
                   </button>
                 </td>
@@ -534,7 +526,7 @@ export function DatasetTable({
         </table>
       )}
       <span className="fdds-hidden" role="status">
-        {ready && (words.length > 0 || kind) ? `${shown.length} ${shown.length === 1 ? "dataset" : "datasets"}` : ""}
+        {ready && words.length > 0 ? `${shown.length} ${shown.length === 1 ? "dataset" : "datasets"}` : ""}
       </span>
     </section>
   );

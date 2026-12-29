@@ -9,24 +9,24 @@ export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
   radius: 12,
   padding: 18,
   fontSize: 13,
-  rowHeight: 58,
-  cellHeight: 38,
-  rowRadius: 9,
+  rowHeight: 48,
+  cellHeight: 36,
+  rowRadius: 7,
   gridHeight: 380,
   detailWidth: 264,
   background: "#ffffff",
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
-  pickedColor: "#e6f3fc",
-  matchColor: "#fbe7a1",
+  pickedColor: "#f1f1f1",
+  matchColor: "#fae08a",
   problemColor: "#c8321f",
 };
 
 export const DATA_TABLE_SIZES: Record<DataTableSize, Partial<DataTableTokens>> = {
-  sm: { padding: 14, fontSize: 12, rowHeight: 50, cellHeight: 32, detailWidth: 236 },
-  md: { padding: 18, fontSize: 13, rowHeight: 58, cellHeight: 38, detailWidth: 264 },
-  lg: { padding: 22, fontSize: 14.5, rowHeight: 68, cellHeight: 44, detailWidth: 300 },
+  sm: { padding: 14, fontSize: 12, rowHeight: 42, cellHeight: 31, detailWidth: 236 },
+  md: { padding: 18, fontSize: 13, rowHeight: 48, cellHeight: 36, detailWidth: 264 },
+  lg: { padding: 22, fontSize: 14.5, rowHeight: 54, cellHeight: 42, detailWidth: 300 },
 };
 
 export const DATA_TABLE_VARIANTS: Record<DataTableVariant, { label: string; description: string }> = {
@@ -64,10 +64,10 @@ export function dataTableTokensToStyle(t: Partial<DataTableTokens>): CSSProperti
 /* --------------------------------- Writing -------------------------------- */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** Written out by hand, so the server and the browser agree. */
-const dayOf = (iso: string) => {
+/** Written out by hand, so the server and the browser agree. Without the year when it is the one given. */
+const dayOf = (iso: string, year?: number) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${d.getUTCFullYear() === year ? "" : ` ${d.getUTCFullYear()}`}`;
 };
 const number = (n: number, decimals?: number) => {
   const [whole, part] = (decimals === undefined ? String(Math.abs(n)) : Math.abs(n).toFixed(decimals)).split(".");
@@ -199,6 +199,7 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
         <p className="fddt-title">
           {titled && <strong title={dataset.name}>{dataset.name}</strong>}
           <span role="status">
+            {!titled && `${dataset.format}, ${many(columns.length, "column")}. `}
             {said}
             {part && by && !find && `, sorted among themselves`}
           </span>
@@ -384,11 +385,13 @@ export function DataTable({
     onOpenChange?.(next);
   };
 
+  const newest = Math.max(...datasets.map((d) => new Date(d.addedAt).getUTCFullYear()));
+  const total = datasets.reduce((n, d) => n + (d.problem ? 0 : d.count), 0);
   const find = query.trim().toLowerCase();
   const holds = (d: DataSet) => d.columns.map((c) => c.name).join(", ");
   const flip = sort.down ? -1 : 1;
   const shown = datasets
-    .filter((d) => !find || `${d.name}\n${d.format}\n${holds(d)}`.toLowerCase().includes(find))
+    .filter((d) => !find || `${d.name}\n${holds(d)}`.toLowerCase().includes(find))
     .sort((a, b) => {
       const order =
         sort.key === "name" ? a.name.localeCompare(b.name, "en") : sort.key === "addedAt" ? Date.parse(a.addedAt) - Date.parse(b.addedAt) : a[sort.key] - b[sort.key];
@@ -420,7 +423,7 @@ export function DataTable({
             </button>
           )}
           {message === "empty" && onAdd && (
-            <button type="button" className="fddt-btn" data-main onClick={onAdd}>
+            <button type="button" className="fddt-btn" onClick={onAdd}>
               <Plus aria-hidden />
               Add dataset
             </button>
@@ -433,10 +436,19 @@ export function DataTable({
       ) : (
         <>
           <header className="fddt-tools">
-            <p className="fddt-title">{ready ? <strong>{many(datasets.length, "dataset")}</strong> : <span className="fddt-wait" />}</p>
+            <p className="fddt-title">
+              {ready ? (
+                <>
+                  <strong>{many(datasets.length, "dataset")}</strong>
+                  <span>{many(total, "row")} altogether</span>
+                </>
+              ) : (
+                <span className="fddt-wait" />
+              )}
+            </p>
             <SearchBox value={query} label="Search names and columns" disabled={!ready} onChange={setQuery} />
             {onAdd && variant === "full" && (
-              <button type="button" className="fddt-btn" data-main disabled={!ready} onClick={onAdd}>
+              <button type="button" className="fddt-btn" disabled={!ready} onClick={onAdd}>
                 <Plus aria-hidden />
                 Add dataset
               </button>
@@ -500,10 +512,7 @@ export function DataTable({
                             <ChevronDown aria-hidden />
                           </button>
                         )}
-                        <small>
-                          <Marked text={d.format} find={find} />
-                        </small>
-                      </td>
+                        </td>
                       {d.problem ? (
                         <td colSpan={3} data-col="problem">
                           <div>
@@ -521,7 +530,6 @@ export function DataTable({
                             <span title={holds(d)}>
                               <Marked text={holds(d)} find={find} />
                             </span>
-                            <small>{many(d.columns.length, "column")}</small>
                           </td>
                           <td data-col="count">{number(d.count)}</td>
                           <td data-col="bytes">{sizeOf(d.bytes)}</td>
@@ -537,10 +545,8 @@ export function DataTable({
                             ) : (
                               <i aria-hidden>{d.addedBy.name.slice(0, 1)}</i>
                             ))}
-                          <p>
-                            {d.addedBy && <span>{d.addedBy.name}</span>}
-                            <small>{dayOf(d.addedAt)}</small>
-                          </p>
+                          {d.addedBy && <span title={d.addedBy.name}>{d.addedBy.name.split(" ")[0]}</span>}
+                          <time dateTime={d.addedAt}>{dayOf(d.addedAt, newest)}</time>
                         </div>
                       </td>
                     </tr>

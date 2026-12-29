@@ -12,7 +12,9 @@ const photo = (id: string) => ({ type: "picture" as const, src: `https://images.
 
 const unlabelled = (count: number, assigneeId?: string): DatasetTask => ({ id: "label", count, about: "without a label", action: "Label", assigneeId });
 const disagreed = (count: number, assigneeId?: string): DatasetTask => ({ id: "settle", count, about: "people labelled differently", action: "Settle", assigneeId });
-const used = (counts: Record<string, number>) => Object.entries(counts).map(([name, count]) => ({ name, count }));
+/** The label colours of the timelines, so the same label looks the same everywhere. */
+const COLORS: Record<string, string> = { "Walk in": "#bce3f8", Turn: "#d8cbfb", "Cross the line": "#fae08a", "Walk through": "#c1e7bb", Empty: "#e4e5e9" };
+const used = (counts: Record<string, number>) => Object.entries(counts).map(([name, count]) => ({ name, count, ...(COLORS[name] && { color: COLORS[name] }) }));
 
 /** Speech-like peaks: words with short gaps. The same on the server and in the browser. */
 function peaks(seed: number, count = 18) {

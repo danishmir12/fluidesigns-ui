@@ -221,22 +221,22 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ok(`dataset table: headings line up with their columns (off by ${off})`, off.every((d) => Math.abs(d) <= 1));
 
   const who = await text(`${root} td[data-col=updatedAt]`);
-  ok(`dataset table: says who updated it and when (${await text(`${root} th[data-col=updatedAt]`)}: ${who})`, who === "Amara Okafor28 Dec 2026" && (await text(`${root} th[data-col=updatedAt]`)) === "Last updated by");
+  ok(`dataset table: says who updated it and when (${await text(`${root} th[data-col=updatedAt]`)}: ${who})`, who === "Amara28 Dec" && (await text(`${root} th[data-col=updatedAt]`)) === "Last updated by" && (await text(`${root} .fdds-head strong`)) === "2 of 9 datasets ready to use");
 
   // One row open at a time, each saying what is left to do and how the labels are spread.
   const kitchens = await inside();
-  await row("Warehouse floor"); const ready = await inside(); const main = await text(`${root} .fdds-inside [data-main]`);
+  await row("Warehouse floor"); const ready = await inside(); const get = await text(`${root} .fdds-about button:last-child`);
   await row("Clinic bookings"); const fresh = await inside(); const media = await count(`${root} .fdds-inside :is(img:not(.fdds-give img, .fdds-menu img), .fdds-wave)`);
   await row("Clinic bookings"); const shut = await count(`${root} .fdds-inside`);
   await press(".fdds-row:nth-child(2) td[data-col=left]"); const byRow = await count(`${root} .fdds-inside`);
-  ok("dataset table: rows open to what is left to do, one at a time, and close again", kitchens.includes("1,875 clips without a label") && kitchens.includes("212 clips people labelled differently") && kitchens.includes("Wash up has far fewer examples") && ready.includes("All 1,284 clips have a label") && main === "Download labels" && fresh.includes("812 calls without a label") && fresh.includes("No labels yet") && media === 0 && shut === 0 && byRow === 1);
+  ok("dataset table: rows open to what is left to do, one at a time, and close again", kitchens.includes("1,875 clips without a label") && kitchens.includes("212 clips people labelled differently") && kitchens.includes("Wash up has only 187 clips, far fewer than the rest.") && ready.includes("All 1,284 clips have a label") && get === "Download labels" && fresh.includes("812 calls without a label") && !fresh.includes("Labels so far") && media === 0 && shut === 0 && byRow === 1);
 
   // Work can be given to someone from the keyboard, and taken back.
   await row("Home kitchens");
   const give = `${root} .fdds-tasks li:nth-child(2) .fdds-give`;
   const pick = async (key) => { await page.focus(give); await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100); await page.keyboard.press(key); await sleep(50); await page.keyboard.press("Enter"); await sleep(200); return text(give); };
   const given = await pick("End"); const taken = await pick("End");
-  await press(".fdds-tasks li:first-child [data-main]");
+  await press(".fdds-tasks li:first-child .fdds-btn");
   ok(`dataset table: gives a task to someone (${given}), to nobody again (${taken}), and starts it`, given === "Lucía" && taken === "Give to" && (await page.evaluate(() => document.body.textContent.includes("This is where you would label the clips in Home kitchens."))));
 
   // Closing a row above leaves the pressed one where it is.
@@ -252,17 +252,17 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await press("th[data-col=left] button"); await press("th[data-col=labelled] button"); await press("th[data-col=labelled] button"); await press("th[data-col=left] button"); await press("th[data-col=left] button"); const least = await names();
   const sorted = await page.$eval(`${root} th[data-col=left]`, (e) => e.getAttribute("aria-sort"));
   ok(`dataset table: sorts both ways (${most.split(",")[0]}, ${least.split(",")[2]})`, most.startsWith("Refund emails") && least.startsWith("Reviews in Spanish,Street crossings,Returned orders") && sorted === "ascending");
-  await press(".fdds-kinds button:last-child"); const videos = await names();
-  await page.type(`${root} .fdds-search input`, "ware"); await sleep(100); const one = await names();
+  await page.type(`${root} .fdds-search input`, "video"); await sleep(100); const videos = await names();
+  await page.type(`${root} .fdds-search input`, " ware"); await sleep(100); const one = await names();
   const left = await page.$eval(`${root} td[data-col=labelled]`, (e) => e.getBoundingClientRect().left);
   await page.type(`${root} .fdds-search input`, "zz"); await sleep(100); const none = await text(`${root} .fdds-none p`);
   await press(".fdds-none button");
   const same = await page.$eval(`${root} td[data-col=labelled]`, (e) => e.getBoundingClientRect().left);
-  ok(`dataset table: filters (${videos}), searches (${one}), says when nothing matches (${none}), and columns stay put`, videos === "Warehouse floor,Home kitchens" && one === "Warehouse floor" && none === "Nothing matches “warezz” in Video." && (await names()).split(",").length === all.split(",").length && left === same);
+  ok(`dataset table: finds a kind (${videos}) and a name in it (${one}), says when nothing matches (${none}), and columns stay put`, videos === "Warehouse floor,Home kitchens" && one === "Warehouse floor" && none === "Nothing matches “video warezz”." && (await names()).split(",").length === all.split(",").length && left === same);
 
   // Try again copies it in.
   await row("Reviews in Spanish"); const why = await inside();
-  await press(".fdds-about [data-main]");
+  await press(".fdds-about button");
   const copying = await waitText(`${root} .fdds-inside`, "once everything is in"); const done = await waitText(`${root} .fdds-inside`, "14,870 reviews without a label", 8000);
   ok("dataset table: says why one couldn't be copied in, and Try again does it", why.includes("Row 4,112") && copying && done);
 
@@ -272,7 +272,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.keyboard.press("ArrowDown"); await sleep(50); await page.keyboard.press("Enter"); await sleep(200);
   const deleted = !(await names()).includes("Shop shelves");
   await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Undo" && b.checkVisibility()).click()); await sleep(100);
-  await press(".fdds-tools > .fdds-btn");
+  await press(".fdds-head > .fdds-btn");
   const now = await names();
   ok("dataset table: Delete from the row menu, Undo, and New dataset", deleted && now.includes("Shop shelves") && now.includes("Untitled dataset"));
 }
@@ -320,7 +320,32 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.keyboard.press("Escape"); await sleep(120); const closed = await count(`${root} .fddt-detail`);
   ok(`data table: a row opens in full, steps to the next (${next}), and Escape goes back to it`, full.includes("Yes. It takes five to seven days and costs $9.") && full.includes("City") && !full.includes("{") && next === "Row 4" && closed === 0 && (await active()).startsWith("Row 4,"));
   await type("blanket", ".fddt-inside"); const hits = await text(`${root} .fddt-inside .fddt-title`);
-  ok(`data table: searching rows marks what it finds (${hits})`, /^\d+ of the first 40 rows match$/.test(hits) && (await count(`${root} .fddt-grid mark`)) > 0);
+  ok(`data table: searching rows marks what it finds (${hits})`, /\d+ of the first 40 rows match$/.test(hits) && (await count(`${root} .fddt-grid mark`)) > 0);
+}
+
+/* ---------------------------------- One look ----------------------------------- */
+{
+  // docs/library-style.md: the same frame, text, buttons and headings on every component.
+  const looks = {};
+  for (const slug of ["video-annotation", "label-timeline", "call-timeline", "agreement-meter", "transformation-trail", "dataset-table", "data-table"]) {
+    await open(`/components/${slug}`);
+    await page.waitForSelector(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt)`);
+    looks[slug] = await page.$eval(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt)`, (root) => {
+      const s = getComputedStyle(root);
+      const dark = [...root.querySelectorAll("button")].filter((b) => {
+        const c = getComputedStyle(b);
+        // A mixed colour comes back as color(srgb 0.9 0.9 0.9), from 0 to 1.
+        const most = c.backgroundColor.startsWith("color(") ? 1 : 255;
+        const rgb = c.backgroundColor.match(/[\d.]+/g).map(Number);
+        return c.position !== "absolute" && (rgb[3] ?? 1) > 0.5 && (rgb[0] + rgb[1] + rgb[2]) / most < 1;
+      });
+      const outlined = [...root.querySelectorAll("button")].map((b) => getComputedStyle(b)).filter((c) => /inset$/.test(c.boxShadow) && c.height === "30px");
+      return { frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
+    });
+  }
+  const all = Object.entries(looks);
+  const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading)).map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
+  ok(`library: ${all.length} components share one frame, text and buttons${odd.length ? ` (not ${odd.join("; ")})` : ""}`, all.length === 7 && !odd.length);
 }
 
 /* ------------------------------- Label timelines ------------------------------- */
