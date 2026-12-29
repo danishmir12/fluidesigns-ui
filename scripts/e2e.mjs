@@ -27,6 +27,7 @@ const PLAYGROUNDS = {
   "call-timeline": { root: ".fdlt", title: "Call label timeline", variants: [["Full", "full"], ["Timeline only", "strip"]], states: ["All settled", "Loading", "No labels yet"] },
   "agreement-meter": { root: ".fdam", title: "Agreement meter", variants: [["Full", "full"], ["Compact", "compact"], ["Badge", "badge"]], states: ["Low agreement", "Everyone agrees", "Loading", "No answers yet"] },
   "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step changed later", "No steps yet", "Loading"] },
+  "dataset-table": { root: ".fdds", title: "Dataset table", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Loading", "No datasets yet", "Didn't load"] },
 };
 const PARTS = Object.keys(PLAYGROUNDS);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
@@ -195,6 +196,65 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const s2 = await box(`${root} .fdva-stage`);
   await drag([s2.x + s2.w * 0.7, s2.y + s2.h * 0.6], [s2.x + s2.w * 0.85, s2.y + s2.h * 0.8]);
   ok("view only: no + Box, Undo or handles, and dragging draws nothing", (await count(`${root} .fdva-new, ${root} [data-edge], ${root} [aria-label=Undo]`)) === 0 && (await names()) === before);
+}
+
+/* -------------------------------- Dataset table -------------------------------- */
+{
+  await open("/components/dataset-table");
+  await sleep(400);
+  const root = `${card} .fdds`;
+  const names = () => page.$$eval(`${root} .fdds-row [aria-expanded] > span`, (n) => n.map((e) => e.textContent).join());
+  const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(120); };
+  const row = async (name) => { await page.$$eval(`${root} .fdds-row [aria-expanded]`, (b, n) => b.find((e) => e.textContent === n).click(), name); await sleep(350); };
+  const inside = () => page.$eval(`${root} .fdds-inside`, (e) => e.textContent).catch(() => "");
+  const all = await names();
+
+  // Headings sit exactly over what is under them.
+  const edge = (sel, side) => page.$eval(`${root} ${sel}`, (e, s) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect()[s]); }, side);
+  const off = [
+    (await edge("th[data-col=count] button", "right")) - (await edge("td[data-col=count] span", "right")),
+    (await edge("th[data-col=labelled] button", "left")) - (await edge("td[data-col=labelled] > div", "left")),
+    (await edge("th[data-col=updatedAt] button", "left")) - (await edge("td[data-col=updatedAt] > div", "left")),
+    (await edge("th[data-col=name] button", "left")) - (await page.$eval(`${root} .fdds-thumb`, (e) => Math.round(e.getBoundingClientRect().left))),
+  ];
+  ok(`dataset table: headings line up with their columns (off by ${off})`, off.every((d) => Math.abs(d) <= 1));
+
+  // One row open at a time, each showing its own kind of data.
+  const kitchens = await inside();
+  await row("Support calls, autumn"); const waves = await count(`${root} .fdds-sounds .fdds-wave`);
+  await row("Returned orders"); const cells = await inside();
+  await row("Returned orders"); const shut = await count(`${root} .fdds-inside`);
+  await press(".fdds-row:nth-child(2) td[data-col=count]"); const byRow = await count(`${root} .fdds-inside`);
+  ok("dataset table: rows open to pictures, sound or a table, one at a time, and close again", kitchens.includes("1,875 clips still need a label") && waves === 4 && cells.includes("Bread knife") && cells.includes("All 52,118 rows") && shut === 0 && byRow === 1);
+
+  // Sort, filter and search.
+  await press("th[data-col=count] button"); const most = await names();
+  await press("th[data-col=count] button"); const least = await names();
+  const sorted = await page.$eval(`${root} th[data-col=count]`, (e) => e.getAttribute("aria-sort"));
+  ok(`dataset table: sorts both ways (${most.split(",")[0]}, ${least.split(",")[0]})`, most.startsWith("Returned orders") && least.startsWith("Clinic bookings") && sorted === "ascending");
+  await press(".fdds-kinds button:last-child"); const videos = await names();
+  await page.type(`${root} .fdds-search input`, "ware"); await sleep(100); const one = await names();
+  const left = await page.$eval(`${root} td[data-col=labelled]`, (e) => e.getBoundingClientRect().left);
+  await page.type(`${root} .fdds-search input`, "zz"); await sleep(100); const none = await text(`${root} .fdds-none p`);
+  await press(".fdds-none button");
+  const same = await page.$eval(`${root} td[data-col=labelled]`, (e) => e.getBoundingClientRect().left);
+  ok(`dataset table: filters (${videos}), searches (${one}), says when nothing matches (${none}), and columns stay put`, videos === "Warehouse floor,Home kitchens" && one === "Warehouse floor" && none === "Nothing matches “warezz” in Video." && (await names()).split(",").length === all.split(",").length && left === same);
+
+  // Try again copies it in.
+  await row("Reviews in Spanish"); const why = await inside();
+  await press(".fdds-about [data-main]");
+  const copying = await waitText(`${root} .fdds-inside`, "once everything is in"); const done = await waitText(`${root} .fdds-inside`, "still need a label", 8000);
+  ok("dataset table: says why one couldn't be copied in, and Try again does it", why.includes("Row 4,112") && copying && done);
+
+  // The row menu, from the keyboard.
+  await page.focus(`${root} [aria-label="Actions for Shop shelves"]`);
+  await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100);
+  await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await sleep(200);
+  const deleted = !(await names()).includes("Shop shelves");
+  await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Undo" && b.checkVisibility()).click()); await sleep(100);
+  await press(".fdds-tools > .fdds-btn");
+  const now = await names();
+  ok("dataset table: Delete from the row menu, Undo, and New dataset", deleted && now.includes("Shop shelves") && now.includes("Untitled dataset"));
 }
 
 /* ------------------------------- Label timelines ------------------------------- */
