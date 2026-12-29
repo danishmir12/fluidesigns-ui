@@ -33,7 +33,7 @@ function Example({ state, ...props }: { state: string } & Pick<DataTableProps, "
 export const dataTableDefinition = kitDefinition({
   slug: "data-table",
   name: "Data table",
-  description: "Plain data, such as orders, customers and tickets. The list says what is in each dataset, and opening one shows its rows, with a few words under every column on what it holds.",
+  description: "Plain data, such as orders, customers and tickets. The list says what is in each dataset. Press one and its rows open right there, with a few words under every column on what it holds.",
   file: "data-table",
   component: "DataTable",
   selector: ".fddt",
@@ -61,7 +61,7 @@ export const dataTableDefinition = kitDefinition({
         { type: "slider", key: "rowHeight", label: "Dataset height", min: 46, max: 84, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "cellHeight", label: "Row height", min: 26, max: 60, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Inner radius", min: 0, max: 16, unit: "px" },
-        { type: "slider", key: "gridHeight", label: "Tallest", min: 240, max: 800, step: 10, unit: "px" },
+        { type: "slider", key: "gridHeight", label: "Tallest", min: 200, max: 800, step: 10, unit: "px" },
         { type: "slider", key: "detailWidth", label: "Details width", min: 200, max: 380, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
@@ -82,7 +82,7 @@ export const dataTableDefinition = kitDefinition({
   Preview: ({ config: c, tokens, status, info }) => (
     <>
       <Example key={`${status}-${c.variant}`} state={status} variant={c.variant as DataTableVariant} size={c.size} tokens={tokens} />
-      {info(<p>{c.variant === "full" ? "Press a dataset to see its rows, then a row to read all of it." : "Press a row to read all of it."}</p>)}
+      {info(<p>{c.variant === "full" ? "Press a dataset to open its rows in the list, then a row to read all of it." : "Press a row to read all of it."}</p>)}
     </>
   ),
   usage: (c, _tok, status) => {
@@ -103,12 +103,12 @@ export const dataTableDefinition = kitDefinition({
   reactNote: "Interactive client component. Search and sorting look at the rows you pass, not at the ones still on your server.",
   props: [
     { name: "datasets", type: "DataSet[]", description: "Name, format, columns, rows, how many rows there are altogether, size, and who added it when." },
-    { name: "openId / defaultOpenId / onOpenChange", type: "string | null / (id: string | null) => void", description: "The dataset that is open. Null is the list." },
+    { name: "openId / defaultOpenId / onOpenChange", type: "string | null / (id: string | null) => void", description: "The dataset that is open in the list. One at a time; starts closed." },
     { name: "onLoadMore", type: "(dataset) => void", description: "Adds Show more rows while count is higher than the rows you passed." },
     { name: "onAdd", type: "() => void", description: "Adds an Add dataset button." },
     { name: "onRetry", type: "(dataset) => void", description: "Adds Try again to a dataset with a problem." },
     { name: "onReload", type: "() => void", description: "Adds Try again when nothing loaded." },
-    { name: "variant", type: '"full" | "rows"', default: '"full"', description: "The list and the rows inside, or the rows of one dataset." },
+    { name: "variant", type: '"full" | "rows"', default: '"full"', description: "The list, with rows that open in place, or the rows of one dataset." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, row heights and details width." },
     { name: "status", type: '"ready" | "loading" | "error"', default: '"ready"', description: "Loading shows still placeholders. Error says so and offers to try again." },
     { name: "tokens", type: "Partial<DataTableTokens>", description: "Override any visual value." },
@@ -125,7 +125,7 @@ export const dataTableDefinition = kitDefinition({
       "Column names from the database. “Hours to reply” says more than “ttfr_h”.",
     ],
     accessibility: [
-      "Both are real tables, and headings say how they are sorted.",
+      "Both are real tables: headings say how they are sorted, and each name is a button that says whether its rows are open.",
       "Each row has a button that opens it. Escape closes it and goes back to that button.",
       "Missing values are written as Empty, not left blank.",
       "How many rows match is announced while searching.",
@@ -133,13 +133,13 @@ export const dataTableDefinition = kitDefinition({
   },
   features: [
     { title: "Says what is in it", items: ["Column names right in the list", "A few words on every column", "Empty values written out"] },
-    { title: "Rows you can read", items: ["Press one to see all of it", "Step to the next without closing", "Nested values written as words, not code"] },
+    { title: "Rows you can read", items: ["They open in the list, so you keep your place", "Press one to see all of it", "Step to the next without closing", "Nested values written as words, not code"] },
     { title: "Finds things", items: ["Search names, columns and rows", "Matches are marked", "Sort any column, empty ones last"] },
   ],
   demo: {
     steps: [
       { action: "wait", label: "Every dataset, and what is in it", hold: 1500 },
-      { action: "click", target: byText(".fddt-list button", "Orders"), label: "Open one to see its rows", hold: 1800 },
+      { action: "click", target: byText(".fddt-list button", "Orders"), label: "Its rows open right there", hold: 1800 },
       { action: "click", target: nth(".fddt-grid tbody button", 2), label: "Press a row to read all of it", hold: 1900 },
       { action: "click", target: nth(".fddt-detail button", 1), label: "And on to the next", hold: 1300 },
       { action: "click", target: byText(".fddt-grid th button", "Total"), label: "Sort by any column", hold: 1700 },

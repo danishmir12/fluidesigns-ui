@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { byText, nth } from "@/lib/demo";
-import { DATASETS, DATASET_ACTIONS } from "@/lib/dataset-samples";
+import { DATASETS, DATASET_ACTIONS, DATASET_PEOPLE } from "@/lib/dataset-samples";
 import {
   DATASET_TABLE_BASE_TOKENS,
   DATASET_TABLE_SIZES,
   DATASET_TABLE_VARIANTS,
   DatasetTable,
+  datasetTasks,
   datasetTableTokensToStyle,
   resolveDatasetTableTokens,
 } from "./dataset-table";
@@ -20,7 +21,7 @@ const HOST = "https://fluidesigns-ui.vercel.app";
 const OPENS_ON = "ds_home_kitchens";
 const datasetsFor = (state: string) => (state === "empty" ? [] : DATASETS);
 const hosted = (list: Dataset[]): Dataset[] =>
-  list.map((d) => (d.sample?.type === "pictures" ? { ...d, sample: { ...d.sample, items: d.sample.items.map((p) => ({ ...p, src: p.src.startsWith("/") ? HOST + p.src : p.src })) } } : d));
+  list.map((d) => (d.preview?.type === "picture" && d.preview.src.startsWith("/") ? { ...d, preview: { ...d.preview, src: HOST + d.preview.src } } : d));
 
 /** The table with working buttons: what a page around it would do. */
 function Example({ state, onDone, ...props }: { state: string; onDone: (text: string, undo?: () => void) => void } & Pick<React.ComponentProps<typeof DatasetTable>, "variant" | "size" | "tokens" | "actions">) {
@@ -48,6 +49,13 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
       datasets={list}
       status={status}
       defaultOpenId={OPENS_ON}
+      people={DATASET_PEOPLE}
+      onAssign={(task, personId, d) => {
+        const tasks = datasetTasks(d).map((t) => (t.id === task.id ? { ...t, assigneeId: personId ?? undefined } : t));
+        setList((l) => l.map((x) => (x.id === d.id ? { ...x, tasks } : x)));
+      }}
+      onStart={(task, d) => onDone(`This is where you would ${task.action.toLowerCase()} the ${d.unit?.[1] ?? "items"} in ${d.name}.`)}
+      onDownload={(d) => onDone(`This is where the labels of ${d.name} would download.`)}
       onOpenDataset={(d) => onDone(`This is where ${d.name} would open.`)}
       onCreate={() => {
         const n = ++made.current;
@@ -74,7 +82,7 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
 export const datasetTableDefinition = kitDefinition({
   slug: "dataset-table",
   name: "Dataset table",
-  description: "Every dataset a team has, how much is in it and how far the labelling is. Each row shows a bit of the data itself, and opens to show more.",
+  description: "Every dataset a team has, how far the labelling is and what is left to do. Open one to give the work to someone, start on it, or download the labels.",
   file: "dataset-table",
   component: "DatasetTable",
   selector: ".fdds",
@@ -150,7 +158,7 @@ export const datasetTableDefinition = kitDefinition({
             </p>
           ) : (
             <p>
-              Press a row to look inside. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
+              Press a row to see what is left to do. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
               <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                 CC BY 4.0
               </a>
@@ -169,6 +177,10 @@ export const datasetTableDefinition = kitDefinition({
       defaultOpenId: status === "empty" ? undefined : OPENS_ON,
       actions: c.showActions ? raw(JSON.stringify(DATASET_ACTIONS)) : undefined,
       onAction: c.showActions ? raw("(action, dataset) => console.log(action, dataset.id)") : undefined,
+      people: raw(JSON.stringify(DATASET_PEOPLE)),
+      onAssign: raw("(task, personId, dataset) => console.log(task.id, personId, dataset.id)"),
+      onStart: raw("(task, dataset) => console.log(task.id, dataset.id)"),
+      onDownload: raw("(dataset) => console.log(\"download\", dataset.id)"),
       onOpenDataset: raw("(dataset) => console.log(\"open\", dataset.id)"),
       onCreate: raw("() => console.log(\"new dataset\")"),
       onRetry: raw("(dataset) => console.log(\"try again\", dataset.id)"),
@@ -179,9 +191,12 @@ export const datasetTableDefinition = kitDefinition({
   reactNote: "Interactive client component. Search, filters and sorting run in the browser on the datasets you pass.",
   installNotes: ["The sample photos are from Unsplash, and the warehouse frames from Intel IoT DevKit sample videos, CC BY 4.0, trimmed. Swap in your own."],
   props: [
-    { name: "datasets", type: "Dataset[]", description: "Name, kind, how many items, how many have a label, when it changed and by whom, and a sample of pictures, sound or rows." },
+    { name: "datasets", type: "Dataset[]", description: "Name, kind, how many items, how many have a label, when it changed and by whom, a small picture, what is left to do and how often each label was used." },
     { name: "openId / defaultOpenId / onOpenChange", type: "string | null / (id: string | null) => void", description: "The row that is open. One at a time; starts closed." },
     { name: "defaultSort", type: "{ key, direction }", default: "newest first", description: "Which column it starts sorted by." },
+    { name: "people / onAssign", type: "DatasetPerson[] / (task, personId | null, dataset) => void", description: "Lets you give a task to someone, or to nobody. You keep who has it, as assigneeId on the task." },
+    { name: "onStart", type: "(task, dataset) => void", description: "Adds a button to each task, named by its action." },
+    { name: "onDownload", type: "(dataset) => void", description: "Adds Download labels to a dataset that has some. It is the main button once nothing is left to do." },
     { name: "onOpenDataset", type: "(dataset) => void", description: "Adds an Open dataset button to the open row." },
     { name: "onCreate", type: "() => void", description: "Adds a New dataset button." },
     { name: "onRetry", type: "(dataset) => void", description: "Adds Try again to a dataset that couldn't be copied in." },
@@ -194,33 +209,33 @@ export const datasetTableDefinition = kitDefinition({
   ],
   guidelines: {
     use: [
-      "The page where a team finds a dataset and sees what still needs labelling.",
-      "Datasets of different kinds side by side: the small picture tells them apart before the name does.",
-      "Samples that are typical of the dataset, not the best-looking ones.",
+      "The page where a team decides what to label next, and who does it.",
+      "Tasks that end: a count that goes down to nothing, and a button that takes you there.",
+      "A small picture that is typical of the dataset, so it can be told apart before you read the name.",
     ],
     avoid: [
       "Hundreds of datasets at once. Every row is on the page, so load a part of them.",
-      "Showing people's faces or real messages in a sample to anyone who may not open the dataset.",
+      "Showing people's faces or real messages in the picture to anyone who may not open the dataset.",
       "Deleting without a way back. The menu calls you straight away, so ask first or offer Undo.",
     ],
     accessibility: [
       "It is a real table: headings say how they are sorted, and each name is a button that says whether its row is open.",
-      "Progress is written as a number beside the bar, and problems are written out, so colour is never the only cue.",
+      "Progress and label counts are written as numbers beside their bars, and problems are written out, so colour is never the only cue.",
       "How many datasets were found is announced while searching.",
-      "The row menu opens and moves with the keyboard.",
+      "The row menu and the list of people open and move with the keyboard.",
     ],
   },
   features: [
-    { title: "Shows the data itself", items: ["A frame, a waveform or the first words in every row", "Opens to a few real items with their labels", "Video, photos, calls, text and tables"] },
-    { title: "Says what needs doing", items: ["How much is labelled, and how many are left", "Copying in, and what went wrong if it stopped", "Try again right where the problem is"] },
-    { title: "Quick to look through", items: ["Search that also counts each kind", "Sort by any column", "Columns stay put while you search"] },
+    { title: "Says what is left to do", items: ["How many items need a label or a decision", "Ready to use, once nothing is left", "What went wrong if it couldn't be copied in, with Try again"] },
+    { title: "Lets you act on it", items: ["Give a task to someone in place", "Start it from the same line", "Download the labels"] },
+    { title: "Shows if the labels are any good", items: ["How often each label was used", "Points out a label with too few examples", "Search, filters and sorting on every column"] },
   ],
   demo: {
     steps: [
-      { action: "wait", label: "Every row shows a bit of its data", hold: 1500 },
-      { action: "click", target: byText(".fdds-row button", "Support calls"), label: "Open one to look inside", hold: 1900 },
-      { action: "click", target: byText(".fdds-row button", "Refund emails"), label: "Words for text", hold: 1700 },
-      { action: "click", target: nth(".fdds thead button", 2), label: "Most labelled first", hold: 1500 },
+      { action: "wait", label: "What is left to do, dataset by dataset", hold: 1500 },
+      { action: "click", target: byText(".fdds-row button", "Support calls"), label: "Open one to see the work and who has it", hold: 1900 },
+      { action: "click", target: byText(".fdds-row button", "Warehouse floor"), label: "Nothing left: download the labels", hold: 1900 },
+      { action: "click", target: nth(".fdds thead button", 2), label: "Most left to do first", hold: 1500 },
       { action: "click", target: byText(".fdds-kinds button", "Video"), label: "Only the videos", hold: 1600 },
     ],
   },

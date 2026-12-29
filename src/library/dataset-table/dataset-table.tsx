@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { DropdownMenu } from "radix-ui";
-import { ArrowDown, ArrowUp, ChevronDown, Ellipsis, Plus, Search, X } from "lucide-react";
-import type { Dataset, DatasetSample, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant } from "./types";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Ellipsis, Plus, Search, X } from "lucide-react";
+import type { Dataset, DatasetPerson, DatasetPreview, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant, DatasetTask } from "./types";
 import "./dataset-table.css";
 
 export const DATASET_TABLE_BASE_TOKENS: DatasetTableTokens = {
@@ -29,7 +29,7 @@ export const DATASET_TABLE_SIZES: Record<DatasetTableSize, Partial<DatasetTableT
 };
 
 export const DATASET_TABLE_VARIANTS: Record<DatasetTableVariant, { label: string; description: string }> = {
-  full: { label: "Full", description: "Search, filters and a look inside each dataset" },
+  full: { label: "Full", description: "Search, filters and a small picture of each dataset" },
   compact: { label: "Compact", description: "The rows alone, for a page with its own search" },
 };
 
@@ -65,24 +65,30 @@ const dayOf = (iso: string) => {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
 const number = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** Rounded down, so 100% only ever means all of them. */
 const percent = (share: number) => `${Math.floor(share * 100 + 1e-9)}%`;
 const shareOf = (d: Dataset) => (d.count ? d.labelled / d.count : 0);
-/** Sorts below everything that has started. */
-const progress = (d: Dataset) => (d.problem ? -2 : d.importing !== undefined ? -1 : shareOf(d));
+const many = (d: Dataset, n: number) => `${number(n)} ${(d.unit ?? ["item", "items"])[n === 1 ? 0 : 1]}`;
+
+/** What is left to do in a dataset, done tasks left out. */
+export function datasetTasks(d: Dataset): DatasetTask[] {
+  if (d.problem || d.importing !== undefined) return [];
+  return (d.tasks ?? [{ id: "label", count: d.count - d.labelled, about: "without a label", action: "Label" }]).filter((t) => t.count > 0);
+}
+/** Datasets nobody can work on yet sort below the ones that are done. */
+const left = (d: Dataset) => (d.problem || d.importing !== undefined || !d.count ? -1 : datasetTasks(d).reduce((n, t) => n + t.count, 0));
 
 const COLUMNS: { key: DatasetSortKey; label: string }[] = [
   { key: "name", label: "Dataset" },
-  { key: "count", label: "Items" },
   { key: "labelled", label: "Labelled" },
+  { key: "left", label: "Left to do" },
   { key: "updatedAt", label: "Last updated" },
 ];
 
 function compare(a: Dataset, b: Dataset, key: DatasetSortKey) {
   if (key === "name") return a.name.localeCompare(b.name, "en");
   if (key === "updatedAt") return Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
-  return key === "count" ? a.count - b.count : progress(a) - progress(b);
+  return key === "left" ? left(a) - left(b) : shareOf(a) - shareOf(b);
 }
 
 function Wave({ peaks }: { peaks: number[] }) {
@@ -96,28 +102,25 @@ function Wave({ peaks }: { peaks: number[] }) {
   );
 }
 
-/** The first item of the dataset, small. */
-function Thumb({ sample }: { sample?: DatasetSample }) {
+function Thumb({ preview }: { preview?: DatasetPreview }) {
   return (
-    <span className="fdds-thumb" data-type={sample?.type} aria-hidden>
+    <span className="fdds-thumb" data-type={preview?.type} aria-hidden>
       {/* Plain <img>: the library stays framework-free. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {sample?.type === "pictures" && sample.items[0] && <img src={sample.items[0].src} alt="" loading="lazy" />}
-      {sample?.type === "sound" && sample.items[0] && <Wave peaks={sample.items[0].peaks.slice(0, 18)} />}
-      {sample?.type === "rows" &&
-        (sample.columns.length > 2 ? (
-          <span className="fdds-grid">
-            {sample.rows.slice(0, 5).map((r, i) => (
-              <span key={i}>
-                {r.slice(0, 3).map((c, j) => (
-                  <i key={j}>{c}</i>
-                ))}
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className="fdds-page">{sample.rows.map((r) => r[0]).join(" ")}</span>
-        ))}
+      {preview?.type === "picture" && <img src={preview.src} alt="" loading="lazy" />}
+      {preview?.type === "sound" && <Wave peaks={preview.peaks.slice(0, 18)} />}
+      {preview?.type === "text" && <span className="fdds-page">{preview.text}</span>}
+      {preview?.type === "rows" && (
+        <span className="fdds-grid">
+          {preview.rows.slice(0, 5).map((r, i) => (
+            <span key={i}>
+              {r.slice(0, 3).map((c, j) => (
+                <i key={j}>{c}</i>
+              ))}
+            </span>
+          ))}
+        </span>
+      )}
     </span>
   );
 }
@@ -127,80 +130,69 @@ function Face({ person }: { person: { name: string; avatarUrl?: string } }) {
   return person.avatarUrl ? <img src={person.avatarUrl} alt="" /> : <i aria-hidden>{person.name.slice(0, 1)}</i>;
 }
 
-/** An item without a label says so, in the same place. */
-const Label = ({ children }: { children?: string }) => <span data-none={!children || undefined}>{children || "No label yet"}</span>;
-
-function Sample({ sample }: { sample: DatasetSample }) {
-  if (sample.type === "pictures")
-    return (
-      <ul className="fdds-pictures">
-        {sample.items.slice(0, 5).map((p, i) => (
-          <li key={i}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.src} alt={p.alt} />
-            <Label>{p.label}</Label>
-          </li>
-        ))}
-      </ul>
-    );
-  if (sample.type === "sound")
-    return (
-      <ul className="fdds-sounds">
-        {sample.items.slice(0, 4).map((s, i) => (
-          <li key={i}>
-            <b>{s.name}</b>
-            <Wave peaks={s.peaks} />
-            <span>{clock(s.seconds)}</span>
-            <Label>{s.label}</Label>
-          </li>
-        ))}
-      </ul>
-    );
+/** Who is doing a task, and the way to give it to someone else. */
+function Assign({ people, value, about, onChange }: { people: DatasetPerson[]; value?: string; about: string; onChange: (id: string | null) => void }) {
+  const person = people.find((p) => p.id === value);
   return (
-    <div className="fdds-scroll" tabIndex={0} role="group" aria-label="First rows">
-      <table className="fdds-rows">
-        <thead>
-          <tr>
-            {sample.columns.map((c) => (
-              <th key={c} scope="col">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sample.rows.slice(0, 5).map((r, i) => (
-            <tr key={i}>
-              {sample.columns.map((c, j) => (
-                <td key={c}>{j === sample.columns.length - 1 ? <Label>{r[j]}</Label> : r[j]}</td>
-              ))}
-            </tr>
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger className="fdds-give" aria-label={person ? `${about}: given to ${person.name}` : `${about}: give to someone`}>
+        {person && <Face person={person} />}
+        <span>{person ? person.name.split(" ")[0] : "Give to"}</span>
+        <ChevronDown aria-hidden />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content className="fdds-menu" align="start" sideOffset={4} collisionPadding={8}>
+        <DropdownMenu.RadioGroup value={value ?? ""} onValueChange={(v) => onChange(v || null)}>
+          {people.map((p) => (
+            <DropdownMenu.RadioItem key={p.id} value={p.id}>
+              <Face person={p} />
+              <span>{p.name}</span>
+              <DropdownMenu.ItemIndicator>
+                <Check aria-hidden />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.RadioItem>
           ))}
-        </tbody>
-      </table>
-    </div>
+          {person && (
+            <DropdownMenu.RadioItem value="">
+              <span>Nobody</span>
+            </DropdownMenu.RadioItem>
+          )}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   );
 }
 
-function CopyId({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(id);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1600);
-  };
+/** How often each label was used, most used first. */
+function Labels({ labels }: { labels: { name: string; count: number }[] }) {
+  const sorted = [...labels].sort((a, b) => b.count - a.count);
+  const top = sorted[0]?.count ?? 0;
+  // Under a tenth of the most used label: too few to learn from beside it.
+  const few = sorted.filter((l) => l.count < top / 10).map((l) => l.name);
+  const names = few.length > 1 ? `${few.slice(0, -1).join(", ")} and ${few[few.length - 1]} have` : `${few[0]} has`;
+  if (!top) return <p>No labels yet.</p>;
   return (
-    <button type="button" className="fdds-btn" onClick={copy} title={id}>
-      <span role="status">{copied ? "Copied" : "Copy ID"}</span>
-    </button>
+    <>
+      <ul className="fdds-labels">
+        {sorted.slice(0, 6).map((l) => (
+          <li key={l.name}>
+            <span title={l.name}>{l.name}</span>
+            <span className="fdds-bar" aria-hidden>
+              <span style={{ width: `${(l.count / top) * 100}%` }} />
+            </span>
+            <span>{number(l.count)}</span>
+          </li>
+        ))}
+      </ul>
+      {sorted.length > 6 && <p>And {sorted.length - 6} more.</p>}
+      {few.length > 0 && <p>{names} far fewer examples than the rest.</p>}
+    </>
   );
+}
+
+/** The nearest thing around it that scrolls, or the page. */
+function scroller(el: HTMLElement) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return window;
 }
 
 export function DatasetTable({
@@ -209,6 +201,10 @@ export function DatasetTable({
   defaultOpenId = null,
   onOpenChange,
   defaultSort = { key: "updatedAt", direction: "desc" },
+  people = [],
+  onAssign,
+  onStart,
+  onDownload,
   onOpenDataset,
   onCreate,
   onRetry,
@@ -226,6 +222,9 @@ export function DatasetTable({
   const [sort, setSort] = useState<DatasetSort>(defaultSort);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
+
+  // A row above that closes would pull the pressed one away from the pointer, so it is put back.
+  const held = useRef<{ row: HTMLElement; top: number } | null>(null);
 
   const full = variant === "full";
   const ready = status === "ready";
@@ -245,14 +244,24 @@ export function DatasetTable({
   const flip = sort.direction === "asc" ? 1 : -1;
   const shown = found.filter((d) => kind === null || d.kind === kind).sort((a, b) => compare(a, b, sort.key) * flip || a.name.localeCompare(b.name, "en"));
 
-  const toggle = (id: string) => {
+  useLayoutEffect(() => {
+    if (!held.current) return;
+    const { row, top } = held.current;
+    held.current = null;
+    const moved = row.getBoundingClientRect().top - top;
+    if (row.isConnected && Math.abs(moved) > 1) scroller(row).scrollBy({ top: moved, behavior: "instant" });
+  }, [opened]);
+
+  const toggle = (id: string, el: HTMLElement) => {
+    const row = el.closest("tr");
+    if (row) held.current = { row, top: row.getBoundingClientRect().top };
     const next = opened === id ? null : id;
     setOwn(next);
     onOpenChange?.(next);
   };
   // The whole row opens it; what is inside keeps its own click.
-  const onRow = (e: MouseEvent, id: string) => {
-    if (!(e.target as HTMLElement).closest("button, a, [role=menu]")) toggle(id);
+  const onRow = (e: MouseEvent<HTMLElement>, id: string) => {
+    if (!(e.target as HTMLElement).closest("button, a, [role=menu]")) toggle(id, e.currentTarget);
   };
   const sortBy = (key: DatasetSortKey) =>
     setSort((s) => (s.key === key ? { key, direction: s.direction === "asc" ? "desc" : "asc" } : { key, direction: key === "name" ? "asc" : "desc" }));
@@ -260,29 +269,79 @@ export function DatasetTable({
     setQuery("");
     setPicked(null);
   };
-  const many = (d: Dataset, n: number) => `${number(n)} ${(d.unit ?? ["item", "items"])[n === 1 ? 0 : 1]}`;
 
   const message = status === "error" ? "error" : ready && !datasets.length ? "empty" : null;
 
-  const progressOf = (d: Dataset) => {
+  const leftOf = (d: Dataset) => {
     if (d.problem) return <span data-problem>Couldn’t copy in</span>;
-    if (d.importing !== undefined) return <span>Copying in, {percent(d.importing)}</span>;
-    if (!d.count) return <span>Nothing in it yet</span>;
-    return (
-      <>
-        <span className="fdds-bar" aria-hidden>
-          <span style={{ width: `${shareOf(d) * 100}%` }} />
-        </span>
-        <b>{percent(shareOf(d))}</b>
-      </>
-    );
+    if (d.importing !== undefined) return <span data-quiet>Copying in, {percent(d.importing)}</span>;
+    if (!d.count) return <span data-quiet>Nothing in it yet</span>;
+    return left(d) ? <span>{many(d, left(d))}</span> : <span>Ready to use</span>;
   };
 
-  const leftOf = (d: Dataset) => {
-    if (d.problem) return d.problem;
+  /** Why there is nothing to do here yet. */
+  const waitOf = (d: Dataset) => {
+    if (d.problem) return <span data-problem>{d.problem}</span>;
     if (d.importing !== undefined) return "You can start labelling once everything is in.";
-    if (!d.count) return "Add something to it to start labelling.";
-    return d.labelled >= d.count ? `All ${many(d, d.count)} have a label.` : `${many(d, d.count - d.labelled)} still ${d.count - d.labelled === 1 ? "needs" : "need"} a label.`;
+    return d.count ? null : "Add something to it to start labelling.";
+  };
+
+  const insideOf = (d: Dataset) => {
+    const tasks = datasetTasks(d);
+    const wait = waitOf(d);
+    const ready = !wait && !tasks.length;
+    const download = onDownload && d.labelled > 0 && !wait;
+    return (
+      <>
+        {!wait && (
+          <div className="fdds-work">
+            <div>
+              <h4>Left to do</h4>
+              {ready && <p>{d.labelled >= d.count ? `Nothing. All ${many(d, d.count)} have a label.` : "Nothing. It is ready to use."}</p>}
+              {tasks.length > 0 && (
+                <ul className="fdds-tasks">
+                  {tasks.map((t, i) => (
+                    <li key={t.id}>
+                      <p>
+                        <b>{many(d, t.count)}</b> {t.about}
+                      </p>
+                      {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
+                      {onStart && (
+                        <button type="button" className="fdds-btn" data-main={i === 0 || undefined} onClick={() => onStart(t, d)}>
+                          {t.action}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h4>Labels so far</h4>
+              <Labels labels={d.labels ?? []} />
+            </div>
+          </div>
+        )}
+        <div className="fdds-about">
+          <p>{wait ?? d.description}</p>
+          {d.problem && onRetry && (
+            <button type="button" className="fdds-btn" data-main onClick={() => onRetry(d)}>
+              Try again
+            </button>
+          )}
+          {!d.problem && onOpenDataset && (
+            <button type="button" className="fdds-btn" onClick={() => onOpenDataset(d)}>
+              Open dataset
+            </button>
+          )}
+          {download && (
+            <button type="button" className="fdds-btn" data-main={ready || undefined} onClick={() => onDownload(d)}>
+              Download labels
+            </button>
+          )}
+        </div>
+      </>
+    );
   };
 
   return (
@@ -397,21 +456,26 @@ export function DatasetTable({
                     <tr className="fdds-row" data-open={open || undefined} onClick={(e) => onRow(e, d.id)}>
                       <td data-col="name">
                         <div>
-                          {full && <Thumb sample={d.sample} />}
+                          {full && <Thumb preview={d.preview} />}
                           <p>
-                            <button type="button" aria-expanded={open} aria-controls={open ? `${uid}-${d.id}` : undefined} onClick={() => toggle(d.id)}>
+                            <button type="button" aria-expanded={open} aria-controls={open ? `${uid}-${d.id}` : undefined} onClick={(e) => toggle(d.id, e.currentTarget)}>
                               <span title={d.name}>{d.name}</span>
                               <ChevronDown aria-hidden />
                             </button>
-                            <small>{d.kind}</small>
+                            <small>{d.count ? many(d, d.count) : d.kind}</small>
                           </p>
                         </div>
                       </td>
-                      <td data-col="count">
-                        <span>{number(d.count)}</span>
-                      </td>
                       <td data-col="labelled">
-                        <div>{progressOf(d)}</div>
+                        <div>
+                          <span className="fdds-bar" aria-hidden>
+                            <span style={{ width: `${shareOf(d) * 100}%` }} />
+                          </span>
+                          <b>{percent(shareOf(d))}</b>
+                        </div>
+                      </td>
+                      <td data-col="left">
+                        <div>{leftOf(d)}</div>
                       </td>
                       <td data-col="updatedAt">
                         <div>
@@ -444,24 +508,7 @@ export function DatasetTable({
                         <td colSpan={span}>
                           <div>
                             <div>
-                              {d.sample && <Sample sample={d.sample} />}
-                              <div className="fdds-about">
-                                <p>
-                                  {d.description && <span>{d.description}</span>}
-                                  <span data-problem={!!d.problem || undefined}>{leftOf(d)}</span>
-                                </p>
-                                <CopyId id={d.id} />
-                                {d.problem && onRetry && (
-                                  <button type="button" className="fdds-btn" data-main onClick={() => onRetry(d)}>
-                                    Try again
-                                  </button>
-                                )}
-                                {!d.problem && onOpenDataset && (
-                                  <button type="button" className="fdds-btn" data-main onClick={() => onOpenDataset(d)}>
-                                    Open dataset
-                                  </button>
-                                )}
-                              </div>
+                              {insideOf(d)}
                             </div>
                           </div>
                         </td>

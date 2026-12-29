@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import type { DataColumn, DataRow, DataSet, DataTableProps, DataTableSize, DataTableSortKey, DataTableTokens, DataTableVariant, DataValue } from "./types";
 import "./data-table.css";
 
@@ -12,7 +12,7 @@ export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
   rowHeight: 58,
   cellHeight: 38,
   rowRadius: 9,
-  gridHeight: 460,
+  gridHeight: 380,
   detailWidth: 264,
   background: "#ffffff",
   borderColor: "#e6e6e8",
@@ -30,7 +30,7 @@ export const DATA_TABLE_SIZES: Record<DataTableSize, Partial<DataTableTokens>> =
 };
 
 export const DATA_TABLE_VARIANTS: Record<DataTableVariant, { label: string; description: string }> = {
-  full: { label: "Full", description: "Every dataset, and the rows inside the one you open" },
+  full: { label: "Full", description: "Every dataset, with rows that open in the list" },
   rows: { label: "Rows only", description: "The rows of one dataset, for its own page" },
 };
 
@@ -149,8 +149,14 @@ function SearchBox({ value, label, disabled, onChange }: { value: string; label:
 const WIDTHS: Record<DataColumn["type"], number> = { text: 170, number: 112, date: 124, boolean: 96, object: 250 };
 const widthOf = (c: DataColumn) => c.width ?? WIDTHS[c.type];
 
+/** The nearest thing around it that scrolls, or the page. */
+function scrollerOf(el: HTMLElement) {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return window;
+}
+
 /** The rows of one dataset. Kept apart, so opening another one starts afresh. */
-function Rows({ dataset, onBack, onLoadMore }: { dataset: DataSet; onBack?: () => void; onLoadMore?: (d: DataSet) => void }) {
+function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: boolean; onLoadMore?: (d: DataSet) => void }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -190,15 +196,11 @@ function Rows({ dataset, onBack, onLoadMore }: { dataset: DataSet; onBack?: () =
   return (
     <div onKeyDown={onKey}>
       <header className="fddt-tools">
-        {onBack && (
-          <button type="button" className="fddt-back" aria-label="Back to all datasets" title="All datasets" onClick={onBack}>
-            <ChevronLeft aria-hidden />
-          </button>
-        )}
         <p className="fddt-title">
-          <strong title={dataset.name}>{dataset.name}</strong>
-          <span>
-            {many(count, "row")}, {many(columns.length, "column")}
+          {titled && <strong title={dataset.name}>{dataset.name}</strong>}
+          <span role="status">
+            {said}
+            {part && by && !find && `, sorted among themselves`}
           </span>
         </p>
         <SearchBox value={query} label={part ? "Search these rows" : "Search rows"} onChange={setQuery} />
@@ -261,6 +263,13 @@ function Rows({ dataset, onBack, onLoadMore }: { dataset: DataSet; onBack?: () =
               ))}
             </tbody>
           </table>
+          {part && onLoadMore && !find && (
+            <div className="fddt-end">
+              <button type="button" className="fddt-btn" onClick={() => onLoadMore(dataset)}>
+                Show more rows
+              </button>
+            </div>
+          )}
           {!shown.length && (
             <div className="fddt-none">
               <p>{find ? `Nothing matches “${query.trim()}”${part ? " in these rows" : ""}.` : "There are no rows in it yet."}</p>
@@ -317,18 +326,6 @@ function Rows({ dataset, onBack, onLoadMore }: { dataset: DataSet; onBack?: () =
           </aside>
         )}
       </div>
-
-      <footer className="fddt-foot">
-        <p role="status">
-          {said}
-          {part && by && !find && `, sorted among themselves`}
-        </p>
-        {part && onLoadMore && (
-          <button type="button" className="fddt-btn" onClick={() => onLoadMore(dataset)}>
-            Show more rows
-          </button>
-        )}
-      </footer>
     </div>
   );
 }
@@ -361,19 +358,30 @@ export function DataTable({
   const [own, setOwn] = useState<string | null>(defaultOpenId);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: DataTableSortKey; down: boolean }>({ key: "addedAt", down: true });
-  const root = useRef<HTMLElement>(null);
+  const uid = useId();
+  // A dataset above that closes would pull the pressed one away from the pointer, so it is put back.
+  const held = useRef<{ row: HTMLElement; top: number } | null>(null);
 
   const ready = status === "ready";
   const wanted = openId !== undefined ? openId : own;
   const inside = datasets.find((d) => d.id === wanted && !d.problem) ?? (variant === "rows" ? datasets.find((d) => !d.problem) : undefined);
+  const opened = inside?.id;
   const named = datasets.some((d) => d.addedBy);
 
-  const go = (id: string | null) => {
-    const from = inside?.id;
-    setOwn(id);
-    onOpenChange?.(id);
-    // The button that was pressed is gone, so the keyboard carries on from the matching one.
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(id ? ".fddt-back" : `[data-set="${CSS.escape(from ?? "")}"] button`)?.focus({ preventScroll: true }));
+  useLayoutEffect(() => {
+    if (!held.current) return;
+    const { row, top } = held.current;
+    held.current = null;
+    const moved = row.getBoundingClientRect().top - top;
+    if (row.isConnected && Math.abs(moved) > 1) scrollerOf(row).scrollBy({ top: moved, behavior: "instant" });
+  }, [opened]);
+
+  const toggle = (id: string, el: HTMLElement) => {
+    const row = el.closest("tr");
+    if (row) held.current = { row, top: row.getBoundingClientRect().top };
+    const next = opened === id ? null : id;
+    setOwn(next);
+    onOpenChange?.(next);
   };
 
   const find = query.trim().toLowerCase();
@@ -392,7 +400,6 @@ export function DataTable({
 
   return (
     <section
-      ref={root}
       className={className ? `fddt ${className}` : "fddt"}
       data-variant={variant}
       data-size={size}
@@ -419,8 +426,8 @@ export function DataTable({
             </button>
           )}
         </div>
-      ) : ready && inside ? (
-        <Rows key={inside.id} dataset={inside} onBack={variant === "full" ? () => go(null) : undefined} onLoadMore={onLoadMore} />
+      ) : ready && inside && variant === "rows" ? (
+        <Rows key={inside.id} dataset={inside} titled onLoadMore={onLoadMore} />
       ) : ready && variant === "rows" ? (
         <p>{datasets[0].problem}</p>
       ) : (
@@ -470,67 +477,85 @@ export function DataTable({
                 ))}
               {ready &&
                 shown.map((d) => (
-                  <tr key={d.id} data-set={d.id} data-shut={!!d.problem || undefined} onClick={d.problem ? undefined : () => go(d.id)}>
-                    <td data-col="name">
+                  <Fragment key={d.id}>
+                    <tr data-set={d.id} data-shut={!!d.problem || undefined} data-open={opened === d.id || undefined} onClick={d.problem ? undefined : (e) => toggle(d.id, e.currentTarget)}>
+                      <td data-col="name">
+                        {d.problem ? (
+                          <b>
+                            <Marked text={d.name} find={find} />
+                          </b>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-expanded={opened === d.id}
+                            aria-controls={opened === d.id ? `${uid}-${d.id}` : undefined}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggle(d.id, e.currentTarget);
+                            }}
+                          >
+                            <span title={d.name}>
+                              <Marked text={d.name} find={find} />
+                            </span>
+                            <ChevronDown aria-hidden />
+                          </button>
+                        )}
+                        <small>
+                          <Marked text={d.format} find={find} />
+                        </small>
+                      </td>
                       {d.problem ? (
-                        <b>
-                          <Marked text={d.name} find={find} />
-                        </b>
+                        <td colSpan={3} data-col="problem">
+                          <div>
+                            <span>{d.problem}</span>
+                            {onRetry && (
+                              <button type="button" className="fddt-btn" onClick={() => onRetry(d)}>
+                                Try again
+                              </button>
+                            )}
+                          </div>
+                        </td>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            go(d.id);
-                          }}
-                        >
-                          <Marked text={d.name} find={find} />
-                        </button>
+                        <>
+                          <td data-col="holds">
+                            <span title={holds(d)}>
+                              <Marked text={holds(d)} find={find} />
+                            </span>
+                            <small>{many(d.columns.length, "column")}</small>
+                          </td>
+                          <td data-col="count">{number(d.count)}</td>
+                          <td data-col="bytes">{sizeOf(d.bytes)}</td>
+                        </>
                       )}
-                      <small>
-                        <Marked text={d.format} find={find} />
-                      </small>
-                    </td>
-                    {d.problem ? (
-                      <td colSpan={3} data-col="problem">
+                      <td data-col="addedAt">
                         <div>
-                          <span>{d.problem}</span>
-                          {onRetry && (
-                            <button type="button" className="fddt-btn" onClick={() => onRetry(d)}>
-                              Try again
-                            </button>
-                          )}
+                          {d.addedBy &&
+                            (d.addedBy.avatarUrl ? (
+                              // Plain <img>: the library stays framework-free.
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={d.addedBy.avatarUrl} alt="" />
+                            ) : (
+                              <i aria-hidden>{d.addedBy.name.slice(0, 1)}</i>
+                            ))}
+                          <p>
+                            {d.addedBy && <span>{d.addedBy.name}</span>}
+                            <small>{dayOf(d.addedAt)}</small>
+                          </p>
                         </div>
                       </td>
-                    ) : (
-                      <>
-                        <td data-col="holds">
-                          <span title={holds(d)}>
-                            <Marked text={holds(d)} find={find} />
-                          </span>
-                          <small>{many(d.columns.length, "column")}</small>
+                    </tr>
+                    {opened === d.id && (
+                      <tr className="fddt-inside" id={`${uid}-${d.id}`}>
+                        <td colSpan={COLUMNS.length}>
+                          <div>
+                            <div>
+                              <Rows dataset={d} onLoadMore={onLoadMore} />
+                            </div>
+                          </div>
                         </td>
-                        <td data-col="count">{number(d.count)}</td>
-                        <td data-col="bytes">{sizeOf(d.bytes)}</td>
-                      </>
+                      </tr>
                     )}
-                    <td data-col="addedAt">
-                      <div>
-                        {d.addedBy &&
-                          (d.addedBy.avatarUrl ? (
-                            // Plain <img>: the library stays framework-free.
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={d.addedBy.avatarUrl} alt="" />
-                          ) : (
-                            <i aria-hidden>{d.addedBy.name.slice(0, 1)}</i>
-                          ))}
-                        <p>
-                          {d.addedBy && <span>{d.addedBy.name}</span>}
-                          <small>{dayOf(d.addedAt)}</small>
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
+                  </Fragment>
                 ))}
             </tbody>
           </table>

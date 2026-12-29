@@ -11,8 +11,8 @@ Every component has a live playground (variants × sizes × states), a Customise
 | **Call label timeline** | The same for a support call, under its words and waveform (exports the same `LabelTimeline` component) |
 | **Agreement meter** | How often people gave the same answer, and who said what where they differ |
 | **Transformation trail** | Every step done to a dataset, what was taken out and what is left |
-| **Dataset table** | Every dataset, what is in it and how much is labelled. Rows show the data itself and open to show more |
-| **Data table** | Plain data such as orders and customers: every dataset, the rows inside it, and one row in full |
+| **Dataset table** | Every dataset, how much is labelled and what is left to do. Open one to give out the work, start it or download the labels |
+| **Data table** | Plain data such as orders and customers: every dataset, its rows opened right in the list, and one row in full |
 
 | Route | What is there |
 | --- | --- |

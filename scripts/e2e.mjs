@@ -213,7 +213,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   // Headings sit exactly over what is under them.
   const edge = (sel, side) => page.$eval(`${root} ${sel}`, (e, s) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect()[s]); }, side);
   const off = [
-    (await edge("th[data-col=count] button", "right")) - (await edge("td[data-col=count] span", "right")),
+    (await edge("th[data-col=left] button", "left")) - (await edge("td[data-col=left] span", "left")),
     (await edge("th[data-col=labelled] button", "left")) - (await edge("td[data-col=labelled] > div", "left")),
     (await edge("th[data-col=updatedAt] button", "left")) - (await edge("td[data-col=updatedAt] > div", "left")),
     (await edge("th[data-col=name] button", "left")) - (await page.$eval(`${root} .fdds-thumb`, (e) => Math.round(e.getBoundingClientRect().left))),
@@ -223,19 +223,35 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const who = await text(`${root} td[data-col=updatedAt]`);
   ok(`dataset table: says who updated it and when (${await text(`${root} th[data-col=updatedAt]`)}: ${who})`, who === "Amara Okafor28 Dec 2026" && (await text(`${root} th[data-col=updatedAt]`)) === "Last updated by");
 
-  // One row open at a time, each showing its own kind of data.
+  // One row open at a time, each saying what is left to do and how the labels are spread.
   const kitchens = await inside();
-  await row("Support calls, autumn"); const waves = await count(`${root} .fdds-sounds .fdds-wave`);
-  await row("Returned orders"); const cells = await inside();
-  await row("Returned orders"); const shut = await count(`${root} .fdds-inside`);
-  await press(".fdds-row:nth-child(2) td[data-col=count]"); const byRow = await count(`${root} .fdds-inside`);
-  ok("dataset table: rows open to pictures, sound or a table, one at a time, and close again", kitchens.includes("1,875 clips still need a label") && waves === 4 && cells.includes("Bread knife") && cells.includes("All 52,118 rows") && shut === 0 && byRow === 1);
+  await row("Warehouse floor"); const ready = await inside(); const main = await text(`${root} .fdds-inside [data-main]`);
+  await row("Clinic bookings"); const fresh = await inside(); const media = await count(`${root} .fdds-inside :is(img:not(.fdds-give img, .fdds-menu img), .fdds-wave)`);
+  await row("Clinic bookings"); const shut = await count(`${root} .fdds-inside`);
+  await press(".fdds-row:nth-child(2) td[data-col=left]"); const byRow = await count(`${root} .fdds-inside`);
+  ok("dataset table: rows open to what is left to do, one at a time, and close again", kitchens.includes("1,875 clips without a label") && kitchens.includes("212 clips people labelled differently") && kitchens.includes("Wash up has far fewer examples") && ready.includes("All 1,284 clips have a label") && main === "Download labels" && fresh.includes("812 calls without a label") && fresh.includes("No labels yet") && media === 0 && shut === 0 && byRow === 1);
+
+  // Work can be given to someone from the keyboard, and taken back.
+  await row("Home kitchens");
+  const give = `${root} .fdds-tasks li:nth-child(2) .fdds-give`;
+  const pick = async (key) => { await page.focus(give); await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100); await page.keyboard.press(key); await sleep(50); await page.keyboard.press("Enter"); await sleep(200); return text(give); };
+  const given = await pick("End"); const taken = await pick("End");
+  await press(".fdds-tasks li:first-child [data-main]");
+  ok(`dataset table: gives a task to someone (${given}), to nobody again (${taken}), and starts it`, given === "Lucía" && taken === "Give to" && (await page.evaluate(() => document.body.textContent.includes("This is where you would label the clips in Home kitchens."))));
+
+  // Closing a row above leaves the pressed one where it is.
+  const place = (n) => page.$$eval(`${root} .fdds-row [aria-expanded]`, (b, t) => b.find((e) => e.textContent === t).getBoundingClientRect().top, n);
+  await page.evaluate(() => scrollBy({ top: 350, behavior: "instant" })); await sleep(150);
+  const before = await place("Returned orders"); await row("Returned orders"); const jump = Math.round((await place("Returned orders")) - before);
+  // Back up, out from under the site's sticky header.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await sleep(150);
+  ok(`dataset table: the pressed row stays put when the one above closes (moved ${jump})`, Math.abs(jump) <= 1);
 
   // Sort, filter and search.
-  await press("th[data-col=count] button"); const most = await names();
-  await press("th[data-col=count] button"); const least = await names();
-  const sorted = await page.$eval(`${root} th[data-col=count]`, (e) => e.getAttribute("aria-sort"));
-  ok(`dataset table: sorts both ways (${most.split(",")[0]}, ${least.split(",")[0]})`, most.startsWith("Returned orders") && least.startsWith("Clinic bookings") && sorted === "ascending");
+  await press("th[data-col=left] button"); const most = await names();
+  await press("th[data-col=left] button"); await press("th[data-col=labelled] button"); await press("th[data-col=labelled] button"); await press("th[data-col=left] button"); await press("th[data-col=left] button"); const least = await names();
+  const sorted = await page.$eval(`${root} th[data-col=left]`, (e) => e.getAttribute("aria-sort"));
+  ok(`dataset table: sorts both ways (${most.split(",")[0]}, ${least.split(",")[2]})`, most.startsWith("Refund emails") && least.startsWith("Reviews in Spanish,Street crossings,Returned orders") && sorted === "ascending");
   await press(".fdds-kinds button:last-child"); const videos = await names();
   await page.type(`${root} .fdds-search input`, "ware"); await sleep(100); const one = await names();
   const left = await page.$eval(`${root} td[data-col=labelled]`, (e) => e.getBoundingClientRect().left);
@@ -247,13 +263,13 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   // Try again copies it in.
   await row("Reviews in Spanish"); const why = await inside();
   await press(".fdds-about [data-main]");
-  const copying = await waitText(`${root} .fdds-inside`, "once everything is in"); const done = await waitText(`${root} .fdds-inside`, "still need a label", 8000);
+  const copying = await waitText(`${root} .fdds-inside`, "once everything is in"); const done = await waitText(`${root} .fdds-inside`, "14,870 reviews without a label", 8000);
   ok("dataset table: says why one couldn't be copied in, and Try again does it", why.includes("Row 4,112") && copying && done);
 
-  // The row menu, from the keyboard.
+  // The row menu, from the keyboard. It moves the focus a moment after the arrow key, so Enter waits for it.
   await page.focus(`${root} [aria-label="Actions for Shop shelves"]`);
   await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100);
-  await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await sleep(200);
+  await page.keyboard.press("ArrowDown"); await sleep(50); await page.keyboard.press("Enter"); await sleep(200);
   const deleted = !(await names()).includes("Shop shelves");
   await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Undo" && b.checkVisibility()).click()); await sleep(100);
   await press(".fdds-tools > .fdds-btn");
@@ -267,10 +283,10 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await sleep(300);
   const root = `${card} .fddt`;
   const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(120); };
-  const type = async (t) => { await page.type(`${root} .fddt-search input`, t); await sleep(120); };
+  const type = async (t, where = "") => { await page.type(`${root} ${where} .fddt-search input`, t); await sleep(120); };
   const sets = () => page.$$eval(`${root} [data-set] td[data-col=name] > :is(button, b)`, (n) => n.map((e) => e.textContent).join());
   const cells = (n) => page.$$eval(`${root} .fddt-grid tbody tr > td:nth-child(${n})`, (c) => c.map((e) => e.textContent));
-  const enter = async (id) => { await press(`[data-set="${id}"] td[data-col=count]`); await sleep(100); };
+  const enter = async (id) => { await press(`[data-set="${id}"] td[data-col=count]`); await sleep(300); };
   const active = () => page.evaluate(() => document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent);
 
   // The list: search goes through column names, and a broken file can be read again.
@@ -287,18 +303,23 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await press(".fddt-grid th:nth-child(6) button"); const up = await cells(6);
   await press(".fddt-grid th:nth-child(6) button"); const down = await cells(6);
   const ordered = (list, f) => { const n = list.filter((x) => x !== "Empty").map(Number); return n.every((x, i) => !i || f(n[i - 1], x)) && list.slice(n.length).every((x) => x === "Empty") && n.length < list.length; };
-  await press(".fddt-foot button"); const more = (await cells(1)).length; const foot = await text(`${root} .fddt-foot p`);
+  await press(".fddt-end button"); const more = (await cells(1)).length; const foot = await text(`${root} .fddt-inside .fddt-title`);
   ok(`data table: numbers line up (off by ${over}), sort both ways with empty ones last, and more rows load (${foot})`, Math.abs(over) <= 1 && ordered(up, (a, b) => a <= b) && ordered(down, (a, b) => a >= b) && more === 80);
 
-  // Back gives the keyboard its place; a row opens in full, steps on, and Escape returns to it.
-  const landed = await active(); await press(".fddt-back"); await sleep(100); const returned = await active();
-  await enter("set_assistant_tests");
+  // They open in the list, one dataset at a time. A row opens in full, steps on, and Escape returns to it.
+  const listed = (await sets()).split(",").length; const under = await page.$eval(`${root} .fddt-inside`, (e) => e.previousElementSibling.dataset.set);
+  await enter("set_tickets"); const folded = await count(`${root} .fddt-inside`);
+  await enter("set_tickets"); await page.evaluate(() => document.querySelector("[data-preview-card] .fddt-inside").scrollIntoView({ block: "center", behavior: "instant" })); await sleep(150);
+  const top = () => page.$eval(`${root} [data-set=set_assistant_tests]`, (e) => e.getBoundingClientRect().top);
+  await page.evaluate(() => document.querySelector("[data-preview-card] [data-set=set_assistant_tests]").scrollIntoView({ block: "center", behavior: "instant" })); await sleep(150);
+  const was = await top(); await page.$eval(`${root} [data-set=set_assistant_tests] button`, (b) => b.click()); await sleep(350); const moved = Math.round((await top()) - was);
+  ok(`data table: rows open in the list under their dataset, one at a time, and the pressed one stays put (moved ${moved})`, listed === 7 && under === "set_tickets" && folded === 0 && (await count(`${root} .fddt-inside`)) === 1 && Math.abs(moved) <= 1);
   await page.focus(`${root} [data-row="2"] button`); await page.keyboard.press("Enter"); await sleep(120);
   const full = await text(`${root} .fddt-detail`);
   await press(".fddt-detail [aria-label='Next row']"); const next = await text(`${root} .fddt-detail strong`);
   await page.keyboard.press("Escape"); await sleep(120); const closed = await count(`${root} .fddt-detail`);
-  ok(`data table: a row opens in full, steps to the next (${next}), and Escape goes back to it`, returned === "Support tickets" && landed !== null && full.includes("Yes. It takes five to seven days and costs $9.") && full.includes("City") && !full.includes("{") && next === "Row 4" && closed === 0 && (await active()).startsWith("Row 4,"));
-  await type("blanket"); const hits = await text(`${root} .fddt-foot p`);
+  ok(`data table: a row opens in full, steps to the next (${next}), and Escape goes back to it`, full.includes("Yes. It takes five to seven days and costs $9.") && full.includes("City") && !full.includes("{") && next === "Row 4" && closed === 0 && (await active()).startsWith("Row 4,"));
+  await type("blanket", ".fddt-inside"); const hits = await text(`${root} .fddt-inside .fddt-title`);
   ok(`data table: searching rows marks what it finds (${hits})`, /^\d+ of the first 40 rows match$/.test(hits) && (await count(`${root} .fddt-grid mark`)) > 0);
 }
 
