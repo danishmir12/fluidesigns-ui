@@ -42,7 +42,7 @@ const SOURCES: Source[] = [
   {
     id: "set_orders",
     name: "Orders",
-    format: "Postgres table",
+    format: "Postgres",
     count: 52118,
     bytes: 18_400_000,
     addedAt: "2026-12-28T09:10:00Z",
@@ -134,7 +134,7 @@ const SOURCES: Source[] = [
     bytes: 96_000,
     addedAt: "2026-12-15T16:20:00Z",
     addedBy: LUCIA,
-    problem: "Line 212 has nine values, but there are eight columns.",
+    problem: "Line 212 couldn’t be read",
     columns: [],
     make: () => ({}),
   },

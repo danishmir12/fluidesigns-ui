@@ -6,7 +6,7 @@
   --fdds-row: 48px;
   --fdds-row-radius: 7px;
   --fdds-thumb: 48px;
-  --fdds-block: 46px;
+  --fdds-block: 20px;
   --fdds-bg: #ffffff;
   --fdds-border: #e6e6e8;
   --fdds-text: #17181c;
@@ -44,7 +44,7 @@
 .fdds-btn:disabled { opacity: 0.45; }
 
 /* What it comes down to, then search and new */
-.fdds-head { display: flex; align-items: flex-start; gap: 8px; min-height: calc(var(--fdds-font) * 3.4); margin-bottom: 16px; }
+.fdds-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .fdds-head > p { flex: 1; min-width: 0; color: var(--fdds-muted); }
 .fdds-head strong, .fdds-message strong { display: block; color: var(--fdds-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .fdds-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdds-border); color: var(--fdds-muted); cursor: text; }
@@ -57,13 +57,13 @@
 /* Columns keep their width whatever is found, so nothing moves while searching. */
 .fdds-table { width: calc(100% + var(--fdds-reach) * 2); margin: 0 calc(var(--fdds-reach) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
 .fdds-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
-.fdds-table > * > tr > [data-col="count"] { width: 8.4em; }
-.fdds-table > * > tr > [data-col="labelled"] { width: 10.6em; }
+.fdds-table > * > tr > [data-col="count"] { width: 8.6em; }
+.fdds-table > * > tr > [data-col="labelled"] { width: 10.35em; }
 .fdds-table > * > tr > [data-col="left"] { width: 9.4em; }
 .fdds-table > * > tr > [data-col="updatedAt"] { width: 10.6em; }
 .fdds-table > * > tr > [data-col="menu"] { width: 38px; padding: 0 10px 0 0; text-align: right; }
-.fdds-table > thead > tr > th { height: 26px; color: var(--fdds-muted); }
-.fdds thead [data-col] > button { display: inline-flex; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fdds-table > thead > tr > th { position: relative; height: 26px; color: var(--fdds-muted); }
+.fdds thead [data-col] > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
 .fdds thead [data-col] > button:hover:not(:disabled) { color: var(--fdds-text); }
 .fdds thead svg { width: 12px; height: 12px; opacity: 0; }
 .fdds thead button:hover:not(:disabled) svg { opacity: 0.45; }
@@ -83,18 +83,28 @@
 .fdds-row > [data-col="name"] button[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .fdds-row > [data-col="count"], .fdds-row time, .fdds-row [data-quiet] { color: var(--fdds-muted); }
 
+/* The edges people drag: between two headings, and under a row */
+.fdds-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fdds-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fdds-border); opacity: 0; transition: opacity 0.12s ease; }
+.fdds-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fdds-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fdds-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fdds-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fdds thead:hover .fdds-edge::after { opacity: 1; }
+.fdds .fdds-edge:is(:hover, [data-held])::after { background: color-mix(in srgb, var(--fdds-text) 38%, var(--fdds-bg)); opacity: 1; }
+
 /* What is in it, small: a frame, a stretch of the call, the words themselves */
 .fdds-thumb { position: relative; flex: none; width: var(--fdds-thumb); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fdds-text) 5%, var(--fdds-bg)); }
 .fdds-row[data-open] .fdds-thumb { background: var(--fdds-bg); }
 .fdds-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fdds .fdds-thumb > .fdds-wave { position: absolute; inset: 22% 12%; width: 76%; height: 56%; fill: var(--fdds-text); }
-.fdds-thumb > span { display: block; width: 200%; max-height: 53px; overflow: hidden; padding: 5px 9px 0; color: var(--fdds-text); font-size: 11px; line-height: 16px; white-space: pre-line; transform: scale(0.5); transform-origin: 0 0; }
+.fdds-thumb > span { display: block; width: 200%; max-height: calc(var(--fdds-thumb) * 1.25 - 7px); overflow: hidden; padding: 5px 9px 0; color: var(--fdds-text); font-size: 11px; line-height: 16px; white-space: pre-line; transform: scale(0.5); transform-origin: 0 0; }
 
 /* Blocks, like the agreement meter: green is done. */
 .fdds-row > [data-col="labelled"] > div { display: flex; align-items: center; gap: 9px; }
 .fdds-bar { flex: none; width: 70px; height: 12px; background: color-mix(in srgb, var(--fdds-text) 8%, transparent); mask-image: repeating-linear-gradient(90deg, #000 0 5.2px, transparent 5.2px 7.2px); }
 .fdds-bar > span { display: block; height: 100%; background: var(--fdds-labelled); }
-.fdds-row > [data-col="left"] > div { overflow: hidden; text-overflow: ellipsis; }
+.fdds-row > [data-col="count"], .fdds-row > [data-col="labelled"] > div, .fdds-row > [data-col="left"] > div { overflow: hidden; text-overflow: ellipsis; }
 
 .fdds-row > [data-col="updatedAt"] > div { display: flex; align-items: center; gap: 7px; }
 .fdds-row > [data-col="updatedAt"] > div > span { overflow: hidden; text-overflow: ellipsis; }
@@ -120,28 +130,32 @@
 .fdds-inside :focus-visible { outline-offset: -2px; }
 @keyframes fdds-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
-.fdds-tasks > li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.fdds-tasks { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 8px; }
+.fdds-tasks[data-assign] { grid-template-columns: minmax(0, 1fr) 11.5em max-content; }
+.fdds-tasks > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; }
+.fdds-tasks > li:first-child { min-height: 26px; color: var(--fdds-muted); }
 .fdds-tasks > li + li { border-top: 1px solid var(--fdds-border); }
-.fdds-tasks > li > p { flex: 1; min-width: 0; text-wrap: pretty; }
+.fdds-tasks > li > p { min-width: 0; text-wrap: pretty; }
 .fdds-tasks b { font-weight: 500; font-variant-numeric: tabular-nums; }
-.fdds .fdds-tasks > li > .fdds-btn { min-width: 64px; }
-.fdds .fdds-give { display: flex; align-items: center; gap: 7px; flex: none; width: 8em; height: 30px; padding: 0 8px; border-radius: 6px; }
-.fdds-give:is(:hover, [data-state="open"]) { background: color-mix(in srgb, var(--fdds-text) 7%, transparent); }
-.fdds-give > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A field with a person in it. */
+.fdds .fdds-give { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px 0 6px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdds-border); }
+.fdds-give:is(:hover, [data-state="open"]) { background: var(--fdds-soft); }
+.fdds-give > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdds-give b { font-weight: 400; }
+.fdds-give small { display: none; font-size: 1em; }
 .fdds-give > svg { color: var(--fdds-muted); }
+.fdds-give > svg:first-child { margin: 0 3px; }
 
-/* The labels, in the colours and blocks of the label timelines */
-.fdds-labels { margin-top: 16px; }
-.fdds h4 { margin-bottom: 7px; color: var(--fdds-muted); font-size: 1em; font-weight: 400; }
-.fdds-labels > ul { display: flex; gap: 2px; }
-/* As wide as it is used. Too narrow for its name, a block stays empty: the line under it names those. */
-.fdds-labels li { display: flex; align-items: center; flex: var(--n) 1 0; min-width: 3px; height: var(--fdds-block); border-radius: 5px; color: #15161a; container-type: inline-size; }
-.fdds-labels li > p { flex: 1; min-width: 0; padding: 0 2px 0 8px; line-height: 1.3; }
-.fdds-labels li > p > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fdds-labels b { font-weight: 500; }
-.fdds-labels li span { opacity: 0.68; font-variant-numeric: tabular-nums; }
-@container (max-width: 40px) { .fdds-labels li > p { opacity: 0; } }
-.fdds-labels > p { margin-top: 9px; }
+/* The labels, in the colours of the label timelines */
+.fdds-labels { margin-top: 18px; }
+.fdds h4 { margin-bottom: 8px; color: var(--fdds-muted); font-size: 1em; font-weight: 400; }
+.fdds-labels > ul { display: grid; gap: 6px; }
+.fdds-labels li { display: grid; grid-template-columns: 9em minmax(0, 1fr); align-items: center; gap: 10px; }
+.fdds-labels li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdds-labels li > p { display: flex; align-items: center; gap: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The longest one leaves room for its number and a word. */
+.fdds-labels i { flex: none; width: calc((100% - 9em) * var(--share)); min-width: 3px; height: var(--fdds-block); border-radius: 4px; }
+.fdds-labels li > p > span { color: var(--fdds-muted); }
 
 .fdds-about { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .fdds-about:first-child { margin-top: 0; }
@@ -155,7 +169,12 @@
 .fdds-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
 .fdds-message > p { color: var(--fdds-muted); }
 
+/* Widths people chose. On narrow ones the columns that are left share the room. */
+@container (min-width: 700.02px) {
+  .fdds-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
 @container (max-width: 700px) {
+  .fdds-edge[data-along="x"] { display: none; }
   /* Folded away, not removed: the open row still spans every column. */
   .fdds-table > * > tr > [data-col="updatedAt"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
   .fdds-table > * > tr > [data-col="updatedAt"] > * { display: none; }
@@ -167,14 +186,17 @@
   .fdds-table > * > tr > :is([data-col="labelled"], [data-col="count"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
   .fdds-table > * > tr > :is([data-col="labelled"], [data-col="count"]) > * { display: none; }
   .fdds-table > * > tr > [data-col="left"] { width: 7.4em; white-space: normal; }
-  /* Room for every name first, in as many lines as it takes. */
-  .fdds-labels > ul { flex-wrap: wrap; }
-  .fdds-labels li { flex: none; padding-right: 5px; container-type: normal; }
   .fdds-thumb { width: min(var(--fdds-thumb), 40px); }
   .fdds-row > [data-col="name"] button > span { white-space: normal; }
-  .fdds-tasks > li { flex-wrap: wrap; padding: 10px 0; }
-  .fdds-tasks > li > p { flex-basis: 100%; }
-  .fdds .fdds-give { margin-left: -8px; margin-right: auto; }
+  .fdds-tasks > li:first-child { display: none; }
+  .fdds-tasks > li:nth-child(2) { border: 0; }
+  .fdds .fdds-tasks, .fdds .fdds-tasks > li { grid-template-columns: minmax(0, 1fr) max-content; }
+  .fdds-tasks > li { gap: 8px; padding: 10px 0; }
+  .fdds-tasks > li > p { grid-column: 1 / -1; }
+  .fdds .fdds-give { justify-self: start; max-width: 100%; }
+  .fdds-give small { display: inline; color: var(--fdds-muted); }
+  .fdds-give b[data-none] { text-transform: lowercase; }
+  .fdds-labels li { grid-template-columns: 6em minmax(0, 1fr); }
   .fdds-about { flex-wrap: wrap; }
   .fdds-about > p { flex-basis: 100%; }
 }

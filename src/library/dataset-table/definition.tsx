@@ -54,7 +54,7 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
         const tasks = datasetTasks(d).map((t) => (t.id === task.id ? { ...t, assigneeId: personId ?? undefined } : t));
         setList((l) => l.map((x) => (x.id === d.id ? { ...x, tasks } : x)));
       }}
-      onStart={(task, d) => onDone(`This is where you would ${task.action.toLowerCase()} the ${d.unit?.[1] ?? "items"} in ${d.name}.`)}
+      onStart={(task, d) => onDone(`“${task.action}” is where you would open the ${d.unit?.[1] ?? "items"} in ${d.name}.`)}
       onDownload={(d) => onDone(`This is where the labels of ${d.name} would download.`)}
       onOpenDataset={(d) => onDone(`This is where ${d.name} would open.`)}
       onCreate={() => {
@@ -82,7 +82,7 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
 export const datasetTableDefinition = kitDefinition({
   slug: "dataset-table",
   name: "Dataset table",
-  description: "Every dataset a team has, how far the labelling is and what is left to do. Open one to give the work to someone, start on it, or download the labels.",
+  description: "Every dataset a team has, how far the labelling is and what is left to do. Open one to assign the work to someone, start on it, or download the labels.",
   file: "dataset-table",
   component: "DatasetTable",
   selector: ".fdds",
@@ -110,7 +110,7 @@ export const datasetTableDefinition = kitDefinition({
         { type: "slider", key: "rowHeight", label: "Row height", min: 40, max: 88, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Row radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "thumbWidth", label: "Picture width", min: 32, max: 80, unit: "px", when: (c) => c.variant === "full" },
-        { type: "slider", key: "barHeight", label: "Label height", min: 38, max: 64, unit: "px" },
+        { type: "slider", key: "barHeight", label: "Label bars", min: 8, max: 36, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
     },
@@ -158,7 +158,7 @@ export const datasetTableDefinition = kitDefinition({
             </p>
           ) : (
             <p>
-              Press a row to see what is left to do. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
+              Press a row to see what is left to do. Drag the edge of a column or a row to resize it. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
               <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                 CC BY 4.0
               </a>
@@ -223,11 +223,12 @@ export const datasetTableDefinition = kitDefinition({
       "Progress and label counts are written as numbers with their blocks, and problems are written out, so colour is never the only cue.",
       "How many datasets were found is announced while searching.",
       "The row menu and the list of people open and move with the keyboard.",
+      "Shift with the left and right arrows on a heading changes its width. Shift with up and down on a name changes the height of its row.",
     ],
   },
   features: [
     { title: "Says what is left to do", items: ["How many items need a label or a decision", "Ready to use, once nothing is left", "What went wrong if it couldn't be copied in, with Try again"] },
-    { title: "Lets you act on it", items: ["Give a task to someone in place", "Start it from the same line", "Download the labels"] },
+    { title: "Lets you act on it", items: ["Assign a task to someone in place", "Start it from the same line", "Drag columns and rows to the size you want, double-click to put them back", "Download the labels"] },
     { title: "Shows if the labels are any good", items: ["How often each label was used", "Points out a label with too few examples", "Search, and sorting on every column"] },
   ],
   demo: {

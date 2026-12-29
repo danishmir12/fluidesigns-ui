@@ -2,7 +2,7 @@
 export type DataTableVariant = "full" | "rows";
 export type DataTableSize = "sm" | "md" | "lg";
 export type DataTableStatus = "ready" | "loading" | "error";
-export type DataTableSortKey = "name" | "count" | "bytes" | "addedAt";
+export type DataTableSortKey = "name" | "format" | "count" | "bytes" | "addedAt";
 
 /** What a cell can hold. Null is written as "Empty", never left blank. */
 export type DataValue = string | number | boolean | null | { [key: string]: string | number | boolean | null };
@@ -13,7 +13,7 @@ export interface DataColumn {
   name: string;
   /** Dates are ISO, shown in UTC. An object is written out as "Size 42, Colour Red". */
   type: "text" | "number" | "date" | "boolean" | "object";
-  /** What the whole column holds, in a few words, e.g. "$4 to $310". Shown under its heading. */
+  /** What the whole column holds, in a few words, e.g. "$4 to $310". Shown when you point at its heading. */
   summary?: string;
   /** Before a number, e.g. "$". */
   prefix?: string;
@@ -25,7 +25,7 @@ export interface DataColumn {
 export interface DataSet {
   id: string;
   name: string;
-  /** Where it came from, e.g. "CSV". */
+  /** Where it came from, in a word, e.g. "CSV". */
   format: string;
   columns: DataColumn[];
   /** All of its rows, or the first of them: see onLoadMore. */

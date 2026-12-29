@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import type { DataColumn, DataRow, DataSet, DataTableProps, DataTableSize, DataTableSortKey, DataTableTokens, DataTableVariant, DataValue } from "./types";
 import "./data-table.css";
@@ -118,6 +118,57 @@ function Marked({ text, find }: { text: string; find: string }) {
   return [...parts, text.slice(from)];
 }
 
+/* --------------------------------- Resizing -------------------------------- */
+
+/** Follows the pointer from a press on a handle until it is let go. */
+function follow(e: PointerEvent<HTMLElement>, along: "x" | "y", move: (by: number) => void) {
+  // A finger on the edge of a row is scrolling.
+  if (e.button || (along === "y" && e.pointerType === "touch")) return;
+  e.preventDefault();
+  const el = e.currentTarget;
+  const at = (ev: { clientX: number; clientY: number }) => (along === "x" ? ev.clientX : ev.clientY);
+  const from = at(e);
+  const on = (ev: globalThis.PointerEvent) => move(at(ev) - from);
+  const off = () => {
+    el.removeEventListener("pointermove", on);
+    el.removeEventListener("lostpointercapture", off);
+    delete el.dataset.held;
+  };
+  el.setPointerCapture(e.pointerId);
+  el.dataset.held = "";
+  el.addEventListener("pointermove", on);
+  el.addEventListener("lostpointercapture", off);
+}
+
+/** The edge people drag. The same is done from the keyboard with Shift and the arrows, on the button beside it. */
+function Edge({ along, onStart, onReset }: { along: "x" | "y"; onStart: (el: HTMLElement) => (by: number) => void; onReset: () => void }) {
+  return (
+    <span
+      className="fddt-edge"
+      data-along={along}
+      aria-hidden
+      onPointerDown={(e) => follow(e, along, onStart(e.currentTarget))}
+      onDoubleClick={onReset}
+      onClick={(e) => e.stopPropagation()}
+    />
+  );
+}
+const between = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+
+/** Widths of a list that always fills its frame: what one column gains, the next one gives. In percent, so they keep when the frame changes. */
+function shareWidths(el: HTMLElement, set: (w: Record<string, number>) => void) {
+  const th = el.closest("th")!;
+  const cells = ([...th.parentElement!.children] as HTMLElement[]).filter((c) => c.dataset.col !== "menu");
+  const from = cells.map((c) => c.getBoundingClientRect().width);
+  const total = th.parentElement!.getBoundingClientRect().width;
+  const i = cells.indexOf(th);
+  return (by: number) => {
+    if (i + 1 >= cells.length) return;
+    const d = between(by, Math.min(0, 64 - from[i]), Math.max(0, from[i + 1] - 64));
+    set(Object.fromEntries(cells.map((c, n) => [c.dataset.col, ((from[n] + (n === i ? d : n === i + 1 ? -d : 0)) / total) * 100])));
+  };
+}
+
 /* ---------------------------------- Parts --------------------------------- */
 
 function SearchBox({ value, label, disabled, onChange }: { value: string; label: string; disabled?: boolean; onChange: (v: string) => void }) {
@@ -160,6 +211,8 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  const [widths, setWidths] = useState<Record<string, number> | null>(null);
+  const [heights, setHeights] = useState<Record<number, number>>({});
   const scroller = useRef<HTMLDivElement>(null);
 
   const { columns, rows, count } = dataset;
@@ -173,7 +226,19 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
   const at = shown.findIndex((r) => r.i === picked);
   const current: { row: DataRow; i: number } | undefined = shown[at];
   const part = rows.length < count;
-  const total = columns.reduce((sum, c) => sum + widthOf(c), 52);
+  const wide = (c: DataColumn) => widths?.[c.key] ?? widthOf(c);
+  const total = columns.reduce((sum, c) => sum + wide(c), 52);
+
+  // Every column keeps the width it has on screen, and only this one changes.
+  const pullColumn = (el: HTMLElement, key: string) => {
+    const cells = [...el.closest("tr")!.children].slice(1);
+    const now = Object.fromEntries(columns.map((c, i) => [c.key, cells[i].getBoundingClientRect().width]));
+    return (by: number) => setWidths({ ...now, [key]: between(now[key] + by, 56, 720) });
+  };
+  const pullRow = (el: HTMLElement, i: number) => {
+    const from = el.closest("tr")!.getBoundingClientRect().height;
+    return (by: number) => setHeights((h) => ({ ...h, [i]: between(from + by, 26, 320) }));
+  };
 
   // First press sorts upwards, the second downwards, the third puts the rows back in order.
   const sortBy = (key: string) => setSort((s) => (s?.key !== key ? { key, down: false } : s.down ? null : { key, down: true }));
@@ -191,7 +256,7 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
     }
   };
 
-  const said = find ? `${number(shown.length)} of ${part ? "the first " : ""}${many(rows.length, "row")} match` : part ? `First ${number(rows.length)} of ${many(count, "row")}` : many(count, "row");
+  const said = find ? `${number(shown.length)} of ${many(rows.length, "row")}` : part ? `${number(rows.length)} of ${many(count, "row")}` : many(count, "row");
 
   return (
     <div onKeyDown={onKey}>
@@ -199,21 +264,19 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
         <p className="fddt-title">
           {titled && <strong title={dataset.name}>{dataset.name}</strong>}
           <span role="status">
-            {!titled && `${dataset.format}, ${many(columns.length, "column")}. `}
             {said}
-            {part && by && !find && `, sorted among themselves`}
           </span>
         </p>
-        <SearchBox value={query} label={part ? "Search these rows" : "Search rows"} onChange={setQuery} />
+        <SearchBox value={query} label="Search rows" onChange={setQuery} />
       </header>
 
       <div className="fddt-body" data-detail={!!current || undefined}>
         <div className="fddt-scroll" ref={scroller} tabIndex={0} role="group" aria-label={`Rows of ${dataset.name}`}>
-          <table className="fddt-grid" style={{ width: `max(100%, ${total}px)` }}>
+          <table className="fddt-grid" style={{ width: widths ? total : `max(100%, ${total}px)` }}>
             <colgroup>
               <col style={{ width: 52 }} />
               {columns.map((c) => (
-                <col key={c.key} style={{ width: widthOf(c) }} />
+                <col key={c.key} style={{ width: wide(c) }} />
               ))}
             </colgroup>
             <thead>
@@ -226,11 +289,21 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
                   const Arrow = on && sort?.down ? ArrowDown : ArrowUp;
                   return (
                     <th key={c.key} scope="col" data-type={c.type} aria-sort={on ? (sort?.down ? "descending" : "ascending") : undefined}>
-                      <button type="button" data-on={on || undefined} onClick={() => sortBy(c.key)}>
+                      <button
+                        type="button"
+                        data-on={on || undefined}
+                        title={c.summary}
+                        onClick={() => sortBy(c.key)}
+                        onKeyDown={(e) => {
+                          if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+                          e.preventDefault();
+                          pullColumn(e.currentTarget, c.key)(e.key === "ArrowRight" ? 16 : -16);
+                        }}
+                      >
                         <span>{c.name}</span>
                         <Arrow aria-hidden />
                       </button>
-                      <small title={c.summary}>{c.summary}</small>
+                      <Edge along="x" onStart={(el) => pullColumn(el, c.key)} onReset={() => setWidths((w) => w && { ...w, [c.key]: widthOf(c) })} />
                     </th>
                   );
                 })}
@@ -238,7 +311,7 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
             </thead>
             <tbody>
               {shown.map(({ row, i }) => (
-                <tr key={i} data-row={i} data-on={i === picked || undefined} onClick={() => setPicked(i === picked ? null : i)}>
+                <tr key={i} data-row={i} data-on={i === picked || undefined} data-sized={!!heights[i] || undefined} style={heights[i] ? ({ "--fddt-cell": `${heights[i]}px` } as CSSProperties) : undefined} onClick={() => setPicked(i === picked ? null : i)}>
                   <td>
                     <button
                       type="button"
@@ -248,15 +321,21 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
                         e.stopPropagation();
                         setPicked(i === picked ? null : i);
                       }}
+                      onKeyDown={(e) => {
+                        if (!e.shiftKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                        e.preventDefault();
+                        pullRow(e.currentTarget, i)(e.key === "ArrowDown" ? 18 : -18);
+                      }}
                     >
                       {i + 1}
                     </button>
                   </td>
-                  {columns.map((c) => {
+                  {columns.map((c, n) => {
                     const text = write(row[c.key], c);
                     return (
                       <td key={c.key} data-type={c.type} data-none={!text || undefined}>
-                        {text ? <Marked text={text} find={find} /> : "Empty"}
+                        <div>{text ? <Marked text={text} find={find} /> : "Empty"}</div>
+                        {n === 0 && <Edge along="y" onStart={(el) => pullRow(el, i)} onReset={() => setHeights((h) => ({ ...h, [i]: 0 }))} />}
                       </td>
                     );
                   })}
@@ -267,13 +346,13 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
           {part && onLoadMore && !find && (
             <div className="fddt-end">
               <button type="button" className="fddt-btn" onClick={() => onLoadMore(dataset)}>
-                Show more rows
+                Show more
               </button>
             </div>
           )}
           {!shown.length && (
             <div className="fddt-none">
-              <p>{find ? `Nothing matches “${query.trim()}”${part ? " in these rows" : ""}.` : "There are no rows in it yet."}</p>
+              <p>{find ? `Nothing matches “${query.trim()}”$.` : "There are no rows in it yet."}</p>
               {find && (
                 <button type="button" className="fddt-btn" onClick={() => setQuery("")}>
                   Show all rows
@@ -333,9 +412,9 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
 
 /* ---------------------------------- Table --------------------------------- */
 
-const COLUMNS: { key: DataTableSortKey | "holds"; label: string }[] = [
+const COLUMNS: { key: DataTableSortKey; label: string }[] = [
   { key: "name", label: "Dataset" },
-  { key: "holds", label: "What’s in it" },
+  { key: "format", label: "Type" },
   { key: "count", label: "Rows" },
   { key: "bytes", label: "Size" },
   { key: "addedAt", label: "Added" },
@@ -359,6 +438,8 @@ export function DataTable({
   const [own, setOwn] = useState<string | null>(defaultOpenId);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: DataTableSortKey; down: boolean }>({ key: "addedAt", down: true });
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [heights, setHeights] = useState<Record<string, number>>({});
   const uid = useId();
   // A dataset above that closes would pull the pressed one away from the pointer, so it is put back.
   const held = useRef<{ row: HTMLElement; top: number } | null>(null);
@@ -386,18 +467,22 @@ export function DataTable({
   };
 
   const newest = Math.max(...datasets.map((d) => new Date(d.addedAt).getUTCFullYear()));
-  const total = datasets.reduce((n, d) => n + (d.problem ? 0 : d.count), 0);
   const find = query.trim().toLowerCase();
-  const holds = (d: DataSet) => d.columns.map((c) => c.name).join(", ");
+  /** The columns that were searched for, when it isn't the name that matches. */
+  const holds = (d: DataSet) => (!find || d.name.toLowerCase().includes(find) ? "" : d.columns.map((c) => c.name).filter((n) => n.toLowerCase().includes(find)).join(", "));
   const flip = sort.down ? -1 : 1;
   const shown = datasets
-    .filter((d) => !find || `${d.name}\n${holds(d)}`.toLowerCase().includes(find))
+    .filter((d) => !find || d.name.toLowerCase().includes(find) || holds(d))
     .sort((a, b) => {
       const order =
-        sort.key === "name" ? a.name.localeCompare(b.name, "en") : sort.key === "addedAt" ? Date.parse(a.addedAt) - Date.parse(b.addedAt) : a[sort.key] - b[sort.key];
+        sort.key === "name" || sort.key === "format" ? a[sort.key].localeCompare(b[sort.key], "en") : sort.key === "addedAt" ? Date.parse(a.addedAt) - Date.parse(b.addedAt) : a[sort.key] - b[sort.key];
       return order * flip || a.name.localeCompare(b.name, "en");
     });
-  const sortBy = (key: DataTableSortKey) => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "name" }));
+  const sortBy = (key: DataTableSortKey) => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "name" && key !== "format" }));
+  const pullRow = (el: HTMLElement, id: string) => {
+    const from = el.closest("tr")!.getBoundingClientRect().height;
+    return (by: number) => setHeights((h) => ({ ...h, [id]: between(from + by, 34, 200) }));
+  };
 
   const message = status === "error" ? "error" : ready && !datasets.length ? "empty" : null;
 
@@ -438,15 +523,12 @@ export function DataTable({
           <header className="fddt-tools">
             <p className="fddt-title">
               {ready ? (
-                <>
-                  <strong>{many(datasets.length, "dataset")}</strong>
-                  <span>{many(total, "row")} altogether</span>
-                </>
+                <strong>{many(datasets.length, "dataset")}</strong>
               ) : (
                 <span className="fddt-wait" />
               )}
             </p>
-            <SearchBox value={query} label="Search names and columns" disabled={!ready} onChange={setQuery} />
+            <SearchBox value={query} label="Search datasets" disabled={!ready} onChange={setQuery} />
             {onAdd && variant === "full" && (
               <button type="button" className="fddt-btn" disabled={!ready} onClick={onAdd}>
                 <Plus aria-hidden />
@@ -458,20 +540,26 @@ export function DataTable({
             {ready && (
               <thead>
                 <tr>
-                  {COLUMNS.map((c) => {
+                  {COLUMNS.map((c, i) => {
                     const key = c.key;
                     const on = sort.key === key;
                     const Arrow = on && !sort.down ? ArrowUp : ArrowDown;
                     return (
-                      <th key={key} scope="col" data-col={key} aria-sort={on ? (sort.down ? "descending" : "ascending") : undefined}>
-                        {key === "holds" ? (
-                          c.label
-                        ) : (
-                          <button type="button" data-on={on || undefined} onClick={() => sortBy(key)}>
-                            {key === "addedAt" && named ? "Added by" : c.label}
-                            <Arrow aria-hidden />
-                          </button>
-                        )}
+                      <th key={key} scope="col" data-col={key} style={widths[key] ? ({ "--w": `${widths[key]}%` } as CSSProperties) : undefined} aria-sort={on ? (sort.down ? "descending" : "ascending") : undefined}>
+                        <button
+                          type="button"
+                          data-on={on || undefined}
+                          onClick={() => sortBy(key)}
+                          onKeyDown={(e) => {
+                            if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+                            e.preventDefault();
+                            shareWidths(e.currentTarget, setWidths)(e.key === "ArrowRight" ? 16 : -16);
+                          }}
+                        >
+                          <span>{key === "addedAt" && named ? "Added by" : c.label}</span>
+                          <Arrow aria-hidden />
+                        </button>
+                        {i < COLUMNS.length - 1 && <Edge along="x" onStart={(el) => shareWidths(el, setWidths)} onReset={() => setWidths({})} />}
                       </th>
                     );
                   })}
@@ -490,7 +578,7 @@ export function DataTable({
               {ready &&
                 shown.map((d) => (
                   <Fragment key={d.id}>
-                    <tr data-set={d.id} data-shut={!!d.problem || undefined} data-open={opened === d.id || undefined} onClick={d.problem ? undefined : (e) => toggle(d.id, e.currentTarget)}>
+                    <tr data-set={d.id} data-shut={!!d.problem || undefined} data-open={opened === d.id || undefined} style={heights[d.id] ? ({ "--fddt-row": `${heights[d.id]}px` } as CSSProperties) : undefined} onClick={d.problem ? undefined : (e) => toggle(d.id, e.currentTarget)}>
                       <td data-col="name">
                         {d.problem ? (
                           <b>
@@ -505,6 +593,11 @@ export function DataTable({
                               e.stopPropagation();
                               toggle(d.id, e.currentTarget);
                             }}
+                            onKeyDown={(e) => {
+                              if (!e.shiftKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+                              e.preventDefault();
+                              pullRow(e.currentTarget, d.id)(e.key === "ArrowDown" ? 8 : -8);
+                            }}
                           >
                             <span title={d.name}>
                               <Marked text={d.name} find={find} />
@@ -512,7 +605,13 @@ export function DataTable({
                             <ChevronDown aria-hidden />
                           </button>
                         )}
-                        </td>
+                        {holds(d) && (
+                          <small>
+                            <Marked text={holds(d)} find={find} />
+                          </small>
+                        )}
+                        <Edge along="y" onStart={(el) => pullRow(el, d.id)} onReset={() => setHeights((h) => ({ ...h, [d.id]: 0 }))} />
+                      </td>
                       {d.problem ? (
                         <td colSpan={3} data-col="problem">
                           <div>
@@ -526,11 +625,7 @@ export function DataTable({
                         </td>
                       ) : (
                         <>
-                          <td data-col="holds">
-                            <span title={holds(d)}>
-                              <Marked text={holds(d)} find={find} />
-                            </span>
-                          </td>
+                          <td data-col="format">{d.format}</td>
                           <td data-col="count">{number(d.count)}</td>
                           <td data-col="bytes">{sizeOf(d.bytes)}</td>
                         </>
