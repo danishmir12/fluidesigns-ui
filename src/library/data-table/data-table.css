@@ -12,12 +12,16 @@
   --fddt-border: #e6e6e8;
   --fddt-text: #17181c;
   --fddt-muted: #696b73;
-  --fddt-picked: #f1f1f1;
+  --fddt-primary: #2a4bd7;
+  --fddt-on-primary: #ffffff;
+  --fddt-pressed: color-mix(in srgb, var(--fddt-primary) 86%, #000);
+  --fddt-tint: color-mix(in srgb, var(--fddt-primary) 8%, var(--fddt-bg));
+  --fddt-picked: #eef1fc;
   --fddt-match: #fae08a;
   --fddt-problem: #c8321f;
   --fddt-soft: color-mix(in srgb, var(--fddt-text) 6%, var(--fddt-bg));
   --fddt-hover: color-mix(in srgb, var(--fddt-text) 3.5%, var(--fddt-bg));
-  --fddt-card: color-mix(in srgb, var(--fddt-text) 20%, var(--fddt-bg));
+  --fddt-card: color-mix(in srgb, var(--fddt-primary) 42%, var(--fddt-bg));
   /* How far a row's highlight reaches past its text, so the text lines up with everything above it. */
   --fddt-reach: 10px;
 
@@ -38,15 +42,20 @@
 .fddt svg { flex: none; width: 14px; height: 14px; }
 .fddt button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .fddt button:not(:disabled) { cursor: pointer; }
-.fddt :focus-visible { outline: 2px solid var(--fddt-text); outline-offset: 2px; }
+.fddt :focus-visible { outline: 2px solid var(--fddt-primary); outline-offset: 2px; }
 .fddt small { display: block; overflow: hidden; color: var(--fddt-muted); font-size: 1em; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .fddt mark { border-radius: 2px; background: var(--fddt-match); color: inherit; box-shadow: 0 0 0 1px var(--fddt-match); }
 .fddt [data-none] { color: color-mix(in srgb, var(--fddt-muted) 80%, var(--fddt-bg)); }
 .fddt-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.fddt .fddt-btn { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-text); font-weight: 500; white-space: nowrap; }
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fddt .fddt-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-text); font-weight: 500; white-space: nowrap; }
 .fddt-btn:hover:not(:disabled) { background: var(--fddt-soft); }
 .fddt-btn:disabled { opacity: 0.45; }
+.fddt .fddt-btn[data-kind="primary"] { background: var(--fddt-primary); box-shadow: none; color: var(--fddt-on-primary); }
+.fddt .fddt-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fddt-pressed); }
+.fddt .fddt-btn[data-kind="link"] { padding: 0; border-radius: 3px; box-shadow: none; color: var(--fddt-primary); }
+.fddt .fddt-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
 
 /* What it comes down to, then search and add */
 .fddt-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -55,7 +64,7 @@
 .fddt-title > strong { font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .fddt-title > span { color: var(--fddt-muted); font-variant-numeric: tabular-nums; }
 .fddt-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-muted); cursor: text; }
-.fddt-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fddt-text); }
+.fddt-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fddt-primary); }
 .fddt .fddt-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fddt-text); font: inherit; text-overflow: ellipsis; }
 .fddt-search > input::placeholder { color: var(--fddt-muted); opacity: 1; }
 .fddt .fddt-search > button { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; border-radius: 5px; }
@@ -67,7 +76,7 @@
 .fddt th > button:hover { color: var(--fddt-text); }
 .fddt th svg { width: 12px; height: 12px; opacity: 0; }
 .fddt th > button:hover svg { opacity: 0.45; }
-.fddt th > button[data-on] svg { opacity: 1; }
+.fddt th > button[data-on] svg { color: var(--fddt-primary); opacity: 1; }
 
 /* Every dataset */
 .fddt-list { width: calc(100% + var(--fddt-reach) * 2); margin: 0 calc(var(--fddt-reach) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
@@ -89,7 +98,7 @@
 .fddt .fddt-list td[data-col="name"] > button { display: flex; align-items: center; gap: 4px; }
 .fddt-list td[data-col="name"] > button > span { overflow: hidden; text-overflow: ellipsis; }
 .fddt-list td[data-col="name"] > button > svg { color: var(--fddt-muted); transition: transform 0.18s ease; }
-.fddt-list td[data-col="name"] > button[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.fddt-list td[data-col="name"] > button[aria-expanded="true"] > svg { color: var(--fddt-primary); transform: rotate(180deg); }
 .fddt-list td:is([data-col="format"], [data-col="count"], [data-col="bytes"]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fddt-list td[data-col="format"] { color: var(--fddt-muted); }
 .fddt-list td[data-col="problem"] > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--fddt-problem); }
@@ -108,7 +117,7 @@
 .fddt-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
 .fddt-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
 .fddt thead:hover .fddt-edge::after { opacity: 1; }
-.fddt .fddt-edge:is(:hover, [data-held])::after { background: color-mix(in srgb, var(--fddt-text) 38%, var(--fddt-bg)); opacity: 1; }
+.fddt .fddt-edge:is(:hover, [data-held])::after { background: var(--fddt-primary); opacity: 1; }
 .fddt-grid .fddt-edge[data-along="x"] { right: 0; width: 9px; }
 .fddt-grid .fddt-edge[data-along="x"]::after { right: 0; left: auto; }
 .fddt-grid .fddt-edge[data-along="y"] { left: 52px; bottom: -3px; height: 7px; }
@@ -119,6 +128,7 @@
 .fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; }
 .fddt-inside .fddt-tools { align-items: center; min-height: 30px; margin: 0 calc(var(--fddt-reach) - 1px) 10px; }
 .fddt-inside .fddt-body { border-bottom: 0; }
+.fddt-btn + .fddt-search { margin-left: 8px; }
 @keyframes fddt-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
 /* The rows of one: scrolls inside itself, under headings that stay */

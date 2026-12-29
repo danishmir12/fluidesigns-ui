@@ -18,6 +18,8 @@ export const DATASET_TABLE_BASE_TOKENS: DatasetTableTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
   labelledColor: "#a5d8b0",
   problemColor: "#c8321f",
 };
@@ -51,6 +53,8 @@ export function datasetTableTokensToStyle(t: Partial<DatasetTableTokens>): CSSPr
     "--fdds-border": t.borderColor,
     "--fdds-text": t.textColor,
     "--fdds-muted": t.mutedColor,
+    "--fdds-primary": t.primaryColor,
+    "--fdds-on-primary": t.primaryTextColor,
     "--fdds-labelled": t.labelledColor,
     "--fdds-problem": t.problemColor,
   };
@@ -386,7 +390,7 @@ export function DatasetTable({
             </button>
           )}
           {!d.problem && onOpenDataset && (
-            <button type="button" className="fdds-btn" onClick={() => onOpenDataset(d)}>
+            <button type="button" className="fdds-btn" data-kind="link" onClick={() => onOpenDataset(d)}>
               Open dataset
             </button>
           )}
@@ -399,14 +403,14 @@ export function DatasetTable({
                   <span>To do</span>
                   {onAssign && people.length > 0 && <span>Assigned to</span>}
                 </li>
-                {tasks.map((t) => (
+                {tasks.map((t, i) => (
                   <li key={t.id}>
                     <p>
                       <b>{many(d, t.count)}</b> {t.about}
                     </p>
                     {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
                     {onStart && (
-                      <button type="button" className="fdds-btn" onClick={() => onStart(t, d)}>
+                      <button type="button" className="fdds-btn" data-kind={i ? undefined : "primary"} onClick={() => onStart(t, d)}>
                         {t.action}
                       </button>
                     )}
@@ -416,7 +420,7 @@ export function DatasetTable({
             )}
             <Labels labels={d.labels ?? []} unit={(n) => many(d, n)}>
               {download && (
-                <button type="button" className="fdds-btn" onClick={() => onDownload(d)}>
+                <button type="button" className="fdds-btn" data-kind={tasks.length ? "link" : "primary"} onClick={() => onDownload(d)}>
                   Download labels
                 </button>
               )}
@@ -474,7 +478,7 @@ export function DatasetTable({
             )}
           </label>
           {onCreate && (
-            <button type="button" className="fdds-btn" disabled={!ready} onClick={onCreate}>
+            <button type="button" className="fdds-btn" data-kind="primary" disabled={!ready} onClick={onCreate}>
               <Plus aria-hidden />
               New dataset
             </button>
@@ -489,12 +493,12 @@ export function DatasetTable({
             {message === "error" ? "Nothing is lost. Check your connection and try again." : "Bring in video, photos, calls, text or a table to start labelling."}
           </p>
           {message === "error" && onReload && (
-            <button type="button" className="fdds-btn" onClick={onReload}>
+            <button type="button" className="fdds-btn" data-kind="primary" onClick={onReload}>
               Try again
             </button>
           )}
           {message === "empty" && onCreate && (
-            <button type="button" className="fdds-btn" onClick={onCreate}>
+            <button type="button" className="fdds-btn" data-kind="primary" onClick={onCreate}>
               <Plus aria-hidden />
               New dataset
             </button>
@@ -607,7 +611,7 @@ export function DatasetTable({
                   <p>
                     Nothing matches “{query.trim()}”.
                   </p>
-                  <button type="button" className="fdds-btn" onClick={() => setQuery("")}>
+                  <button type="button" className="fdds-btn" data-kind="link" onClick={() => setQuery("")}>
                     Show all datasets
                   </button>
                 </td>

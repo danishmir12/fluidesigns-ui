@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { nth } from "@/lib/demo";
@@ -63,6 +64,8 @@ export const agreementMeterDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
+        { type: "color", key: "primaryColor", label: "Primary", swatches: SWATCH.accent },
+        { type: "color", key: "primaryTextColor", label: "On primary", swatches: ["#ffffff", "#17181c"] },
         { type: "color", key: "agreeColor", label: "Agreed", swatches: ["#a5d8b0", "#a9cdf5", "#c9ccd3"] },
         { type: "color", key: "differColor", label: "Not agreed", swatches: ["#f6a273", "#7a5af0", "#17181c"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
@@ -74,6 +77,7 @@ export const agreementMeterDefinition = kitDefinition({
   ],
   Preview: function Preview({ config: c, tokens, status, info }) {
     const badge = c.variant === "badge";
+    const [note, setNote] = useState("");
     return (
       <>
         <div style={badge ? { display: "grid", justifyItems: "center" } : { maxWidth: c.variant === "compact" ? 440 : 680, margin: "0 auto" }}>
@@ -85,6 +89,9 @@ export const agreementMeterDefinition = kitDefinition({
             noun={NOUN}
             target={c.showTarget ? 0.8 : undefined}
             showKappa={c.showKappa}
+            onSelect={() => setNote("")}
+            onSettle={(item) => setNote(`This is where people would settle ${item.name}.`)}
+            onOpen={(item) => setNote(`This is where ${item.name} would open.`)}
             variant={c.variant as AgreementMeterVariant}
             size={c.size}
             status={(status === "loading" ? "loading" : "ready") as AgreementMeterStatus}
@@ -93,6 +100,7 @@ export const agreementMeterDefinition = kitDefinition({
         </div>
         {info(
           <p>
+            {note && `${note} `}
             {c.variant === "full" && "Press a block to see that clip, or drag along the bar. Footage: "}
             {c.variant === "full" ? (
               <>
@@ -129,6 +137,8 @@ ${itemsFor(status)
       noun: raw(JSON.stringify(NOUN)),
       target: c.showTarget && c.variant !== "badge" ? 0.8 : undefined,
       showKappa: (c.showKappa && c.variant !== "badge") || undefined,
+      onSettle: c.variant === "full" ? raw("(item) => console.log(\"settle\", item.id)") : undefined,
+      onOpen: c.variant === "full" ? raw("(item) => console.log(\"open\", item.id)") : undefined,
     },
   }),
   dependencies: ["lucide-react"],
@@ -142,6 +152,8 @@ ${itemsFor(status)
     { name: "target", type: "number", description: "Share everyone should agree on, 0 to 1. A line on the bar, and written beside the score with how many are left to reach it." },
     { name: "showKappa", type: "boolean", default: "false", description: "Adds Fleiss' kappa, over the items everybody answered." },
     { name: "selectedId / defaultSelectedId / onSelect", type: "string / (id: string) => void", description: "The picked item. Starts on the first one people differ on." },
+    { name: "onSettle", type: "(item) => void", description: "Adds a Settle button to an item people differ on." },
+    { name: "onOpen", type: "(item) => void", description: "Adds a link to the picked item." },
     { name: "variant", type: '"full" | "compact" | "badge"', default: '"full"', description: "With the picked item, the meter alone, or one inline pill." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, bar height, padding and picture." },
     { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },

@@ -89,6 +89,10 @@ export interface DatasetTableTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   /** How far the labelling is. */
   labelledColor: string;
   problemColor: string;

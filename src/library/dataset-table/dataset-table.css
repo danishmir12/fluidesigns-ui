@@ -11,10 +11,14 @@
   --fdds-border: #e6e6e8;
   --fdds-text: #17181c;
   --fdds-muted: #696b73;
+  --fdds-primary: #2a4bd7;
+  --fdds-on-primary: #ffffff;
+  --fdds-pressed: color-mix(in srgb, var(--fdds-primary) 86%, #000);
+  --fdds-tint: color-mix(in srgb, var(--fdds-primary) 8%, var(--fdds-bg));
   --fdds-labelled: #a5d8b0;
   --fdds-problem: #c8321f;
   --fdds-soft: color-mix(in srgb, var(--fdds-text) 6%, var(--fdds-bg));
-  --fdds-card: color-mix(in srgb, var(--fdds-text) 20%, var(--fdds-bg));
+  --fdds-card: color-mix(in srgb, var(--fdds-primary) 42%, var(--fdds-bg));
   /* How far a row's highlight reaches past its text, so the text lines up with everything above it. */
   --fdds-reach: 10px;
 
@@ -36,20 +40,25 @@
 .fdds svg { flex: none; width: 14px; height: 14px; }
 .fdds button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .fdds button:not(:disabled) { cursor: pointer; }
-.fdds :focus-visible { outline: 2px solid var(--fdds-text); outline-offset: 2px; }
+.fdds :focus-visible { outline: 2px solid var(--fdds-primary); outline-offset: 2px; }
 .fdds-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fdds [data-problem] { color: var(--fdds-problem); }
 
-.fdds .fdds-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdds-border); font-weight: 500; white-space: nowrap; }
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdds .fdds-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdds-border); color: var(--fdds-text); font-weight: 500; white-space: nowrap; }
 .fdds-btn:hover:not(:disabled) { background: var(--fdds-soft); }
 .fdds-btn:disabled { opacity: 0.45; }
+.fdds .fdds-btn[data-kind="primary"] { background: var(--fdds-primary); box-shadow: none; color: var(--fdds-on-primary); }
+.fdds .fdds-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdds-pressed); }
+.fdds .fdds-btn[data-kind="link"] { padding: 0; border-radius: 3px; box-shadow: none; color: var(--fdds-primary); }
+.fdds .fdds-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
 
 /* What it comes down to, then search and new */
 .fdds-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .fdds-head > p { flex: 1; min-width: 0; color: var(--fdds-muted); }
 .fdds-head strong, .fdds-message strong { display: block; color: var(--fdds-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .fdds-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdds-border); color: var(--fdds-muted); cursor: text; }
-.fdds-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdds-text); }
+.fdds-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdds-primary); }
 .fdds .fdds-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fdds-text); font: inherit; text-overflow: ellipsis; }
 .fdds-search > input::placeholder { color: var(--fdds-muted); opacity: 1; }
 .fdds .fdds-search > button { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; border-radius: 5px; }
@@ -69,7 +78,7 @@
 .fdds thead [data-col] > button:hover:not(:disabled) { color: var(--fdds-text); }
 .fdds thead svg { width: 12px; height: 12px; opacity: 0; }
 .fdds thead button:hover:not(:disabled) svg { opacity: 0.45; }
-.fdds thead button[data-on] svg { opacity: 1; }
+.fdds thead button[data-on] svg { color: var(--fdds-primary); opacity: 1; }
 
 .fdds-row { position: relative; cursor: pointer; }
 .fdds-row > td { height: var(--fdds-row); font-variant-numeric: tabular-nums; }
@@ -83,7 +92,7 @@
 .fdds .fdds-row > [data-col="name"] button { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
 .fdds-row > [data-col="name"] button > span { overflow: hidden; text-overflow: ellipsis; }
 .fdds-row > [data-col="name"] button > svg { color: var(--fdds-muted); transition: transform 0.18s ease; }
-.fdds-row > [data-col="name"] button[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.fdds-row > [data-col="name"] button[aria-expanded="true"] > svg { color: var(--fdds-primary); transform: rotate(180deg); }
 .fdds-row > [data-col="count"], .fdds-row time, .fdds-row [data-quiet] { color: var(--fdds-muted); }
 
 /* The edges people drag: between two headings, and under a row */
@@ -94,7 +103,7 @@
 .fdds-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
 .fdds-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
 .fdds thead:hover .fdds-edge::after { opacity: 1; }
-.fdds .fdds-edge:is(:hover, [data-held])::after { background: color-mix(in srgb, var(--fdds-text) 38%, var(--fdds-bg)); opacity: 1; }
+.fdds .fdds-edge:is(:hover, [data-held])::after { background: var(--fdds-primary); opacity: 1; }
 
 /* What is in it, small: a frame, a stretch of the call, the words themselves */
 .fdds-thumb { position: relative; flex: none; width: var(--fdds-thumb); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fdds-text) 5%, var(--fdds-bg)); }
@@ -120,7 +129,7 @@
 .fdds-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; text-align: left; cursor: default; }
 .fdds-menu :is([role="menuitem"], [role="menuitemradio"]) { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
 .fdds-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
-.fdds-menu [role="menuitemradio"] svg { display: block; }
+.fdds-menu [role="menuitemradio"] svg { display: block; color: var(--fdds-primary); }
 .fdds-menu [data-highlighted] { background: #f1f1f2; }
 .fdds-menu [data-danger] { color: var(--fdds-problem); }
 
@@ -151,7 +160,7 @@
 
 /* The labels, in the colours of the label timelines */
 .fdds-labels { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--fdds-border); }
-.fdds-labels > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.fdds-labels > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 30px; }
 .fdds h4 { margin: 0; font-size: 1em; font-weight: 500; }
 .fdds-labels > ul { margin-top: 10px; }
 .fdds-labels > ul { display: grid; gap: 6px; }

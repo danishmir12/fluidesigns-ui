@@ -16,6 +16,8 @@ export const TRANSFORMATION_TRAIL_BASE_TOKENS: TransformationTrailTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
   removedColor: "#f0702c",
   editedColor: "#c8321f",
 };
@@ -48,6 +50,8 @@ export function transformationTrailTokensToStyle(t: Partial<TransformationTrailT
     "--fdtt-border": t.borderColor,
     "--fdtt-text": t.textColor,
     "--fdtt-muted": t.mutedColor,
+    "--fdtt-primary": t.primaryColor,
+    "--fdtt-on-primary": t.primaryTextColor,
     "--fdtt-removed": t.removedColor,
     "--fdtt-edited": t.editedColor,
   };
@@ -107,6 +111,8 @@ export function TransformationTrail({
   onStepChange,
   verifyStep = (step, previous) => !previous || step.previousHash === previous.hash,
   onVerified,
+  onDownload,
+  onOpenStep,
   variant = "full",
   size = "md",
   status = "ready",
@@ -216,19 +222,26 @@ export function TransformationTrail({
           </strong>
           {total > end ? `${count(total - end)} taken out along the way` : "Nothing was taken out"}
         </p>
-        <button type="button" className="fdtt-check" data-phase={check.phase} disabled={check.phase === "checking"} title="Checks that no step was changed after it was recorded" onClick={verify}>
-          {check.phase === "ok" && <Check aria-hidden />}
-          {check.phase === "edited" && <TriangleAlert aria-hidden />}
-          <span role="status">
-            {check.phase === "checking"
-              ? `Checking ${Math.min(check.passed + 1, steps.length)} of ${steps.length}`
-              : check.phase === "ok"
-                ? "Nothing was changed"
-                : check.phase === "edited"
-                  ? `${steps[edited].title} was changed`
-                  : "Check for changes"}
-          </span>
-        </button>
+        <div className="fdtt-actions">
+          {onDownload && (
+            <button type="button" className="fdtt-btn" onClick={onDownload}>
+              Download record
+            </button>
+          )}
+          <button type="button" className="fdtt-btn fdtt-check" data-kind={check.phase === "idle" || check.phase === "checking" ? "primary" : undefined} data-phase={check.phase} disabled={check.phase === "checking"} title="Checks that no step was changed after it was recorded" onClick={verify}>
+            {check.phase === "ok" && <Check aria-hidden />}
+            {check.phase === "edited" && <TriangleAlert aria-hidden />}
+            <span role="status">
+              {check.phase === "checking"
+                ? `Checking ${Math.min(check.passed + 1, steps.length)} of ${steps.length}`
+                : check.phase === "ok"
+                  ? "Nothing was changed"
+                  : check.phase === "edited"
+                    ? `${steps[edited].title} was changed`
+                    : "Check for changes"}
+            </span>
+          </button>
+        </div>
       </header>
 
       <div className="fdtt-body">
@@ -291,6 +304,11 @@ export function TransformationTrail({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {step.by.avatarUrl && <img src={step.by.avatarUrl} alt="" />}
               {step.by.name}, {dayOf(step.at)}
+              {onOpenStep && (
+                <button type="button" className="fdtt-btn" data-kind="link" onClick={() => onOpenStep(step)}>
+                  See the {unit}
+                </button>
+              )}
             </p>
           </div>
         )}

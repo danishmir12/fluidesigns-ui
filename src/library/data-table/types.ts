@@ -57,6 +57,10 @@ export interface DataTableTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   pickedColor: string;
   /** Behind words that match the search. */
   matchColor: string;
@@ -71,6 +75,8 @@ export interface DataTableProps {
   onOpenChange?: (id: string | null) => void;
   /** Adds Show more rows while there are more than you passed. Add them to `rows`. */
   onLoadMore?: (dataset: DataSet) => void;
+  /** Adds a Download link above the rows. */
+  onDownload?: (dataset: DataSet) => void;
   /** Adds an Add dataset button. */
   onAdd?: () => void;
   /** Adds Try again to a dataset that couldn't be read. */

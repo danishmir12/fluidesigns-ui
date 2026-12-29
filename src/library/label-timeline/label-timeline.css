@@ -10,6 +10,10 @@
   --fdlt-border: #e6e6e8;
   --fdlt-text: #17181c;
   --fdlt-muted: #696b73;
+  --fdlt-primary: #2a4bd7;
+  --fdlt-on-primary: #ffffff;
+  --fdlt-pressed: color-mix(in srgb, var(--fdlt-primary) 86%, #000);
+  --fdlt-tint: color-mix(in srgb, var(--fdlt-primary) 8%, var(--fdlt-bg));
   --fdlt-accent: #ee4023;
   --fdlt-ink: #15161a;
 
@@ -31,7 +35,7 @@
 .fdlt p { margin: 0; }
 .fdlt button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .fdlt button:not(:disabled) { cursor: pointer; }
-.fdlt :focus-visible { outline: 2px solid var(--fdlt-text); outline-offset: 2px; }
+.fdlt :focus-visible { outline: 2px solid var(--fdlt-primary); outline-offset: 2px; }
 
 /* The moment: its picture or its words, and what it is */
 .fdlt-top { display: flex; gap: 24px; padding: 14px 14px 4px; }
@@ -82,7 +86,7 @@
 .fdlt-final { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .fdlt-answers { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 264px; }
 .fdlt .fdlt-answers > button { display: flex; align-items: center; gap: 9px; width: 100%; height: 38px; padding: 0 8px 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fdlt-border); font-weight: 500; }
-.fdlt-answers > button:hover:not(:disabled) { background: color-mix(in srgb, var(--fdlt-text) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fdlt-text) 28%, var(--fdlt-border)); }
+.fdlt-answers > button:hover:not(:disabled) { background: var(--fdlt-tint); box-shadow: inset 0 0 0 1px var(--fdlt-primary); }
 /* What reviewers marked, once it is settled: plain lines, nothing to press.
    As tall as the choices were, so nothing moves. */
 .fdlt .fdlt-record { display: flex; flex-direction: column; gap: 6px; max-width: 100%; min-height: calc(var(--fdlt-n) * 44px - 6px); margin: 0; padding: 0; list-style: none; }
@@ -92,10 +96,10 @@
 .fdlt-answers .fdlt-faces, .fdlt-menu .fdlt-faces { margin-left: auto; }
 /* Its height is kept while there is nothing to undo, so settling moves nothing. */
 .fdlt-after { min-height: 26px; }
-.fdlt .fdlt-undo { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; margin-left: -8px; padding: 0 9px 0 8px; border-radius: 6px; color: var(--fdlt-muted); font-weight: 500; }
-.fdlt .fdlt-undo:hover { background: color-mix(in srgb, var(--fdlt-text) 7%, transparent); color: var(--fdlt-text); }
+.fdlt .fdlt-undo { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; border-radius: 3px; color: var(--fdlt-primary); font-weight: 500; }
+.fdlt .fdlt-undo:hover { text-decoration: underline; text-underline-offset: 3px; }
 .fdlt-undo svg { width: 14px; height: 14px; }
-.fdlt-bar .fdlt-undo { margin-left: 6px; }
+.fdlt-bar .fdlt-undo { margin-left: 14px; }
 
 .fdlt-faces { display: inline-flex; flex: none; }
 .fdlt-faces > * { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--fdlt-bg); background: #e9eaee; color: var(--fdlt-ink); font-size: 10px; font-weight: 600; object-fit: cover; }
@@ -108,20 +112,20 @@
 .fdlt-option:hover, .fdlt-option > button:focus-visible, .fdlt-add:is(:hover, :focus-visible) { outline: none; background: #f1f1f2; }
 .fdlt-menu i { flex: none; width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
 .fdlt-menu svg { width: 14px; height: 14px; }
+.fdlt-option > [aria-checked="true"] > svg { color: var(--fdlt-primary); }
 /* Its place is kept, so nothing moves when it appears. */
 .fdlt .fdlt-edit { display: grid; flex: none; place-items: center; width: 28px; height: 30px; border-radius: 6px; color: #696b73; opacity: 0; }
 .fdlt-edit svg { width: 13px; height: 13px; }
 .fdlt-option:hover .fdlt-edit, .fdlt-edit:focus-visible { opacity: 1; }
 .fdlt-edit:hover { color: #15161a; }
 @media (hover: none) { .fdlt .fdlt-edit { opacity: 0.7; } }
-.fdlt .fdlt-add { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 6px; border-radius: 6px; color: #696b73; }
-.fdlt-add:is(:hover, :focus-visible) { color: #15161a; }
+.fdlt .fdlt-add { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 6px; border-radius: 6px; color: var(--fdlt-primary); font-weight: 500; }
 .fdlt-options + .fdlt-add { margin-top: 9px; }
 .fdlt-options + .fdlt-add::before { content: ""; position: absolute; right: 0; left: 0; height: 1px; margin-top: -39px; background: rgb(0 0 0 / 0.08); }
 
 .fdlt-form { gap: 10px; width: 212px; padding: 10px; }
 .fdlt-field { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 10px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16); }
-.fdlt-field:focus-within { box-shadow: inset 0 0 0 1.5px #15161a; }
+.fdlt-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdlt-primary); }
 .fdlt .fdlt-field input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; }
 .fdlt-field input::placeholder { color: #8b8d95; }
 .fdlt-colors { display: grid; grid-template-columns: repeat(6, 24px); justify-content: space-between; gap: 6px 0; }
@@ -135,7 +139,8 @@
 .fdlt-actions > span { color: #c03a1d; font-size: 12px; white-space: nowrap; }
 .fdlt .fdlt-actions button { height: 28px; padding: 0 9px; border-radius: 6px; color: #696b73; }
 .fdlt .fdlt-actions button:hover:not(:disabled) { background: #f1f1f2; color: #15161a; }
-.fdlt .fdlt-actions .fdlt-save, .fdlt .fdlt-actions .fdlt-save:hover:not(:disabled) { padding: 0 12px; background: #15161a; color: #fff; font-weight: 500; }
+.fdlt .fdlt-actions .fdlt-save, .fdlt .fdlt-actions .fdlt-save:hover:not(:disabled) { padding: 0 12px; background: var(--fdlt-primary); color: var(--fdlt-on-primary); font-weight: 500; }
+.fdlt .fdlt-actions .fdlt-save:hover:not(:disabled) { background: var(--fdlt-pressed); }
 .fdlt .fdlt-actions .fdlt-save:disabled { opacity: 0.3; }
 
 /* Controls */
@@ -145,12 +150,13 @@
 .fdlt-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .fdlt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fdlt-text) 7%, transparent); }
 .fdlt-btn:disabled { opacity: 0.32; }
-.fdlt-play svg { width: 17px; height: 17px; fill: currentColor; }
+.fdlt-play svg { width: 17px; height: 17px; color: var(--fdlt-primary); fill: currentColor; }
 .fdlt-clock { padding: 0 6px 0 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fdlt-clock > span { color: var(--fdlt-muted); }
 .fdlt-bar .fdlt-pick { margin-left: 10px; }
 .fdlt-gap { flex: 1; }
-.fdlt .fdlt-next { gap: 2px; padding: 0 5px 0 10px; font-weight: 500; }
+.fdlt .fdlt-next { gap: 2px; padding: 0 6px 0 11px; border-radius: 7px; background: var(--fdlt-primary); color: var(--fdlt-on-primary); font-weight: 500; }
+.fdlt .fdlt-next:hover:not(:disabled) { background: var(--fdlt-pressed); }
 .fdlt-next svg { width: 15px; height: 15px; }
 .fdlt-zoom { display: inline-flex; margin-left: 4px; }
 
@@ -177,7 +183,7 @@
 .fdlt-seg > button[data-open] { background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--fdlt-text) 30%, var(--fdlt-border)); }
 .fdlt-seg > button[data-open] > span { align-self: center; padding: 0; font-weight: 600; }
 .fdlt-seg[data-on] { z-index: 2; }
-.fdlt-seg[data-on] > button { box-shadow: 0 0 0 2px var(--fdlt-text); }
+.fdlt-seg[data-on] > button { box-shadow: 0 0 0 2px var(--fdlt-primary); }
 .fdlt-seg > button:focus-visible { outline-offset: 3px; }
 .fdlt-tip { position: absolute; z-index: 5; bottom: calc(100% + 5px); left: 50%; padding: 3px 7px; border-radius: 5px; background: var(--fdlt-ink); color: #fff; font-size: 12px; white-space: nowrap; transform: translateX(-50%); pointer-events: none; visibility: hidden; }
 .fdlt-seg > button:is(:hover, :focus-visible) + .fdlt-tip { visibility: visible; }
@@ -185,7 +191,7 @@
 .fdlt-edge { position: absolute; z-index: 3; top: 0; bottom: 0; width: 12px; cursor: col-resize; touch-action: none; border-radius: 3px; }
 .fdlt-edge[data-side="start"] { left: -6px; }
 .fdlt-edge[data-side="end"] { right: -6px; }
-.fdlt-edge::after { content: ""; position: absolute; top: 50%; left: 50%; width: 6px; height: 16px; border: 1.5px solid var(--fdlt-text); border-radius: 3px; background: var(--fdlt-bg); transform: translate(-50%, -50%); }
+.fdlt-edge::after { content: ""; position: absolute; top: 50%; left: 50%; width: 6px; height: 16px; border: 1.5px solid var(--fdlt-primary); border-radius: 3px; background: var(--fdlt-bg); transform: translate(-50%, -50%); }
 
 .fdlt-ruler { position: relative; height: 20px; color: var(--fdlt-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .fdlt-ruler span { position: absolute; bottom: 0; white-space: nowrap; }

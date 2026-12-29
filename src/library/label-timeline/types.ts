@@ -61,6 +61,10 @@ export interface LabelTimelineTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   /** The playhead. */
   accent: string;
 }

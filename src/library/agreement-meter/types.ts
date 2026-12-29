@@ -40,6 +40,10 @@ export interface AgreementMeterTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   /** Items everyone agrees on. */
   agreeColor: string;
   /** Items people differ on. */
@@ -61,6 +65,10 @@ export interface AgreementMeterProps {
   selectedId?: string;
   defaultSelectedId?: string;
   onSelect?: (id: string) => void;
+  /** Adds a Settle button to an item people differ on. */
+  onSettle?: (item: AgreementItem) => void;
+  /** Adds a link to the picked item. */
+  onOpen?: (item: AgreementItem) => void;
   variant?: AgreementMeterVariant;
   size?: AgreementMeterSize;
   status?: AgreementMeterStatus;

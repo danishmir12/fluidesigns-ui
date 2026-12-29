@@ -9,7 +9,7 @@ import { DATA_TABLE_BASE_TOKENS, DATA_TABLE_SIZES, DATA_TABLE_VARIANTS, DataTabl
 import type { DataSet, DataTableProps, DataTableStatus, DataTableVariant } from "./types";
 
 /** The table with working buttons: what a page around it would do. */
-function Example({ state, ...props }: { state: string } & Pick<DataTableProps, "variant" | "size" | "tokens">) {
+function Example({ state, onNote, ...props }: { state: string; onNote: (text: string) => void } & Pick<DataTableProps, "variant" | "size" | "tokens">) {
   const [list, setList] = useState<DataSet[]>(() => (state === "empty" ? [] : dataSets()));
   const [status, setStatus] = useState<DataTableStatus>(state === "loading" || state === "error" ? state : "ready");
   const added = useRef(0);
@@ -19,6 +19,7 @@ function Example({ state, ...props }: { state: string } & Pick<DataTableProps, "
       {...props}
       datasets={list}
       status={status}
+      onDownload={(d) => onNote(`This is where ${d.name} would download.`)}
       onLoadMore={(d) => patch(d.id, withMore)}
       onAdd={() => {
         const n = ++added.current;
@@ -69,7 +70,9 @@ export const dataTableDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#f1f1f1", "#e4f2fb", "#e9f5e7"] },
+        { type: "color", key: "primaryColor", label: "Primary", swatches: SWATCH.accent },
+        { type: "color", key: "primaryTextColor", label: "On primary", swatches: ["#ffffff", "#17181c"] },
+        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#eef1fc", "#f1f1f1", "#e9f5e7"] },
         { type: "color", key: "matchColor", label: "Search match", swatches: ["#fae08a", "#c1e7bb", "#d8cbfb"] },
         { type: "color", key: "problemColor", label: "Problem", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
@@ -79,12 +82,15 @@ export const dataTableDefinition = kitDefinition({
       ],
     },
   ],
-  Preview: ({ config: c, tokens, status, info }) => (
+  Preview: function Preview({ config: c, tokens, status, info }) {
+    const [note, setNote] = useState("");
+    return (
     <>
-      <Example key={`${status}-${c.variant}`} state={status} variant={c.variant as DataTableVariant} size={c.size} tokens={tokens} />
-      {info(<p>{c.variant === "full" ? "Press a dataset to open its rows, then a row to read all of it. Drag the edge of a column or a row to resize it." : "Press a row to read all of it. Drag the edge of a column or a row to resize it."}</p>)}
+      <Example key={`${status}-${c.variant}`} state={status} variant={c.variant as DataTableVariant} size={c.size} tokens={tokens} onNote={setNote} />
+      {info(<p>{note && `${note} `}{c.variant === "full" ? "Press a dataset to open its rows, then a row to read all of it. Drag the edge of a column or a row to resize it." : "Press a row to read all of it. Drag the edge of a column or a row to resize it."}</p>)}
     </>
-  ),
+    );
+  },
   usage: (c, _tok, status) => {
     const sets = status === "empty" ? [] : dataSets(8);
     return {
@@ -93,6 +99,7 @@ export const dataTableDefinition = kitDefinition({
       props: {
         datasets: raw("datasets"),
         onLoadMore: raw("(dataset) => console.log(\"more rows\", dataset.id)"),
+        onDownload: raw("(dataset) => console.log(\"download\", dataset.id)"),
         onAdd: c.variant === "full" ? raw("() => console.log(\"add\")") : undefined,
         onRetry: c.variant === "full" ? raw("(dataset) => console.log(\"try again\", dataset.id)") : undefined,
         onReload: raw("() => console.log(\"reload\")"),
@@ -105,6 +112,7 @@ export const dataTableDefinition = kitDefinition({
     { name: "datasets", type: "DataSet[]", description: "Name, format, columns, rows, how many rows there are altogether, size, and who added it when." },
     { name: "openId / defaultOpenId / onOpenChange", type: "string | null / (id: string | null) => void", description: "The dataset that is open in the list. One at a time; starts closed." },
     { name: "onLoadMore", type: "(dataset) => void", description: "Adds Show more rows while count is higher than the rows you passed." },
+    { name: "onDownload", type: "(dataset) => void", description: "Adds a Download link above the rows of a dataset." },
     { name: "onAdd", type: "() => void", description: "Adds an Add dataset button." },
     { name: "onRetry", type: "(dataset) => void", description: "Adds Try again to a dataset with a problem." },
     { name: "onReload", type: "() => void", description: "Adds Try again when nothing loaded." },

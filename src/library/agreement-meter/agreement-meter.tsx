@@ -16,6 +16,8 @@ export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
   agreeColor: "#a5d8b0",
   differColor: "#f6a273",
 };
@@ -49,6 +51,8 @@ export function agreementMeterTokensToStyle(t: Partial<AgreementMeterTokens>): C
     "--fdam-border": t.borderColor,
     "--fdam-text": t.textColor,
     "--fdam-muted": t.mutedColor,
+    "--fdam-primary": t.primaryColor,
+    "--fdam-on-primary": t.primaryTextColor,
     "--fdam-agree": t.agreeColor,
     "--fdam-differ": t.differColor,
   };
@@ -99,6 +103,8 @@ export function AgreementMeter({
   selectedId,
   defaultSelectedId,
   onSelect,
+  onSettle,
+  onOpen,
   variant = "full",
   size = "md",
   status = "ready",
@@ -284,6 +290,20 @@ export function AgreementMeter({
                   </li>
                 ))}
               </ul>
+              {(onSettle || onOpen) && (
+                <div className="fdam-actions">
+                  {onSettle && at >= agreed && (
+                    <button type="button" className="fdam-btn" data-kind="primary" onClick={() => onSettle(current.item)}>
+                      Settle this {noun[0]}
+                    </button>
+                  )}
+                  {onOpen && (
+                    <button type="button" className="fdam-btn" data-kind="link" onClick={() => onOpen(current.item)}>
+                      Open {noun[0]}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
