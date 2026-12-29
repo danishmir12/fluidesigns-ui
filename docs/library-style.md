@@ -33,7 +33,7 @@ The heading says what it comes down to, in words: "10,412 of 12,480 clips kept",
 
 - One line per row, 44 to 48px, with no lines between them. Facts under a heading have a hairline between them.
 - Hover is 3.5% of the text colour, picked is 6%, radius 7, reaching 10px past the text so the text lines up with the heading.
-- In a table, every column edge and row edge can be dragged, and a double-click puts it back.
+- In a table, every column edge and row edge can be dragged, and a double-click puts it back. A column never gets narrower than the first four letters of its heading.
 - What opens from a row sits on the same white, not in a grey box.
 - Faces are 20 to 22px and round, with the first name beside them.
 

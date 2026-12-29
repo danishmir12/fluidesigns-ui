@@ -336,23 +336,36 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const twice = async (sel, along) => { await show(sel); const b = await box(sel); await page.mouse.click(along === "x" ? b.r - 1 : b.x + 60, along === "x" ? b.y + b.h / 2 : b.b - 1, { count: 2 }); await sleep(120); };
   const shift = async (sel, key) => { await page.focus(`${card} ${sel}`); await page.keyboard.down("Shift"); await page.keyboard.press(key); await page.keyboard.up("Shift"); await sleep(80); };
   for (const [slug, root, head, next, row, opened] of [
-    ["dataset-table", ".fdds", "th[data-col=count]", "th[data-col=labelled]", ".fdds-row:nth-child(4)", ".fdds-inside"],
+    ["dataset-table", ".fdds", "th[data-col=name]", "th[data-col=count]", ".fdds-row:nth-child(4)", ".fdds-inside"],
     ["data-table", ".fddt", "th[data-col=format]", "th[data-col=count]", "[data-set=set_customers]", ".fddt-inside"],
   ]) {
     await open(`/components/${slug}`); await sleep(400);
     const [c, n, r] = [`${root} ${head}`, `${root} ${next}`, `${root} ${row}`];
     const was = [await box(c), await box(n), await box(r), await box(`${root} table`)];
     const opens = await count(`${card} ${opened}`);
-    await pull(c, "x", 20); await pull(r, "y", 40);
+    await pull(c, "x", 12); await pull(r, "y", 40);
     const now = [await box(c), await box(n), await box(r), await box(`${root} table`)];
     const sorted = await page.$eval(`${card} ${c}`, (e) => e.getAttribute("aria-sort"));
-    const dragged = near(now[0].w, was[0].w + 20) && near(now[1].w, was[1].w - 20) && near(now[2].h, was[2].h + 40) && near(now[3].w, was[3].w) && !sorted && (await count(`${card} ${opened}`)) === opens;
+    const dragged = near(now[0].w, was[0].w + 12) && near(now[1].w, was[1].w - 12) && near(now[2].h, was[2].h + 40) && near(now[3].w, was[3].w) && !sorted && (await count(`${card} ${opened}`)) === opens;
     await twice(c, "x"); await twice(r, "y");
     const reset = near((await box(c)).w, was[0].w) && near((await box(r)).h, was[2].h);
-    await shift(`${c} button`, "ArrowRight"); await shift(`${r} td button`, "ArrowDown");
-    const keys = near((await box(c)).w, was[0].w + 16) && near((await box(r)).h, was[2].h + 8);
+    await shift(`${c} button`, "ArrowLeft"); await shift(`${r} td button`, "ArrowDown");
+    const keys = near((await box(c)).w, was[0].w - 16) && near((await box(r)).h, was[2].h + 8);
     ok(`${slug}: columns and rows are dragged to size (${Math.round(was[0].w)} to ${Math.round(now[0].w)}, ${was[2].h} to ${now[2].h}), put back, and sized from the keyboard`, dragged && reset && keys);
   }
+  // Pulled as narrow as it goes, a heading still shows its first four letters, or all of a short one.
+  const letters = (sel) => page.$eval(`${card} ${sel} button > span`, (e) => {
+    const t = e.firstChild; const r = document.createRange(); r.setStart(t, 0); r.setEnd(t, t.length > 5 ? 4 : t.length);
+    return { name: t.textContent, fits: r.getBoundingClientRect().width + (t.length > 5 ? 10 : 0) <= e.getBoundingClientRect().width + 0.5 };
+  });
+  const narrow = async (sel) => { await pull(sel, "x", -600); return letters(sel); };
+  const seen = [await narrow(".fddt-list th[data-col=name]"), await narrow(".fddt-list th[data-col=format]")];
+  await open("/components/data-table"); await sleep(400);
+  await page.click(`${card} [data-set=set_orders] button`); await sleep(400);
+  for (const i of [2, 3, 5]) seen.push(await narrow(`.fddt-grid th:nth-child(${i})`));
+  const slim = (await box(".fddt-grid th:nth-child(3)")).w;
+  ok(`data table: columns stop where the heading can still be read (${seen.map((s) => s.name).join(", ")}; Customer at ${Math.round(slim)})`, seen.every((s) => s.fits) && slim < 110);
+  await open("/components/data-table"); await sleep(400);
   await page.click(`${card} [data-set=set_orders] button`); await sleep(400);
   const [c, n, r] = [".fddt-grid th:nth-child(3)", ".fddt-grid th:nth-child(4)", '.fddt-grid [data-row="2"]'];
   const was = [await box(c), await box(n), await box(r)];
