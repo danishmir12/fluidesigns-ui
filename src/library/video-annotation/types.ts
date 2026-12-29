@@ -50,6 +50,10 @@ export interface VideoAnnotationTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   /** Playhead. */
   accent: string;
 }

@@ -24,25 +24,36 @@ The heading says what it comes down to, in words: "10,412 of 12,480 clips kept",
 
 ## Buttons and fields
 
-- 30px high, radius 7, 1px inset line in the border colour, no fill. Hover fills 6% of the text colour.
-- No solid black buttons. Only Save inside a small menu is dark.
+Three kinds, so the eye finds the next step first. All are 30px high, weight 500.
+
+| Kind | Looks like | For |
+| --- | --- | --- |
+| Primary | filled `#2a4bd7`, white text, radius 7 | the one thing to do next: New dataset, Start labelling, Check for changes |
+| Outlined | 1px inset line in the border colour, radius 7, hover fills 6% of the text colour | everything else you can do: Review, Try again, Download record |
+| Link | `#2a4bd7` text, no box, underlined on hover | looking further or taking something with you: Open dataset, Download labels, Show more, Undo |
+
+- One primary button in each part: one at the top, one in the open row. If two would do, the first in the list is the primary one.
+- No solid black buttons.
+- In the code: `data-kind="primary"` or `data-kind="link"` on the button. Outlined needs nothing.
+- Try again is outlined beside a row, and primary when it is the only thing on the page.
 - Icon buttons have no line: 28 to 30px, radius 6.
 - Menus: white, radius 9, 4px padding, options 30px high, `0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16)`.
 
 ## Rows
 
 - One line per row, 44 to 48px, with no lines between them. Facts under a heading have a hairline between them.
-- Hover is 3.5% of the text colour, picked is 6%, radius 7, reaching 10px past the text so the text lines up with the heading.
+- Hover is 3.5% of the text colour, picked is 8% of the primary colour, radius 7, reaching 10px past the text so the text lines up with the heading.
 - In a table, every column edge and row edge can be dragged, and a double-click puts it back. A column never gets narrower than the first four letters of its heading.
 - An open row and what it holds are one card: a 1px line in 20% of the text colour, radius 7, all white. What it holds lines up under the row’s name, and 10px stays free before the next row.
 - Faces are 20 to 22px and round, with the first name beside them.
 
 ## Colour
 
-Colour is for data only, and always means the same thing.
+Colour always means the same thing. Blue is for what you can do or have picked; the rest is for data.
 
 | Colour | Means |
 | --- | --- |
+| `#2a4bd7` | the primary button, links, Play, what is picked or open, the focus ring |
 | `#a5d8b0` | agreed, done |
 | `#f6a273` | not agreed |
 | `#c8321f` | something went wrong |

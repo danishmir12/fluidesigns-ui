@@ -10,6 +10,10 @@
   --fdtt-border: #e6e6e8;
   --fdtt-text: #17181c;
   --fdtt-muted: #696b73;
+  --fdtt-primary: #2a4bd7;
+  --fdtt-on-primary: #ffffff;
+  --fdtt-pressed: color-mix(in srgb, var(--fdtt-primary) 86%, #000);
+  --fdtt-tint: color-mix(in srgb, var(--fdtt-primary) 8%, var(--fdtt-bg));
   --fdtt-removed: #f0702c;
   --fdtt-edited: #c8321f;
   --fdtt-soft: color-mix(in srgb, var(--fdtt-text) 6%, var(--fdtt-bg));
@@ -33,15 +37,24 @@
 .fdtt svg { flex: none; }
 .fdtt button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .fdtt button:not(:disabled) { cursor: pointer; }
-.fdtt :focus-visible { outline: 2px solid var(--fdtt-text); outline-offset: 2px; }
+.fdtt :focus-visible { outline: 2px solid var(--fdtt-primary); outline-offset: 2px; }
 
 .fdtt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: calc(var(--fdtt-font) * 3.4); }
 .fdtt-head p { color: var(--fdtt-muted); }
 .fdtt-head strong { display: block; color: var(--fdtt-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.fdtt .fdtt-check { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdtt-border); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fdtt-check:hover:not(:disabled) { background: var(--fdtt-soft); }
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdtt .fdtt-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdtt-border); color: var(--fdtt-text); font-weight: 500; white-space: nowrap; }
+.fdtt-btn:hover:not(:disabled) { background: var(--fdtt-soft); }
+.fdtt-btn:disabled { opacity: 0.45; }
+.fdtt .fdtt-btn[data-kind="primary"] { background: var(--fdtt-primary); box-shadow: none; color: var(--fdtt-on-primary); }
+.fdtt .fdtt-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdtt-pressed); }
+.fdtt .fdtt-btn[data-kind="link"] { padding: 0; border-radius: 3px; box-shadow: none; color: var(--fdtt-primary); }
+.fdtt .fdtt-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.fdtt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.fdtt-check { font-variant-numeric: tabular-nums; }
 .fdtt-check svg { width: 14px; height: 14px; }
-.fdtt-check[data-phase="checking"] { color: var(--fdtt-muted); }
+.fdtt-check[data-phase="ok"] svg { color: #2f8a45; }
+.fdtt-check[data-phase="checking"]:disabled { opacity: 0.75; }
 .fdtt .fdtt-check[data-phase="edited"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fdtt-edited) 40%, var(--fdtt-bg)); color: var(--fdtt-edited); }
 
 /* The steps read like a statement: what happened, what went out, what is left */
@@ -56,7 +69,7 @@
 .fdtt-row > span:first-child { display: flex; align-items: center; gap: 6px; font-weight: 500; }
 .fdtt-row > span:nth-child(2) { color: var(--fdtt-less); }
 button.fdtt-row:hover { background: color-mix(in srgb, var(--fdtt-text) 3.5%, var(--fdtt-bg)); }
-.fdtt-row[aria-selected="true"] { background: var(--fdtt-soft); }
+.fdtt-row[aria-selected="true"], button.fdtt-row[aria-selected="true"]:hover { background: var(--fdtt-tint); }
 .fdtt-row[data-edited] > span:first-child { color: var(--fdtt-edited); }
 .fdtt-row svg { width: 14px; height: 14px; }
 .fdtt[data-status="loading"] .fdtt-row { display: block; height: calc(var(--fdtt-row) - 6px); margin-bottom: 6px; background: var(--fdtt-soft); }
@@ -86,6 +99,7 @@ button.fdtt-row:hover { background: color-mix(in srgb, var(--fdtt-text) 3.5%, va
 .fdtt-step li > b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fdtt-step li[data-removed] > b { color: var(--fdtt-less); }
 .fdtt-step > .fdtt-by { display: flex; align-items: center; gap: 8px; min-height: 20px; margin-top: 8px; color: var(--fdtt-muted); }
+.fdtt .fdtt-by > button { height: 20px; margin-left: auto; }
 .fdtt-by > img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 
 .fdtt-wait { width: 230px; height: 28px; border-radius: 5px; background: var(--fdtt-soft); }
@@ -96,4 +110,5 @@ button.fdtt-row:hover { background: color-mix(in srgb, var(--fdtt-text) 3.5%, va
 }
 @container (max-width: 400px) {
   .fdtt-head { flex-direction: column; }
+  .fdtt-actions { justify-content: flex-start; }
 }

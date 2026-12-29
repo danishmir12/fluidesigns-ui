@@ -117,6 +117,8 @@ export const datasetTableDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
+        { type: "color", key: "primaryColor", label: "Primary", swatches: SWATCH.accent },
+        { type: "color", key: "primaryTextColor", label: "On primary", swatches: ["#ffffff", "#17181c"] },
         { type: "color", key: "labelledColor", label: "Labelled", swatches: ["#a5d8b0", "#b9ccf4", "#17181c"] },
         { type: "color", key: "problemColor", label: "Problem", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },

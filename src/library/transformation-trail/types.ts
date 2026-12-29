@@ -61,6 +61,10 @@ export interface TransformationTrailTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
+  /** The main button, links, and what is picked. */
+  primaryColor: string;
+  /** On the main button. */
+  primaryTextColor: string;
   /** What was taken out. */
   removedColor: string;
   /** A step that was edited later. */
@@ -80,6 +84,10 @@ export interface TransformationTrailProps {
   verifyStep?: (step: TrailStep, previous: TrailStep | undefined) => boolean | Promise<boolean>;
   /** Called when the check ends. `editedId` is the step that no longer matches what came after it. */
   onVerified?: (result: { ok: boolean; editedId?: string }) => void;
+  /** Adds a Download record button. */
+  onDownload?: () => void;
+  /** Adds a link to the items as they were after the picked step. */
+  onOpenStep?: (step: TrailStep) => void;
   variant?: TransformationTrailVariant;
   size?: TransformationTrailSize;
   status?: TransformationTrailStatus;

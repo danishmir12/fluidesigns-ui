@@ -16,6 +16,8 @@ export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
   accent: "#ee4023",
 };
 
@@ -47,6 +49,8 @@ export function labelTimelineTokensToStyle(t: Partial<LabelTimelineTokens>): CSS
     "--fdlt-border": t.borderColor,
     "--fdlt-text": t.textColor,
     "--fdlt-muted": t.mutedColor,
+    "--fdlt-primary": t.primaryColor,
+    "--fdlt-on-primary": t.primaryTextColor,
     "--fdlt-accent": t.accent,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];

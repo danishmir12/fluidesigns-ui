@@ -319,6 +319,8 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await press(".fddt-detail [aria-label='Next row']"); const next = await text(`${root} .fddt-detail strong`);
   await page.keyboard.press("Escape"); await sleep(120); const closed = await count(`${root} .fddt-detail`);
   ok(`data table: a row opens in full, steps to the next (${next}), and Escape goes back to it`, full.includes("Yes. It takes five to seven days and costs $9.") && full.includes("City") && !full.includes("{") && next === "Row 4" && closed === 0 && (await active()).startsWith("Row 4,"));
+  await press(".fddt-inside .fddt-tools [data-kind=link]");
+  ok("data table: the open rows can be downloaded", await page.evaluate(() => document.body.textContent.includes("This is where Assistant test questions would download.")));
   await type("blanket", ".fddt-inside"); const hits = await text(`${root} .fddt-inside .fddt-title`);
   ok(`data table: searching rows marks what it finds (${hits})`, /^\d+ of 40 rows$/.test(hits) && (await count(`${root} .fddt-grid mark`)) > 0);
 }
@@ -402,11 +404,15 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
       });
       // A field that opens a menu holds a value, so it is written like one.
       const outlined = [...root.querySelectorAll("button:not([aria-haspopup])")].map((b) => getComputedStyle(b)).filter((c) => /inset$/.test(c.boxShadow) && c.height === "30px");
-      return { frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
+      // Filled buttons are all the same blue with white text; links are that blue with no box.
+      const filled = [...root.querySelectorAll("button")].map((b) => getComputedStyle(b)).filter((c) => c.backgroundColor === "rgb(42, 75, 215)");
+      const links = [...root.querySelectorAll("button")].map((b) => getComputedStyle(b)).filter((c) => c.color === "rgb(42, 75, 215)" && c.boxShadow === "none");
+      return { filled: filled.length, filledText: [...new Set(filled.map((c) => `${c.color} ${c.fontWeight} ${c.height} ${c.borderRadius}`))].join(), links: links.length, outlined: outlined.length, frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
     });
   }
   const all = Object.entries(looks);
-  const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading)).map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
+  const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading) || !l.filled || l.filledText !== "rgb(255, 255, 255) 500 30px 7px").map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
+  ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled <= 2 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));
   ok(`library: ${all.length} components share one frame, text and buttons${odd.length ? ` (not ${odd.join("; ")})` : ""}`, all.length === 7 && !odd.length);
 }
 
@@ -568,11 +574,16 @@ for (const [slug, T] of Object.entries({
   const f0 = await picked(); const s0 = await steps();
   await page.click(`${m} .fdam-steps button:last-child`); await sleep(80);
   ok(`agreement: opens on a difference and steps to the next (${f0}, ${s0} -> ${await picked()}, ${await steps()})`, s0.startsWith("1 of 12") && (await steps()).startsWith("2 of 12") && (await picked()) !== f0 && (await count(`${m} .fdam-said li`)) === 3 && new Set(await page.$$eval(`${m} .fdam-said li > span:last-child`, (e) => e.map((x) => x.textContent))).size > 1);
+  const acts = () => page.$$eval(`${m} .fdam-actions button`, (b) => b.map((e) => e.textContent).join());
+  const both = await acts(); const now = await picked(); const tall = await page.$eval(m, (e) => e.offsetHeight);
+  await page.click(`${m} .fdam-actions [data-kind=primary]`); await sleep(80);
+  const settle = await page.evaluate((n) => document.body.textContent.includes(`This is where people would settle ${n}.`), await page.$eval(`${m} .fdam-title b`, (e) => e.firstChild.textContent));
   const box = await page.$eval(`${m} .fdam-bar`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
   await page.mouse.move(box.x + box.w * 0.9, box.y); await page.mouse.down(); await page.mouse.move(box.x + 3, box.y, { steps: 6 }); await page.mouse.up(); await sleep(80);
   const dragged = await page.$$eval(`${m} .fdam-bar > span`, (c) => c.findIndex((e) => e.hasAttribute("data-on")));
   await page.focus(`${m} .fdam-bar`); await page.keyboard.press("ArrowRight"); await sleep(80);
   ok("agreement: dragging looks through the clips, and arrow keys move one", dragged === 0 && (await page.$$eval(`${m} .fdam-bar > span`, (c) => c.findIndex((e) => e.hasAttribute("data-on")))) === 1 && (await steps()) === "Agreed");
+  ok(`agreement: a clip people differ on can be settled or opened (${both}; ${now}), an agreed one only opened, and nothing moves`, both === "Settle this clip,Open clip" && settle && (await acts()) === "Open clip" && (await page.$eval(m, (e) => e.offsetHeight)) === tall);
   const broken = await page.$$eval(`${m} img`, (i) => i.filter((e) => e.src.includes("/samples/") && !e.naturalWidth).length);
   await open("/components/agreement-meter", { state: "all" });
   ok("agreement: its pictures load, and nothing is left when everyone agrees", broken === 0 && (await text(`${m} .fdam-head`)).includes("Target is 80%, reached") && (await count(`${m} .fdam-steps`)) === 0);
@@ -593,8 +604,12 @@ for (const [slug, T] of Object.entries({
   const t2 = await title(); const why = await about();
   await page.keyboard.press("ArrowUp"); await sleep(80);
   ok(`trail: pressing a step says why clips went (${t2}), and arrow keys move (${await title()})`, t2 === "Consent checked" && why.includes("864") && (await title()) === "Copied in" && (await about()).includes("188"));
+  await page.click(`${tt} .fdtt-by button`); await sleep(50);
+  const opens = await page.evaluate(() => document.body.textContent.includes("This is where the 12,214 clips left after Copied in would open."));
+  await page.click(`${tt} .fdtt-actions button`); await sleep(50);
+  ok("trail: links to the clips of a step, and downloads the record", opens && (await page.evaluate(() => document.body.textContent.includes("This is where the record would download."))));
   await page.click(`${tt} .fdtt-check`);
-  ok("trail: the check passes when nothing was changed", await waitText(`${tt} .fdtt-check`, "Nothing was changed"));
+  ok("trail: the check passes when nothing was changed, and is no longer the main button", (await waitText(`${tt} .fdtt-check`, "Nothing was changed")) && !(await page.$(`${tt} .fdtt-check[data-kind]`)));
   await open("/components/transformation-trail", { variant: "compact" });
   ok("trail: compact is only to read", (await count(`${tt} .fdtt-row`)) === 7 && (await count(`${tt} button.fdtt-row`)) === 0);
   await open("/components/transformation-trail", { state: "tampered" });

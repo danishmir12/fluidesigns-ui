@@ -79,6 +79,8 @@ const timelineDefinition = (call: boolean) => {
       {
         title: "Colour",
         controls: [
+          { type: "color", key: "primaryColor", label: "Primary", swatches: SWATCH.accent },
+          { type: "color", key: "primaryTextColor", label: "On primary", swatches: ["#ffffff", "#17181c"] },
           { type: "color", key: "accent", label: "Playhead", swatches: ["#ee4023", "#2a4bd7", "#17181c"] },
           { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
           { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },

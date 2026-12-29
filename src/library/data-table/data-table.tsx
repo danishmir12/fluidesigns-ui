@@ -18,7 +18,9 @@ export const DATA_TABLE_BASE_TOKENS: DataTableTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
-  pickedColor: "#f1f1f1",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
+  pickedColor: "#eef1fc",
   matchColor: "#fae08a",
   problemColor: "#c8321f",
 };
@@ -53,6 +55,8 @@ export function dataTableTokensToStyle(t: Partial<DataTableTokens>): CSSProperti
     "--fddt-border": t.borderColor,
     "--fddt-text": t.textColor,
     "--fddt-muted": t.mutedColor,
+    "--fddt-primary": t.primaryColor,
+    "--fddt-on-primary": t.primaryTextColor,
     "--fddt-picked": t.pickedColor,
     "--fddt-match": t.matchColor,
     "--fddt-problem": t.problemColor,
@@ -222,7 +226,7 @@ function scrollerOf(el: HTMLElement) {
 }
 
 /** The rows of one dataset. Kept apart, so opening another one starts afresh. */
-function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: boolean; onLoadMore?: (d: DataSet) => void }) {
+function Rows({ dataset, titled, onLoadMore, onDownload }: { dataset: DataSet; titled?: boolean } & Pick<DataTableProps, "onLoadMore" | "onDownload">) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -283,6 +287,11 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
             {said}
           </span>
         </p>
+        {onDownload && rows.length > 0 && (
+          <button type="button" className="fddt-btn" data-kind="link" onClick={() => onDownload(dataset)}>
+            Download
+          </button>
+        )}
         <SearchBox value={query} label="Search rows" onChange={setQuery} />
       </header>
 
@@ -361,16 +370,16 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
           </table>
           {part && onLoadMore && !find && (
             <div className="fddt-end">
-              <button type="button" className="fddt-btn" onClick={() => onLoadMore(dataset)}>
+              <button type="button" className="fddt-btn" data-kind="link" onClick={() => onLoadMore(dataset)}>
                 Show more
               </button>
             </div>
           )}
           {!shown.length && (
             <div className="fddt-none">
-              <p>{find ? `Nothing matches “${query.trim()}”$.` : "There are no rows in it yet."}</p>
+              <p>{find ? `Nothing matches “${query.trim()}”.` : "There are no rows in it yet."}</p>
               {find && (
-                <button type="button" className="fddt-btn" onClick={() => setQuery("")}>
+                <button type="button" className="fddt-btn" data-kind="link" onClick={() => setQuery("")}>
                   Show all rows
                 </button>
               )}
@@ -442,6 +451,7 @@ export function DataTable({
   defaultOpenId = null,
   onOpenChange,
   onLoadMore,
+  onDownload,
   onAdd,
   onRetry,
   onReload,
@@ -519,19 +529,19 @@ export function DataTable({
             {message === "error" ? "Nothing is lost. Check your connection and try again." : "Add a CSV, a JSON file or a table from your database."}
           </p>
           {message === "error" && onReload && (
-            <button type="button" className="fddt-btn" onClick={onReload}>
+            <button type="button" className="fddt-btn" data-kind="primary" onClick={onReload}>
               Try again
             </button>
           )}
           {message === "empty" && onAdd && (
-            <button type="button" className="fddt-btn" onClick={onAdd}>
+            <button type="button" className="fddt-btn" data-kind="primary" onClick={onAdd}>
               <Plus aria-hidden />
               Add dataset
             </button>
           )}
         </div>
       ) : ready && inside && variant === "rows" ? (
-        <Rows key={inside.id} dataset={inside} titled onLoadMore={onLoadMore} />
+        <Rows key={inside.id} dataset={inside} titled onLoadMore={onLoadMore} onDownload={onDownload} />
       ) : ready && variant === "rows" ? (
         <p>{datasets[0].problem}</p>
       ) : (
@@ -546,7 +556,7 @@ export function DataTable({
             </p>
             <SearchBox value={query} label="Search datasets" disabled={!ready} onChange={setQuery} />
             {onAdd && variant === "full" && (
-              <button type="button" className="fddt-btn" disabled={!ready} onClick={onAdd}>
+              <button type="button" className="fddt-btn" data-kind="primary" disabled={!ready} onClick={onAdd}>
                 <Plus aria-hidden />
                 Add dataset
               </button>
@@ -666,7 +676,7 @@ export function DataTable({
                         <td colSpan={COLUMNS.length}>
                           <div>
                             <div>
-                              <Rows dataset={d} onLoadMore={onLoadMore} />
+                              <Rows dataset={d} onLoadMore={onLoadMore} onDownload={onDownload} />
                             </div>
                           </div>
                         </td>
@@ -679,7 +689,7 @@ export function DataTable({
           {ready && !shown.length && (
             <div className="fddt-none">
               <p>No dataset or column is called “{query.trim()}”.</p>
-              <button type="button" className="fddt-btn" onClick={() => setQuery("")}>
+              <button type="button" className="fddt-btn" data-kind="link" onClick={() => setQuery("")}>
                 Show all datasets
               </button>
             </div>

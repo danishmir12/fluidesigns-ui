@@ -16,6 +16,8 @@ export const VIDEO_ANNOTATION_BASE_TOKENS: VideoAnnotationTokens = {
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
+  primaryColor: "#2a4bd7",
+  primaryTextColor: "#ffffff",
   accent: "#ee4023",
 };
 
@@ -48,6 +50,8 @@ export function videoAnnotationTokensToStyle(t: Partial<VideoAnnotationTokens>):
     "--fdva-border": t.borderColor,
     "--fdva-text": t.textColor,
     "--fdva-muted": t.mutedColor,
+    "--fdva-primary": t.primaryColor,
+    "--fdva-on-primary": t.primaryTextColor,
     "--fdva-accent": t.accent,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];

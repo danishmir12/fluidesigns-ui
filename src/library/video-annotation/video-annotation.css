@@ -10,6 +10,10 @@
   --fdva-border: #e6e6e8;
   --fdva-text: #17181c;
   --fdva-muted: #696b73;
+  --fdva-primary: #2a4bd7;
+  --fdva-on-primary: #ffffff;
+  --fdva-pressed: color-mix(in srgb, var(--fdva-primary) 86%, #000);
+  --fdva-tint: color-mix(in srgb, var(--fdva-primary) 8%, var(--fdva-bg));
   --fdva-accent: #ee4023;
   --fdva-ink: #15161a;
 
@@ -32,7 +36,7 @@
 .fdva svg { flex: none; }
 .fdva button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .fdva button:not(:disabled) { cursor: pointer; }
-.fdva :focus-visible { outline: 2px solid var(--fdva-text); outline-offset: 2px; }
+.fdva :focus-visible { outline: 2px solid var(--fdva-primary); outline-offset: 2px; }
 
 /* The frame */
 .fdva-stage {
@@ -130,20 +134,20 @@
 .fdva-option:hover, .fdva-option > button:focus-visible, .fdva-add:is(:hover, :focus-visible) { outline: none; background: #f1f1f2; }
 .fdva-menu i { flex: none; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
 .fdva-menu svg { width: 14px; height: 14px; }
+.fdva-option > [aria-checked="true"] > svg { color: var(--fdva-primary); }
 /* Its place is kept, so nothing moves when it appears. */
 .fdva .fdva-edit { display: grid; flex: none; place-items: center; width: 28px; height: 30px; border-radius: 6px; color: #696b73; opacity: 0; }
 .fdva-edit svg { width: 13px; height: 13px; }
 .fdva-option:hover .fdva-edit, .fdva-edit:focus-visible { opacity: 1; }
 .fdva-edit:hover { color: #15161a; }
 @media (hover: none) { .fdva .fdva-edit { opacity: 0.7; } }
-.fdva .fdva-add { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 6px; border-radius: 6px; color: #696b73; }
-.fdva-add:is(:hover, :focus-visible) { color: #15161a; }
+.fdva .fdva-add { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 6px; border-radius: 6px; color: var(--fdva-primary); font-weight: 500; }
 .fdva-options + .fdva-add { margin-top: 9px; }
 .fdva-options + .fdva-add::before { content: ""; position: absolute; right: 0; left: 0; height: 1px; margin-top: -39px; background: rgb(0 0 0 / 0.08); }
 
 .fdva-form { gap: 10px; width: 212px; padding: 10px; }
 .fdva-field { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 10px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16); }
-.fdva-field:focus-within { box-shadow: inset 0 0 0 1.5px #15161a; }
+.fdva-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdva-primary); }
 .fdva .fdva-field input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; }
 .fdva-field input::placeholder { color: #8b8d95; }
 .fdva-colors { display: grid; grid-template-columns: repeat(6, 24px); justify-content: space-between; gap: 6px 0; }
@@ -157,13 +161,15 @@
 .fdva-actions > span { color: #c03a1d; font-size: 12px; white-space: nowrap; }
 .fdva .fdva-actions button { height: 28px; padding: 0 9px; border-radius: 6px; color: #696b73; }
 .fdva .fdva-actions button:hover:not(:disabled) { background: #f1f1f2; color: #15161a; }
-.fdva .fdva-actions .fdva-save, .fdva .fdva-actions .fdva-save:hover:not(:disabled) { padding: 0 12px; background: #15161a; color: #fff; font-weight: 500; }
+.fdva .fdva-actions .fdva-save, .fdva .fdva-actions .fdva-save:hover:not(:disabled) { padding: 0 12px; background: var(--fdva-primary); color: var(--fdva-on-primary); font-weight: 500; }
+.fdva .fdva-actions .fdva-save:hover:not(:disabled) { background: var(--fdva-pressed); }
 .fdva .fdva-actions .fdva-save:disabled { opacity: 0.3; }
 
 .fdva-measure { position: absolute; z-index: 2; padding: 2px 6px; border-radius: 4px; background: rgb(18 19 23 / 0.82); color: #fff; font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 
 .fdva-notice { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgb(22 23 27 / 0.78); color: #fff; }
-.fdva .fdva-notice button { height: 30px; padding: 0 12px; border-radius: 6px; background: #fff; color: var(--fdva-ink); font-weight: 500; }
+.fdva .fdva-notice button { height: 30px; padding: 0 12px; border-radius: 7px; background: var(--fdva-primary); color: var(--fdva-on-primary); font-weight: 500; }
+.fdva .fdva-notice button:hover { background: var(--fdva-pressed); }
 
 /* Controls */
 .fdva-bar { display: flex; align-items: center; gap: 2px; padding: 6px 8px 4px; }
@@ -171,17 +177,19 @@
 .fdva-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .fdva-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fdva-text) 7%, transparent); }
 .fdva-btn:disabled { opacity: 0.32; }
-.fdva-play svg { width: 17px; height: 17px; fill: currentColor; }
+.fdva-play svg { width: 17px; height: 17px; color: var(--fdva-primary); fill: currentColor; }
 .fdva-clock { padding: 0 6px 0 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fdva-clock > span { color: var(--fdva-muted); }
-.fdva .fdva-speed { padding: 0 7px; color: var(--fdva-muted); font-variant-numeric: tabular-nums; }
+.fdva .fdva-speed { padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdva-border); font-weight: 500; font-variant-numeric: tabular-nums; }
 .fdva-gap { flex: 1; }
 .fdva-keys { display: inline-flex; margin-right: 6px; }
 .fdva .fdva-keys .fdva-btn { min-width: 24px; }
 .fdva-keys .fdva-btn:nth-child(2) svg { width: 13px; height: 13px; }
-.fdva-keys .fdva-btn[data-on] svg { fill: currentColor; }
-.fdva .fdva-new { gap: 5px; margin-left: 4px; padding: 0 11px 0 8px; box-shadow: inset 0 0 0 1px var(--fdva-border); font-weight: 500; }
+.fdva-keys .fdva-btn[data-on] svg { color: var(--fdva-primary); fill: currentColor; }
+.fdva .fdva-new { gap: 5px; margin-left: 4px; padding: 0 11px 0 8px; border-radius: 7px; background: var(--fdva-primary); color: var(--fdva-on-primary); font-weight: 500; }
+.fdva .fdva-new:hover:not(:disabled) { background: var(--fdva-pressed); }
 .fdva-new svg { width: 14px; height: 14px; }
+.fdva-float .fdva-play svg { color: inherit; }
 .fdva-float { position: absolute; bottom: 8px; left: 8px; display: flex; align-items: center; padding-right: 6px; border-radius: 7px; background: rgb(18 19 23 / 0.72); color: #fff; }
 .fdva .fdva-float .fdva-btn:hover { background: rgb(255 255 255 / 0.14); }
 
@@ -197,7 +205,7 @@
 .fdva-lanes > li { position: relative; display: flex; height: var(--fdva-lane); }
 .fdva-lanes > li::before { content: ""; position: absolute; inset: 0 -6px; border-radius: 5px; }
 .fdva:not([data-dragging]) .fdva-lanes > li[data-hovered]::before { background: color-mix(in srgb, var(--fdva-text) 4%, transparent); }
-.fdva .fdva-lanes > li[data-selected]::before { background: color-mix(in srgb, var(--fdva-text) 7%, transparent); }
+.fdva .fdva-lanes > li[data-selected]::before { background: var(--fdva-tint); }
 .fdva .fdva-name { position: relative; display: flex; flex: none; align-items: center; gap: 8px; width: var(--fdva-names); padding-right: 10px; border-radius: 4px; text-align: left; }
 .fdva-name i { flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
 .fdva-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -219,7 +227,7 @@
 .fdva-key { position: absolute; top: 50%; width: 15px; height: 100%; transform: translate(-50%, -50%); }
 .fdva-key::after { content: ""; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; transform: translate(-50%, -50%) rotate(45deg); background: var(--bar); }
 .fdva-lanes > li[data-selected] .fdva-key::after { width: 8px; height: 8px; border: 1.5px solid var(--bar); background: var(--fdva-bg); }
-.fdva-lanes > li[data-selected] .fdva-key:is(:hover, [data-here])::after { background: var(--fdva-text); border-color: var(--fdva-text); }
+.fdva-lanes > li[data-selected] .fdva-key:is(:hover, [data-here])::after { background: var(--fdva-primary); border-color: var(--fdva-primary); }
 .fdva-lanes > li.fdva-none { align-items: center; color: var(--fdva-muted); }
 
 .fdva-playhead { position: absolute; top: -1px; bottom: 10px; left: calc(12px + var(--names, 0px) + (100% - 24px - var(--names, 0px)) * var(--fdva-at)); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fdva-accent); pointer-events: none; }

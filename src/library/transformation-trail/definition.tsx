@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { kitDefinition, SWATCH, ts } from "@/lib/kit-definition";
 import { raw } from "@/lib/codegen";
 import { nth } from "@/lib/demo";
@@ -56,6 +57,8 @@ export const transformationTrailDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
+        { type: "color", key: "primaryColor", label: "Primary", swatches: SWATCH.accent },
+        { type: "color", key: "primaryTextColor", label: "On primary", swatches: ["#ffffff", "#17181c"] },
         { type: "color", key: "removedColor", label: "Taken out", swatches: ["#f0702c", "#d99a00", "#9f4a6b"] },
         { type: "color", key: "editedColor", label: "Changed later", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
@@ -65,7 +68,9 @@ export const transformationTrailDefinition = kitDefinition({
       ],
     },
   ],
-  Preview: ({ config: c, tokens, status, info }) => (
+  Preview: function Preview({ config: c, tokens, status, info }) {
+    const [note, setNote] = useState("");
+    return (
     <>
       <div style={{ maxWidth: c.variant === "compact" ? 440 : undefined, margin: "0 auto" }}>
         <TransformationTrail
@@ -77,15 +82,19 @@ export const transformationTrailDefinition = kitDefinition({
           size={c.size}
           status={(special(status) ? "ready" : status) as TransformationTrailStatus}
           tokens={tokens}
+          onStepChange={c.variant === "full" ? () => setNote("") : undefined}
+          onDownload={() => setNote("This is where the record would download.")}
+          onOpenStep={(step) => setNote(`This is where the ${step.out.toLocaleString("en")} clips left after ${step.title} would open.`)}
         />
       </div>
-      {info(<p>{c.variant === "full" && "Press a step to see the clip as it was then. "}For a check that finds something, set the state to Step changed later.</p>)}
+      {info(<p>{note && `${note} `}{c.variant === "full" && "Press a step to see the clip as it was then. "}For a check that finds something, set the state to Step changed later.</p>)}
     </>
-  ),
-  usage: (_c, _tok, status) => ({
+    );
+  },
+  usage: (c, _tok, status) => ({
     types: ["TrailStep"],
     data: `const steps: TrailStep[] = ${ts(stepsFor(status))};`,
-    props: { steps: raw("steps"), unit: "clips", defaultStepId: OPENS_ON },
+    props: { steps: raw("steps"), unit: "clips", defaultStepId: OPENS_ON, onDownload: raw("() => console.log(\"download\")"), onOpenStep: c.variant === "full" ? raw("(step) => console.log(\"open\", step.id)") : undefined },
   }),
   reactNote: "Client component. The check compares each step's previousHash with the hash of the step before; pass verifyStep to recompute the fingerprints on your server.",
   props: [
@@ -94,6 +103,8 @@ export const transformationTrailDefinition = kitDefinition({
     { name: "stepId / defaultStepId / onStepChange", type: "string / (id: string) => void", description: "The picked step. Starts on the last one." },
     { name: "verifyStep", type: "(step, previous) => boolean | Promise<boolean>", description: "Checks one link of the chain. The default compares the stored fingerprints." },
     { name: "onVerified", type: "({ ok, editedId? }) => void", description: "Called when the check ends." },
+    { name: "onDownload", type: "() => void", description: "Adds a Download record button." },
+    { name: "onOpenStep", type: "(step) => void", description: "Adds a link to the items as they were after the picked step." },
     { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With the picked step, or the steps alone. Compact is only to read unless onStepChange is given." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, list width and row height." },
     { name: "status", type: '"ready" | "loading"', default: '"ready"', description: "Loading shows still placeholders." },
