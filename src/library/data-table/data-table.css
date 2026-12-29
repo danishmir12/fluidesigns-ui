@@ -6,7 +6,7 @@
   --fddt-row: 58px;
   --fddt-cell: 38px;
   --fddt-row-radius: 9px;
-  --fddt-grid: 460px;
+  --fddt-grid: 380px;
   --fddt-detail: 264px;
   --fddt-bg: #ffffff;
   --fddt-border: #e6e6e8;
@@ -54,9 +54,6 @@
 .fddt-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fddt-title > strong { font-size: 1.3em; font-weight: 550; letter-spacing: -0.012em; line-height: 1.3; }
 .fddt-title > span { color: var(--fddt-muted); font-variant-numeric: tabular-nums; }
-.fddt .fddt-back { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); }
-.fddt-back:hover { background: var(--fddt-soft); }
-.fddt .fddt-back svg { width: 16px; height: 16px; }
 .fddt-search { display: flex; align-items: center; gap: 7px; width: 226px; height: 32px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-muted); cursor: text; }
 .fddt-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fddt-text); }
 .fddt .fddt-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fddt-text); font: inherit; }
@@ -74,19 +71,24 @@
 
 /* Every dataset */
 .fddt-list { width: calc(100% + var(--fddt-reach) * 2); margin: 0 calc(var(--fddt-reach) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
-.fddt-list :is(th, td) { padding: 0 10px; vertical-align: middle; }
-.fddt-list th { height: 30px; }
-.fddt-list td { height: var(--fddt-row); font-variant-numeric: tabular-nums; }
+.fddt-list > * > tr > :is(th, td) { padding: 0 10px; vertical-align: middle; }
+.fddt-list > thead > tr > th { height: 30px; }
+.fddt-list > tbody > tr:not(.fddt-inside) > td { height: var(--fddt-row); font-variant-numeric: tabular-nums; }
 .fddt-list [data-col="name"] { width: 25%; }
 .fddt-list :is([data-col="count"], [data-col="bytes"]) { width: 6.6em; text-align: right; }
 .fddt .fddt-list th:is([data-col="count"], [data-col="bytes"]) > button { flex-direction: row-reverse; margin-left: auto; }
 .fddt-list [data-col="addedAt"] { width: 15em; padding-left: 2.2em; }
-.fddt-list tbody > tr { position: relative; }
-.fddt-list tbody > tr:not([data-shut]) { cursor: pointer; }
+.fddt-list > tbody > tr:not(.fddt-inside) { position: relative; }
+.fddt-list > tbody > tr[data-set]:not([data-shut]) { cursor: pointer; }
 /* One highlight behind the whole row: a background per cell leaves seams between them. */
 .fddt-list td[data-col="name"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--fddt-row-radius); }
-.fddt-list tr:not([data-shut]):hover > td[data-col="name"]::before { background: var(--fddt-soft); }
+.fddt-list tr:not([data-shut]):hover > td[data-col="name"]::before { background: var(--fddt-hover); }
+.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { bottom: -1px; border-radius: var(--fddt-row-radius) var(--fddt-row-radius) 0 0; background: var(--fddt-soft); }
 .fddt .fddt-list td[data-col="name"] > :is(button, b) { display: block; max-width: 100%; overflow: hidden; border-radius: 3px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.fddt .fddt-list td[data-col="name"] > button { display: flex; align-items: center; gap: 4px; }
+.fddt-list td[data-col="name"] > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fddt-list td[data-col="name"] > button > svg { color: var(--fddt-muted); transition: transform 0.18s ease; }
+.fddt-list td[data-col="name"] > button[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .fddt-list td[data-col="holds"] > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fddt-list td[data-col="problem"] > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: var(--fddt-problem); }
 .fddt-list td[data-col="problem"] span { text-wrap: pretty; }
@@ -95,6 +97,14 @@
 .fddt-list td[data-col="addedAt"] p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fddt-list :is(img, i) { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .fddt-list i { display: grid; place-items: center; background: color-mix(in srgb, var(--fddt-text) 9%, var(--fddt-bg)); font-size: 12px; font-style: normal; }
+
+/* The open dataset and its rows are one block */
+.fddt-list > tbody > .fddt-inside > td { padding: 0 var(--fddt-reach) var(--fddt-reach); border-radius: 0 0 var(--fddt-row-radius) var(--fddt-row-radius); background: var(--fddt-soft); }
+.fddt-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; }
+.fddt-inside .fddt-tools { min-height: 32px; margin: 2px 0 10px; }
+.fddt-inside .fddt-search { background: var(--fddt-bg); }
+@keyframes fddt-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
 /* The rows of one: scrolls inside itself, under headings that stay */
 .fddt-body { position: relative; display: flex; overflow: hidden; border: 1px solid var(--fddt-border); border-radius: var(--fddt-row-radius); }
@@ -132,7 +142,7 @@
 .fddt-detail ul { margin-top: 4px; }
 .fddt-detail li > span:last-child { text-align: right; }
 
-.fddt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: 12px; color: var(--fddt-muted); font-variant-numeric: tabular-nums; }
+.fddt-end { position: sticky; left: 0; padding: 10px 12px; border-top: 1px solid var(--fddt-border); }
 
 .fddt-none { position: sticky; left: 0; padding: 44px 16px; text-align: center; }
 .fddt-none p { margin-bottom: 10px; overflow-wrap: anywhere; }
@@ -154,10 +164,16 @@
   .fddt .fddt-list td[data-col="name"] > :is(button, b) { white-space: normal; }
   .fddt-list [data-col="holds"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
   .fddt-list [data-col="holds"] > * { display: none; }
-  .fddt-list [data-col="addedAt"] { width: 9.4em; }
+  .fddt-list [data-col="count"] { width: 5.8em; }
+  .fddt-list > * > tr > [data-col="addedAt"] { width: 9.4em; padding-left: 1.1em; }
+  .fddt-list > tbody > tr:not(.fddt-inside) > td { padding-block: 9px; }
   .fddt-list td[data-col="addedAt"] :is(img, i) { display: none; }
   .fddt-list td[data-col="problem"] { font-size: 0.92em; }
   .fddt-list td[data-col="problem"] > div { flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 0; }
   /* The picked row covers the data instead of squeezing it. */
   .fddt-detail { position: absolute; z-index: 4; inset: 0; width: auto; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fddt-inside > td > div { animation: none; }
+  .fddt-list svg { transition: none; }
 }

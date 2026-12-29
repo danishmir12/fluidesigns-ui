@@ -1,4 +1,4 @@
-/** "full": every dataset, and the rows inside the one you open. "rows": the rows of one dataset, for a page that is already about it. */
+/** "full": every dataset, and the one you open shows its rows in place. "rows": the rows of one dataset, for a page that is already about it. */
 export type DataTableVariant = "full" | "rows";
 export type DataTableSize = "sm" | "md" | "lg";
 export type DataTableStatus = "ready" | "loading" | "error";
@@ -65,7 +65,7 @@ export interface DataTableTokens {
 
 export interface DataTableProps {
   datasets: DataSet[];
-  /** The dataset that is open; null is the list. Leave out to let the table keep it. */
+  /** The dataset that is open in the list. One at a time. Leave out to let the table keep it. */
   openId?: string | null;
   defaultOpenId?: string | null;
   onOpenChange?: (id: string | null) => void;

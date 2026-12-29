@@ -1,20 +1,40 @@
-/** "full": search, filters and a look inside each dataset. "compact": the rows alone, for a page that has its own search. */
+/** "full": search, filters and a small picture of each dataset. "compact": the rows alone, for a page that has its own search. */
 export type DatasetTableVariant = "full" | "compact";
 export type DatasetTableSize = "sm" | "md" | "lg";
 export type DatasetTableStatus = "ready" | "loading" | "error";
-export type DatasetSortKey = "name" | "count" | "labelled" | "updatedAt";
+export type DatasetSortKey = "name" | "labelled" | "left" | "updatedAt";
 
 export interface DatasetSort {
   key: DatasetSortKey;
   direction: "asc" | "desc";
 }
 
-/** A few real items from the dataset. The first one is also the small picture in the row. */
-export type DatasetSample =
-  | { type: "pictures"; items: { src: string; alt: string; label?: string }[] }
+/** The small picture in the row: a bit of the data itself. */
+export type DatasetPreview =
+  | { type: "picture"; src: string }
   /** Peaks run from 0 to 1. */
-  | { type: "sound"; items: { name: string; seconds: number; peaks: number[]; label?: string }[] }
-  | { type: "rows"; columns: string[]; rows: string[][] };
+  | { type: "sound"; peaks: number[] }
+  | { type: "text"; text: string }
+  | { type: "rows"; rows: string[][] };
+
+export interface DatasetPerson {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+/** One thing left to do before the dataset can be used. */
+export interface DatasetTask {
+  id: string;
+  /** How many items it is about. At 0 the task is done and goes away. */
+  count: number;
+  /** Follows the count: "1,875 clips" + "without a label". */
+  about: string;
+  /** On the button, e.g. "Label". */
+  action: string;
+  /** Who is doing it: the id of one of the `people`. */
+  assigneeId?: string;
+}
 
 export interface Dataset {
   id: string;
@@ -32,9 +52,13 @@ export interface Dataset {
   problem?: string;
   /** ISO date and time. Shown as a date in UTC. */
   updatedAt: string;
-  updatedBy?: { name: string; avatarUrl?: string };
+  updatedBy?: { id?: string; name: string; avatarUrl?: string };
   description?: string;
-  sample?: DatasetSample;
+  preview?: DatasetPreview;
+  /** What is left to do. Leave out and it is the items without a label. */
+  tasks?: DatasetTask[];
+  /** The labels used so far, and how many items have each. */
+  labels?: { name: string; count: number }[];
 }
 
 export interface DatasetAction {
@@ -71,6 +95,14 @@ export interface DatasetTableProps {
   onOpenChange?: (id: string | null) => void;
   /** Newest first unless you say otherwise. */
   defaultSort?: DatasetSort;
+  /** Who a task can be given to. */
+  people?: DatasetPerson[];
+  /** Lets you give a task to one of the `people`, or to nobody (null). */
+  onAssign?: (task: DatasetTask, personId: string | null, dataset: Dataset) => void;
+  /** Adds a button to each task, to go and do it. */
+  onStart?: (task: DatasetTask, dataset: Dataset) => void;
+  /** Adds Download labels to a dataset that has some. */
+  onDownload?: (dataset: Dataset) => void;
   /** Adds an Open dataset button to the open row. */
   onOpenDataset?: (dataset: Dataset) => void;
   /** Adds a New dataset button. */

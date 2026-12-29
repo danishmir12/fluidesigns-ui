@@ -20,8 +20,8 @@ export const LIBRARY: NavItem[] = [
   { slug: "call-timeline", title: "Call label timeline", summary: "What happened in a support call, word by word." },
   { slug: "agreement-meter", title: "Agreement meter", summary: "How often people gave the same answer, and who said what where they differ." },
   { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, what was taken out and what is left." },
-  { slug: "dataset-table", title: "Dataset table", summary: "Every dataset, what is in it and how much is labelled." },
-  { slug: "data-table", title: "Data table", summary: "Orders, customers and other plain data, down to a single row." },
+  { slug: "dataset-table", title: "Dataset table", summary: "Every dataset, what is left to do and who is doing it." },
+  { slug: "data-table", title: "Data table", summary: "Orders, customers and other plain data, with rows that open in the list." },
 ];
 
 export const FOUNDATIONS: NavItem[] = [
