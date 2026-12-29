@@ -403,14 +403,14 @@ export function DatasetTable({
                   <span>To do</span>
                   {onAssign && people.length > 0 && <span>Assigned to</span>}
                 </li>
-                {tasks.map((t, i) => (
+                {tasks.map((t) => (
                   <li key={t.id}>
                     <p>
                       <b>{many(d, t.count)}</b> {t.about}
                     </p>
                     {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
                     {onStart && (
-                      <button type="button" className="fdds-btn" data-kind={i ? undefined : "primary"} onClick={() => onStart(t, d)}>
+                      <button type="button" className="fdds-btn" data-kind="primary" onClick={() => onStart(t, d)}>
                         {t.action}
                       </button>
                     )}
@@ -420,7 +420,7 @@ export function DatasetTable({
             )}
             <Labels labels={d.labels ?? []} unit={(n) => many(d, n)}>
               {download && (
-                <button type="button" className="fdds-btn" data-kind={tasks.length ? "link" : "primary"} onClick={() => onDownload(d)}>
+                <button type="button" className="fdds-btn" data-kind="link" onClick={() => onDownload(d)}>
                   Download labels
                 </button>
               )}

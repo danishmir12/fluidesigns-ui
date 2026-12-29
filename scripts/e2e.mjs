@@ -233,6 +233,8 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 
   // Work can be given to someone from the keyboard, and taken back.
   await row("Home kitchens");
+  const looks = await page.$$eval(`${root} .fdds-tasks .fdds-btn`, (b) => b.map((e) => { const c = getComputedStyle(e); return `${c.backgroundColor} ${c.color} ${c.boxShadow}`; }));
+  ok(`dataset table: the ${looks.length} tasks have the same button`, looks.length === 2 && looks[0] === looks[1]);
   const give = `${root} .fdds-tasks li:nth-child(3) .fdds-give`;
   const pick = async (key) => { await page.focus(give); await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100); await page.keyboard.press(key); await sleep(50); await page.keyboard.press("Enter"); await sleep(200); return text(give); };
   const given = await pick("End"); const taken = await pick("End");
@@ -412,7 +414,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   }
   const all = Object.entries(looks);
   const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading) || !l.filled || l.filledText !== "rgb(255, 255, 255) 500 30px 7px").map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
-  ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled <= 2 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));
+  ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled <= 3 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));
   ok(`library: ${all.length} components share one frame, text and buttons${odd.length ? ` (not ${odd.join("; ")})` : ""}`, all.length === 7 && !odd.length);
 }
 
