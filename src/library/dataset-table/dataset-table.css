@@ -62,8 +62,8 @@
 .fdds-table { width: calc(100% + var(--fdds-reach) * 2); margin: 0 calc(var(--fdds-reach) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
 .fdds-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; }
 .fdds-table > * > tr > [data-col="count"] { width: 7em; padding-right: 0; text-align: right; }
-.fdds-table > * > tr > [data-col="labelled"] { width: 16.5em; padding-left: 3em; }
-.fdds-table > * > tr > [data-col="updatedAt"] { width: 11.5em; }
+.fdds-table > * > tr > [data-col="labelled"] { width: 15.5em; padding-left: 2.6em; }
+.fdds-table > * > tr > [data-col="updatedAt"] { width: 14.5em; }
 .fdds-table > * > tr > [data-col="menu"] { width: 46px; padding-left: 0; text-align: right; }
 .fdds-table > thead > tr > th { height: 30px; color: var(--fdds-muted); }
 .fdds thead [data-col] > button { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 26px; border-radius: 4px; white-space: nowrap; }
@@ -112,8 +112,10 @@
 .fdds-bar { flex: none; width: 6.2em; height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--fdds-text) 10%, var(--fdds-bg)); }
 .fdds-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--fdds-labelled); }
 
-.fdds-row > [data-col="updatedAt"] > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--fdds-muted); white-space: nowrap; }
-.fdds-row > [data-col="updatedAt"] :is(img, i) { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.fdds-row > [data-col="updatedAt"] > div { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.fdds-row > [data-col="updatedAt"] p { min-width: 0; }
+.fdds-row > [data-col="updatedAt"] p > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.fdds-row > [data-col="updatedAt"] :is(img, i) { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .fdds-row > [data-col="updatedAt"] i { display: grid; place-items: center; background: color-mix(in srgb, var(--fdds-text) 9%, var(--fdds-bg)); color: var(--fdds-text); font-size: 11px; font-style: normal; }
 
 .fdds .fdds-more { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--fdds-muted); vertical-align: middle; }

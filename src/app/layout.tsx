@@ -9,6 +9,7 @@ import "@/library/label-timeline/label-timeline.css";
 import "@/library/agreement-meter/agreement-meter.css";
 import "@/library/transformation-trail/transformation-trail.css";
 import "@/library/dataset-table/dataset-table.css";
+import "@/library/data-table/data-table.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
