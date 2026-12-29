@@ -14,6 +14,7 @@
   --fdds-labelled: #a5d8b0;
   --fdds-problem: #c8321f;
   --fdds-soft: color-mix(in srgb, var(--fdds-text) 6%, var(--fdds-bg));
+  --fdds-card: color-mix(in srgb, var(--fdds-text) 20%, var(--fdds-bg));
   /* How far a row's highlight reaches past its text, so the text lines up with everything above it. */
   --fdds-reach: 10px;
 
@@ -75,7 +76,8 @@
 /* One highlight behind the whole row: a background per cell leaves seams between them. */
 .fdds-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--fdds-row-radius); }
 .fdds-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fdds-text) 3.5%, var(--fdds-bg)); }
-.fdds-row[data-open] > td:first-child::before { background: var(--fdds-soft); }
+/* An open row is the top of a card, and what it holds is the rest of it. */
+.fdds-row[data-open] > td:first-child::before { border: 1px solid var(--fdds-card); border-bottom: 0; border-radius: var(--fdds-row-radius) var(--fdds-row-radius) 0 0; background: none; }
 
 .fdds-row > [data-col="name"] > div { display: flex; align-items: center; gap: 11px; }
 .fdds .fdds-row > [data-col="name"] button { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
@@ -96,7 +98,6 @@
 
 /* What is in it, small: a frame, a stretch of the call, the words themselves */
 .fdds-thumb { position: relative; flex: none; width: var(--fdds-thumb); aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fdds-text) 5%, var(--fdds-bg)); }
-.fdds-row[data-open] .fdds-thumb { background: var(--fdds-bg); }
 .fdds-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fdds .fdds-thumb > .fdds-wave { position: absolute; inset: 22% 12%; width: 76%; height: 56%; fill: var(--fdds-text); }
 .fdds-thumb > span { display: block; width: 200%; max-height: calc(var(--fdds-thumb) * 1.25 - 7px); overflow: hidden; padding: 5px 9px 0; color: var(--fdds-text); font-size: 11px; line-height: 16px; white-space: pre-line; transform: scale(0.5); transform-origin: 0 0; }
@@ -123,16 +124,17 @@
 .fdds-menu [data-highlighted] { background: #f1f1f2; }
 .fdds-menu [data-danger] { color: var(--fdds-problem); }
 
-/* Inside the open row, on the same white: what is left, then the labels so far */
-.fdds-table > tbody > .fdds-inside > td { padding: 0 var(--fdds-reach); white-space: normal; }
-.fdds-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fdds-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.fdds-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; padding: 10px 0 22px; }
+/* Inside the open row, lined up under its name: what it is, what is left, then the labels so far */
+.fdds-table > tbody > .fdds-inside > td { padding: 0 0 10px; white-space: normal; }
+.fdds-inside > td > div { display: grid; grid-template-rows: 1fr; border: 1px solid var(--fdds-card); border-top: 0; border-radius: 0 0 var(--fdds-row-radius) var(--fdds-row-radius); animation: fdds-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fdds-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; padding: 0 calc(var(--fdds-reach) - 1px) 18px calc(var(--fdds-reach) + var(--fdds-thumb) + 10px); }
+.fdds[data-variant="compact"] .fdds-inside > td > div > div { padding-left: calc(var(--fdds-reach) - 1px); }
 /* Room for the focus ring at the edge of what is clipped. */
 .fdds-inside :focus-visible { outline-offset: -2px; }
 @keyframes fdds-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
-.fdds-tasks { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 8px; }
-.fdds-tasks[data-assign] { grid-template-columns: minmax(0, 1fr) 11.5em max-content; }
+.fdds .fdds-tasks { display: grid; margin-top: 12px; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 8px; }
+.fdds .fdds-tasks[data-assign] { grid-template-columns: minmax(0, 1fr) 11.5em max-content; }
 .fdds-tasks > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; }
 .fdds-tasks > li:first-child { min-height: 26px; color: var(--fdds-muted); }
 .fdds-tasks > li + li { border-top: 1px solid var(--fdds-border); }
@@ -148,18 +150,19 @@
 .fdds-give > svg:first-child { margin: 0 3px; }
 
 /* The labels, in the colours of the label timelines */
-.fdds-labels { margin-top: 18px; }
-.fdds h4 { margin-bottom: 8px; color: var(--fdds-muted); font-size: 1em; font-weight: 400; }
+.fdds-labels { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--fdds-border); }
+.fdds-labels > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.fdds h4 { margin: 0; font-size: 1em; font-weight: 500; }
+.fdds-labels > ul { margin-top: 10px; }
 .fdds-labels > ul { display: grid; gap: 6px; }
 .fdds-labels li { display: grid; grid-template-columns: 9em minmax(0, 1fr); align-items: center; gap: 10px; }
 .fdds-labels li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fdds-labels li > p { display: flex; align-items: center; gap: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The longest one leaves room for its number and a word. */
-.fdds-labels i { flex: none; width: calc((100% - 9em) * var(--share)); min-width: 3px; height: var(--fdds-block); border-radius: 4px; }
+.fdds-labels i { flex: none; width: calc((100% - 9em) * var(--share)); min-width: 3px; height: var(--fdds-block); border-radius: 5px; }
 .fdds-labels li > p > span { color: var(--fdds-muted); }
 
-.fdds-about { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
-.fdds-about:first-child { margin-top: 0; }
+.fdds-about { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .fdds-about > p { flex: 1; min-width: 0; color: var(--fdds-muted); text-wrap: pretty; }
 
 .fdds-table > tbody > .fdds-wait > td { height: var(--fdds-row); }
@@ -191,13 +194,14 @@
   .fdds-row > [data-col="name"] button > span { white-space: normal; }
   .fdds-tasks > li:first-child { display: none; }
   .fdds-tasks > li:nth-child(2) { border: 0; }
-  .fdds .fdds-tasks, .fdds .fdds-tasks > li { grid-template-columns: minmax(0, 1fr) max-content; }
+  .fdds .fdds-tasks:is(ul), .fdds .fdds-tasks > li { grid-template-columns: minmax(0, 1fr) max-content; }
   .fdds-tasks > li { gap: 8px; padding: 10px 0; }
   .fdds-tasks > li > p { grid-column: 1 / -1; }
   .fdds .fdds-give { justify-self: start; max-width: 100%; }
   .fdds-give small { display: inline; color: var(--fdds-muted); }
   .fdds-give b[data-none] { text-transform: lowercase; }
   .fdds-labels li { grid-template-columns: 6em minmax(0, 1fr); }
+  .fdds .fdds-inside > td > div > div { padding: 6px calc(var(--fdds-reach) - 1px) 16px; }
   .fdds-about { flex-wrap: wrap; }
   .fdds-about > p { flex-basis: 100%; }
 }

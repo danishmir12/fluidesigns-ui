@@ -17,6 +17,7 @@
   --fddt-problem: #c8321f;
   --fddt-soft: color-mix(in srgb, var(--fddt-text) 6%, var(--fddt-bg));
   --fddt-hover: color-mix(in srgb, var(--fddt-text) 3.5%, var(--fddt-bg));
+  --fddt-card: color-mix(in srgb, var(--fddt-text) 20%, var(--fddt-bg));
   /* How far a row's highlight reaches past its text, so the text lines up with everything above it. */
   --fddt-reach: 10px;
 
@@ -82,7 +83,8 @@
 /* One highlight behind the whole row: a background per cell leaves seams between them. */
 .fddt-list td[data-col="name"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--fddt-row-radius); }
 .fddt-list tr:not([data-shut]):hover > td[data-col="name"]::before { background: var(--fddt-hover); }
-.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { background: var(--fddt-soft); }
+/* An open row is the top of a card, and its rows are the rest of it. */
+.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { border: 1px solid var(--fddt-card); border-bottom: 0; border-radius: var(--fddt-row-radius) var(--fddt-row-radius) 0 0; background: none; }
 .fddt .fddt-list td[data-col="name"] > :is(button, b) { display: block; max-width: 100%; overflow: hidden; border-radius: 3px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fddt .fddt-list td[data-col="name"] > button { display: flex; align-items: center; gap: 4px; }
 .fddt-list td[data-col="name"] > button > span { overflow: hidden; text-overflow: ellipsis; }
@@ -109,13 +111,14 @@
 .fddt .fddt-edge:is(:hover, [data-held])::after { background: color-mix(in srgb, var(--fddt-text) 38%, var(--fddt-bg)); opacity: 1; }
 .fddt-grid .fddt-edge[data-along="x"] { right: 0; width: 9px; }
 .fddt-grid .fddt-edge[data-along="x"]::after { right: 0; left: auto; }
-.fddt-grid .fddt-edge[data-along="y"] { bottom: -3px; height: 7px; }
+.fddt-grid .fddt-edge[data-along="y"] { left: 52px; bottom: -3px; height: 7px; }
 
-/* The rows open under their dataset, on the same white */
-.fddt-list > tbody > .fddt-inside > td { padding: 0 var(--fddt-reach); }
-.fddt-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; padding: 10px 0 22px; }
-.fddt-inside .fddt-tools { align-items: center; min-height: 30px; margin: 0 0 8px; }
+/* The rows open under their dataset, in the same card, and run from edge to edge */
+.fddt-list > tbody > .fddt-inside > td { padding: 0 0 10px; }
+.fddt-inside > td > div { display: grid; grid-template-rows: 1fr; overflow: hidden; border: 1px solid var(--fddt-card); border-top: 0; border-radius: 0 0 var(--fddt-row-radius) var(--fddt-row-radius); animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; }
+.fddt-inside .fddt-tools { align-items: center; min-height: 30px; margin: 0 calc(var(--fddt-reach) - 1px) 10px; }
+.fddt-inside .fddt-body { border-bottom: 0; }
 @keyframes fddt-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
 /* The rows of one: scrolls inside itself, under headings that stay */
@@ -183,8 +186,8 @@
   .fddt .fddt-list td[data-col="name"] > :is(button, b) { white-space: normal; }
   .fddt-list [data-col="format"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
   .fddt-list th[data-col="format"] > * { display: none; }
-  .fddt-list [data-col="count"] { width: 6.6em; }
-  .fddt-list > * > tr > [data-col="addedAt"] { width: 9em; padding-left: 1.1em; }
+  .fddt-list [data-col="count"] { width: 6.25em; }
+  .fddt-list > * > tr > [data-col="addedAt"] { width: 8.8em; padding-left: 0.9em; }
   .fddt-list > tbody > tr:not(.fddt-inside) > td { padding-block: 9px; }
   .fddt-list td[data-col="addedAt"] :is(img, i) { display: none; }
   .fddt-list td[data-col="problem"] { font-size: 0.92em; }
