@@ -402,6 +402,7 @@ export function DatasetTable({
                 <li aria-hidden>
                   <span>To do</span>
                   {onAssign && people.length > 0 && <span>Assigned to</span>}
+                  {onStart && <span>Action</span>}
                 </li>
                 {tasks.map((t) => (
                   <li key={t.id}>
