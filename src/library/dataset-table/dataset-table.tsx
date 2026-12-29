@@ -76,7 +76,7 @@ const COLUMNS: { key: DatasetSortKey; label: string }[] = [
   { key: "name", label: "Dataset" },
   { key: "count", label: "Items" },
   { key: "labelled", label: "Labelled" },
-  { key: "updatedAt", label: "Updated" },
+  { key: "updatedAt", label: "Last updated" },
 ];
 
 function compare(a: Dataset, b: Dataset, key: DatasetSortKey) {
@@ -124,7 +124,7 @@ function Thumb({ sample }: { sample?: DatasetSample }) {
 
 function Face({ person }: { person: { name: string; avatarUrl?: string } }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return person.avatarUrl ? <img src={person.avatarUrl} alt={`by ${person.name}`} /> : <i title={person.name}>{person.name.slice(0, 1)}</i>;
+  return person.avatarUrl ? <img src={person.avatarUrl} alt="" /> : <i aria-hidden>{person.name.slice(0, 1)}</i>;
 }
 
 /** An item without a label says so, in the same place. */
@@ -230,6 +230,7 @@ export function DatasetTable({
   const full = variant === "full";
   const ready = status === "ready";
   const menu = actions.length > 0;
+  const named = datasets.some((d) => d.updatedBy);
   const span = COLUMNS.length + (menu ? 1 : 0);
   const opened = openId !== undefined ? openId : own;
 
@@ -366,7 +367,7 @@ export function DatasetTable({
                 return (
                   <th key={c.key} scope="col" data-col={c.key} aria-sort={on ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}>
                     <button type="button" data-on={on || undefined} disabled={!ready} onClick={() => sortBy(c.key)}>
-                      {c.label}
+                      {c.key === "updatedAt" && named ? "Last updated by" : c.label}
                       <Arrow aria-hidden />
                     </button>
                   </th>
@@ -413,9 +414,12 @@ export function DatasetTable({
                         <div>{progressOf(d)}</div>
                       </td>
                       <td data-col="updatedAt">
-                        <div title={d.updatedBy && `Updated by ${d.updatedBy.name}`}>
-                          {dayOf(d.updatedAt)}
+                        <div>
                           {d.updatedBy && <Face person={d.updatedBy} />}
+                          <p>
+                            {d.updatedBy && <span>{d.updatedBy.name}</span>}
+                            <small>{dayOf(d.updatedAt)}</small>
+                          </p>
                         </div>
                       </td>
                       {menu && (

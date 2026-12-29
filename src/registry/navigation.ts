@@ -21,6 +21,7 @@ export const LIBRARY: NavItem[] = [
   { slug: "agreement-meter", title: "Agreement meter", summary: "How often people gave the same answer, and who said what where they differ." },
   { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, what was taken out and what is left." },
   { slug: "dataset-table", title: "Dataset table", summary: "Every dataset, what is in it and how much is labelled." },
+  { slug: "data-table", title: "Data table", summary: "Orders, customers and other plain data, down to a single row." },
 ];
 
 export const FOUNDATIONS: NavItem[] = [

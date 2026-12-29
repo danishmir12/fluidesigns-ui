@@ -28,6 +28,7 @@ const PLAYGROUNDS = {
   "agreement-meter": { root: ".fdam", title: "Agreement meter", variants: [["Full", "full"], ["Compact", "compact"], ["Badge", "badge"]], states: ["Low agreement", "Everyone agrees", "Loading", "No answers yet"] },
   "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step changed later", "No steps yet", "Loading"] },
   "dataset-table": { root: ".fdds", title: "Dataset table", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Loading", "No datasets yet", "Didn't load"] },
+  "data-table": { root: ".fddt", title: "Data table", variants: [["Full", "full"], ["Rows only", "rows"]], states: ["Loading", "No datasets yet", "Didn't load"] },
 };
 const PARTS = Object.keys(PLAYGROUNDS);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
@@ -219,6 +220,9 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   ];
   ok(`dataset table: headings line up with their columns (off by ${off})`, off.every((d) => Math.abs(d) <= 1));
 
+  const who = await text(`${root} td[data-col=updatedAt]`);
+  ok(`dataset table: says who updated it and when (${await text(`${root} th[data-col=updatedAt]`)}: ${who})`, who === "Amara Okafor28 Dec 2026" && (await text(`${root} th[data-col=updatedAt]`)) === "Last updated by");
+
   // One row open at a time, each showing its own kind of data.
   const kitchens = await inside();
   await row("Support calls, autumn"); const waves = await count(`${root} .fdds-sounds .fdds-wave`);
@@ -255,6 +259,47 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await press(".fdds-tools > .fdds-btn");
   const now = await names();
   ok("dataset table: Delete from the row menu, Undo, and New dataset", deleted && now.includes("Shop shelves") && now.includes("Untitled dataset"));
+}
+
+/* ---------------------------------- Data table --------------------------------- */
+{
+  await open("/components/data-table");
+  await sleep(300);
+  const root = `${card} .fddt`;
+  const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(120); };
+  const type = async (t) => { await page.type(`${root} .fddt-search input`, t); await sleep(120); };
+  const sets = () => page.$$eval(`${root} [data-set] td[data-col=name] > :is(button, b)`, (n) => n.map((e) => e.textContent).join());
+  const cells = (n) => page.$$eval(`${root} .fddt-grid tbody tr > td:nth-child(${n})`, (c) => c.map((e) => e.textContent));
+  const enter = async (id) => { await press(`[data-set="${id}"] td[data-col=count]`); await sleep(100); };
+  const active = () => page.evaluate(() => document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent);
+
+  // The list: search goes through column names, and a broken file can be read again.
+  await press("th[data-col=bytes] button"); const big = await sets();
+  await type("price"); const priced = await sets(); const marks = await count(`${root} mark`);
+  await press("[aria-label='Clear search']"); await type("zzz"); const none = await text(`${root} .fddt-none p`); await press(".fddt-none button");
+  const shut = await count(`${root} [data-set=set_suppliers] td[data-col=name] button`);
+  await press("[data-set=set_suppliers] .fddt-btn"); const fixed = await text(`${root} [data-set=set_suppliers] td[data-col=count]`);
+  ok(`data table: sorts by size, finds columns (${priced}), and Try again reads a broken file`, big.startsWith("Website visits") && priced === "Supplier prices,Products" && marks >= 2 && none.includes("“zzz”") && shut === 0 && fixed === "4");
+
+  // Inside one: headings over their numbers, sorting with empty ones last, more rows.
+  await enter("set_tickets");
+  const over = await page.$eval(`${root} .fddt-grid`, (t) => { const right = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; }; const i = [...t.querySelectorAll("th")].findIndex((h) => h.textContent.startsWith("Hours")); return Math.round(right(t.querySelectorAll("th")[i].querySelector("button > span")) - right(t.querySelector(`tbody tr:nth-child(2) td:nth-child(${i + 1})`))); });
+  await press(".fddt-grid th:nth-child(6) button"); const up = await cells(6);
+  await press(".fddt-grid th:nth-child(6) button"); const down = await cells(6);
+  const ordered = (list, f) => { const n = list.filter((x) => x !== "Empty").map(Number); return n.every((x, i) => !i || f(n[i - 1], x)) && list.slice(n.length).every((x) => x === "Empty") && n.length < list.length; };
+  await press(".fddt-foot button"); const more = (await cells(1)).length; const foot = await text(`${root} .fddt-foot p`);
+  ok(`data table: numbers line up (off by ${over}), sort both ways with empty ones last, and more rows load (${foot})`, Math.abs(over) <= 1 && ordered(up, (a, b) => a <= b) && ordered(down, (a, b) => a >= b) && more === 80);
+
+  // Back gives the keyboard its place; a row opens in full, steps on, and Escape returns to it.
+  const landed = await active(); await press(".fddt-back"); await sleep(100); const returned = await active();
+  await enter("set_assistant_tests");
+  await page.focus(`${root} [data-row="2"] button`); await page.keyboard.press("Enter"); await sleep(120);
+  const full = await text(`${root} .fddt-detail`);
+  await press(".fddt-detail [aria-label='Next row']"); const next = await text(`${root} .fddt-detail strong`);
+  await page.keyboard.press("Escape"); await sleep(120); const closed = await count(`${root} .fddt-detail`);
+  ok(`data table: a row opens in full, steps to the next (${next}), and Escape goes back to it`, returned === "Support tickets" && landed !== null && full.includes("Yes. It takes five to seven days and costs $9.") && full.includes("City") && !full.includes("{") && next === "Row 4" && closed === 0 && (await active()).startsWith("Row 4,"));
+  await type("blanket"); const hits = await text(`${root} .fddt-foot p`);
+  ok(`data table: searching rows marks what it finds (${hits})`, /^\d+ of the first 40 rows match$/.test(hits) && (await count(`${root} .fddt-grid mark`)) > 0);
 }
 
 /* ------------------------------- Label timelines ------------------------------- */
