@@ -28,13 +28,13 @@ Three kinds, so the eye finds the next step first. All are 30px high, weight 500
 
 | Kind | Looks like | For |
 | --- | --- | --- |
-| Primary | filled `#2a4bd7`, white text, radius 7 | the one thing to do next: New dataset, Start labelling, Check for changes |
-| Outlined | 1px inset line in the border colour, radius 7, hover fills 6% of the text colour | everything else you can do: Try again, Download record |
+| Primary | filled `#2a4bd7`, white text, radius 7 | the one thing to do next: New dataset, Settle this clip, Check for changes |
+| Outlined | 1px inset line in the border colour, radius 7, hover fills 6% of the text colour | everything else you can do: Start labelling, Review, Try again, Download record |
 | Link | `#2a4bd7` text, no box, underlined on hover | looking further or taking something with you: Open dataset, Download labels, Show more, Undo |
 
-- Actions of the same weight look the same. A button repeated down a list, one per line, has the same kind on every line: Start labelling and Review are both primary.
+- Actions of the same weight look the same. A button repeated down a list, one per line, is outlined on every line, such as Start labelling and Review.
 - An action keeps its kind wherever it shows up. Download labels is a link in every row.
-- Otherwise one primary button in each part, such as New dataset at the top.
+- One primary button in a component, such as New dataset at the top. More than one and none of them stands out.
 - No solid black buttons.
 - In the code: `data-kind="primary"` or `data-kind="link"` on the button. Outlined needs nothing.
 - Try again is outlined beside a row, and primary when it is the only thing on the page.

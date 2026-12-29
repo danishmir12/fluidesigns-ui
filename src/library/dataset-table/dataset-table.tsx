@@ -410,7 +410,7 @@ export function DatasetTable({
                     </p>
                     {onAssign && people.length > 0 && <Assign people={people} value={t.assigneeId} about={`${many(d, t.count)} ${t.about}`} onChange={(id) => onAssign(t, id, d)} />}
                     {onStart && (
-                      <button type="button" className="fdds-btn" data-kind="primary" onClick={() => onStart(t, d)}>
+                      <button type="button" className="fdds-btn" onClick={() => onStart(t, d)}>
                         {t.action}
                       </button>
                     )}
