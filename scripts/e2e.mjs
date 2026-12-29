@@ -235,6 +235,9 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await row("Home kitchens");
   const looks = await page.$$eval(`${root} .fdds-tasks .fdds-btn`, (b) => b.map((e) => { const c = getComputedStyle(e); return `${c.backgroundColor} ${c.color} ${c.boxShadow}`; }));
   ok(`dataset table: the ${looks.length} tasks have the same outlined button`, looks.length === 2 && looks[0] === looks[1] && looks[0].endsWith("inset"));
+  const heads = await page.$$eval(`${root} .fdds-tasks li:first-child > span`, (s) => s.map((e) => `${e.textContent} ${Math.round(e.getBoundingClientRect().x)}`));
+  const cells = await page.$$eval(`${root} .fdds-tasks li:nth-child(2) > *`, (s) => s.map((e) => Math.round(e.getBoundingClientRect().x)));
+  ok(`dataset table: every column of tasks has a title over it (${heads.join(", ")})`, heads.join() === ["To do", "Assigned to", "Action"].map((h, i) => `${h} ${cells[i]}`).join());
   const give = `${root} .fdds-tasks li:nth-child(3) .fdds-give`;
   const pick = async (key) => { await page.focus(give); await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100); await page.keyboard.press(key); await sleep(50); await page.keyboard.press("Enter"); await sleep(200); return text(give); };
   const given = await pick("End"); const taken = await pick("End");
