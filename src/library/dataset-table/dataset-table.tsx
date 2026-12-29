@@ -133,6 +133,23 @@ function Edge({ along, onStart, onReset }: { along: "x" | "y"; onStart: (el: HTM
 }
 const between = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
+/** The narrowest a column goes: the first four letters of its heading stay readable, and a short one stays whole. */
+function leastOf(th: HTMLElement) {
+  const label = th.querySelector("button > span");
+  const text = label?.firstChild;
+  if (!label || !text) return 64;
+  const long = text.textContent!.length > 5;
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, long ? 4 : text.textContent!.length);
+  const { paddingLeft, paddingRight, fontSize } = getComputedStyle(th);
+  // Beside the letters: the dots, the sort arrow and its gap.
+  return Math.ceil(range.getBoundingClientRect().width + (long ? parseFloat(fontSize) : 0) + 17 + parseFloat(paddingLeft) + parseFloat(paddingRight));
+}
+
+/** What these hold is wider than their heading: a picture with a name, blocks with a percentage. */
+const ROOM: Record<string, number> = { name: 150, labelled: 138 };
+
 /** Widths of a list that always fills its frame: what one column gains, the next one gives. In percent, so they keep when the frame changes. */
 function shareWidths(el: HTMLElement, set: (w: Record<string, number>) => void) {
   const th = el.closest("th")!;
@@ -140,9 +157,10 @@ function shareWidths(el: HTMLElement, set: (w: Record<string, number>) => void) 
   const from = cells.map((c) => c.getBoundingClientRect().width);
   const total = th.parentElement!.getBoundingClientRect().width;
   const i = cells.indexOf(th);
+  if (i + 1 >= cells.length) return () => {};
+  const least = [cells[i], cells[i + 1]].map((c) => Math.max(leastOf(c), ROOM[c.dataset.col!] ?? 0));
   return (by: number) => {
-    if (i + 1 >= cells.length) return;
-    const d = between(by, Math.min(0, 64 - from[i]), Math.max(0, from[i + 1] - 64));
+    const d = between(by, Math.min(0, least[0] - from[i]), Math.max(0, from[i + 1] - least[1]));
     set(Object.fromEntries(cells.map((c, n) => [c.dataset.col, ((from[n] + (n === i ? d : n === i + 1 ? -d : 0)) / total) * 100])));
   };
 }
@@ -492,7 +510,7 @@ export function DatasetTable({
                 return (
                   <th key={c.key} scope="col" data-col={c.key} style={widths[c.key] ? ({ "--w": `${widths[c.key]}%` } as CSSProperties) : undefined} aria-sort={on ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}>
                     <button type="button" data-on={on || undefined} disabled={!ready} onClick={() => sortBy(c.key)} onKeyDown={onHeadKey}>
-                      {c.key === "updatedAt" && named ? "Last updated by" : c.label}
+                      <span>{c.key === "updatedAt" && named ? "Last updated by" : c.label}</span>
                       <Arrow aria-hidden />
                     </button>
                     {i < COLUMNS.length - 1 && <Edge along="x" onStart={(el) => shareWidths(el, setWidths)} onReset={() => setWidths({})} />}

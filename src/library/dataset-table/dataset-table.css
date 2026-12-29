@@ -64,6 +64,7 @@
 .fdds-table > * > tr > [data-col="menu"] { width: 38px; padding: 0 10px 0 0; text-align: right; }
 .fdds-table > thead > tr > th { position: relative; height: 26px; color: var(--fdds-muted); }
 .fdds thead [data-col] > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fdds thead button > span { overflow: hidden; text-overflow: ellipsis; }
 .fdds thead [data-col] > button:hover:not(:disabled) { color: var(--fdds-text); }
 .fdds thead svg { width: 12px; height: 12px; opacity: 0; }
 .fdds thead button:hover:not(:disabled) svg { opacity: 0.45; }

@@ -155,6 +155,20 @@ function Edge({ along, onStart, onReset }: { along: "x" | "y"; onStart: (el: HTM
 }
 const between = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
+/** The narrowest a column goes: the first four letters of its heading stay readable, and a short one stays whole. */
+function leastOf(th: HTMLElement) {
+  const label = th.querySelector("button > span");
+  const text = label?.firstChild;
+  if (!label || !text) return 64;
+  const long = text.textContent!.length > 5;
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, long ? 4 : text.textContent!.length);
+  const { paddingLeft, paddingRight, fontSize } = getComputedStyle(th);
+  // Beside the letters: the dots, the sort arrow and its gap.
+  return Math.ceil(range.getBoundingClientRect().width + (long ? parseFloat(fontSize) : 0) + 17 + parseFloat(paddingLeft) + parseFloat(paddingRight));
+}
+
 /** Widths of a list that always fills its frame: what one column gains, the next one gives. In percent, so they keep when the frame changes. */
 function shareWidths(el: HTMLElement, set: (w: Record<string, number>) => void) {
   const th = el.closest("th")!;
@@ -162,9 +176,10 @@ function shareWidths(el: HTMLElement, set: (w: Record<string, number>) => void) 
   const from = cells.map((c) => c.getBoundingClientRect().width);
   const total = th.parentElement!.getBoundingClientRect().width;
   const i = cells.indexOf(th);
+  if (i + 1 >= cells.length) return () => {};
+  const least = [cells[i], cells[i + 1]].map((c) => leastOf(c));
   return (by: number) => {
-    if (i + 1 >= cells.length) return;
-    const d = between(by, Math.min(0, 64 - from[i]), Math.max(0, from[i + 1] - 64));
+    const d = between(by, Math.min(0, least[0] - from[i]), Math.max(0, from[i + 1] - least[1]));
     set(Object.fromEntries(cells.map((c, n) => [c.dataset.col, ((from[n] + (n === i ? d : n === i + 1 ? -d : 0)) / total) * 100])));
   };
 }
@@ -233,7 +248,8 @@ function Rows({ dataset, titled, onLoadMore }: { dataset: DataSet; titled?: bool
   const pullColumn = (el: HTMLElement, key: string) => {
     const cells = [...el.closest("tr")!.children].slice(1);
     const now = Object.fromEntries(columns.map((c, i) => [c.key, cells[i].getBoundingClientRect().width]));
-    return (by: number) => setWidths({ ...now, [key]: between(now[key] + by, 56, 720) });
+    const least = leastOf(el.closest("th")!);
+    return (by: number) => setWidths({ ...now, [key]: between(now[key] + by, least, 720) });
   };
   const pullRow = (el: HTMLElement, i: number) => {
     const from = el.closest("tr")!.getBoundingClientRect().height;
