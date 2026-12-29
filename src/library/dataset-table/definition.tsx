@@ -54,7 +54,7 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
         const tasks = datasetTasks(d).map((t) => (t.id === task.id ? { ...t, assigneeId: personId ?? undefined } : t));
         setList((l) => l.map((x) => (x.id === d.id ? { ...x, tasks } : x)));
       }}
-      onStart={(task, d) => onDone(`This is where you would ${task.action.toLowerCase()} the ${d.unit?.[1] ?? "items"} in ${d.name}.`)}
+      onStart={(task, d) => onDone(`“${task.action}” is where you would open the ${d.unit?.[1] ?? "items"} in ${d.name}.`)}
       onDownload={(d) => onDone(`This is where the labels of ${d.name} would download.`)}
       onOpenDataset={(d) => onDone(`This is where ${d.name} would open.`)}
       onCreate={() => {
@@ -82,7 +82,7 @@ function Example({ state, onDone, ...props }: { state: string; onDone: (text: st
 export const datasetTableDefinition = kitDefinition({
   slug: "dataset-table",
   name: "Dataset table",
-  description: "Every dataset a team has, how far the labelling is and what is left to do. Open one to give the work to someone, start on it, or download the labels.",
+  description: "Every dataset a team has, how far the labelling is and what is left to do. Open one to assign the work to someone, start on it, or download the labels.",
   file: "dataset-table",
   component: "DatasetTable",
   selector: ".fdds",
@@ -107,17 +107,17 @@ export const datasetTableDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 12, max: 32, unit: "px" },
-        { type: "slider", key: "rowHeight", label: "Row height", min: 44, max: 88, unit: "px" },
+        { type: "slider", key: "rowHeight", label: "Row height", min: 40, max: 88, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Row radius", min: 0, max: 16, unit: "px" },
-        { type: "slider", key: "thumbWidth", label: "Picture width", min: 40, max: 96, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "thumbWidth", label: "Picture width", min: 32, max: 80, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "barHeight", label: "Label bars", min: 8, max: 36, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
     },
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "labelledColor", label: "Labelled", swatches: ["#7fc993", "#7db4ec", "#17181c"] },
-        { type: "color", key: "soundColor", label: "Calls", swatches: ["#d3ebf9", "#e4dbfb", "#fbe9b0"] },
+        { type: "color", key: "labelledColor", label: "Labelled", swatches: ["#a5d8b0", "#b9ccf4", "#17181c"] },
         { type: "color", key: "problemColor", label: "Problem", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
@@ -158,7 +158,7 @@ export const datasetTableDefinition = kitDefinition({
             </p>
           ) : (
             <p>
-              Press a row to see what is left to do. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
+              Press a row to see what is left to do. Drag the edge of a column or a row to resize it. Photos: Unsplash. Warehouse footage: Intel IoT DevKit sample videos,{" "}
               <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
                 CC BY 4.0
               </a>
@@ -188,7 +188,7 @@ export const datasetTableDefinition = kitDefinition({
     },
   }),
   dependencies: ["lucide-react", "radix-ui"],
-  reactNote: "Interactive client component. Search, filters and sorting run in the browser on the datasets you pass.",
+  reactNote: "Interactive client component. Search and sorting run in the browser on the datasets you pass.",
   installNotes: ["The sample photos are from Unsplash, and the warehouse frames from Intel IoT DevKit sample videos, CC BY 4.0, trimmed. Swap in your own."],
   props: [
     { name: "datasets", type: "Dataset[]", description: "Name, kind, how many items, how many have a label, when it changed and by whom, a small picture, what is left to do and how often each label was used." },
@@ -196,13 +196,13 @@ export const datasetTableDefinition = kitDefinition({
     { name: "defaultSort", type: "{ key, direction }", default: "newest first", description: "Which column it starts sorted by." },
     { name: "people / onAssign", type: "DatasetPerson[] / (task, personId | null, dataset) => void", description: "Lets you give a task to someone, or to nobody. You keep who has it, as assigneeId on the task." },
     { name: "onStart", type: "(task, dataset) => void", description: "Adds a button to each task, named by its action." },
-    { name: "onDownload", type: "(dataset) => void", description: "Adds Download labels to a dataset that has some. It is the main button once nothing is left to do." },
+    { name: "onDownload", type: "(dataset) => void", description: "Adds Download labels to a dataset that has some." },
     { name: "onOpenDataset", type: "(dataset) => void", description: "Adds an Open dataset button to the open row." },
     { name: "onCreate", type: "() => void", description: "Adds a New dataset button." },
     { name: "onRetry", type: "(dataset) => void", description: "Adds Try again to a dataset that couldn't be copied in." },
     { name: "onReload", type: "() => void", description: "Adds Try again when the list didn't load." },
     { name: "actions / onAction", type: "DatasetAction[] / (actionId, dataset) => void", description: "The menu at the end of each row. Without actions there is no menu." },
-    { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With search, filters and pictures, or the rows alone." },
+    { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With a heading, search and pictures, or the rows alone." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, row height and picture." },
     { name: "status", type: '"ready" | "loading" | "error"', default: '"ready"', description: "Loading shows still placeholders. Error says so and offers to try again." },
     { name: "tokens", type: "Partial<DatasetTableTokens>", description: "Override any visual value." },
@@ -220,23 +220,23 @@ export const datasetTableDefinition = kitDefinition({
     ],
     accessibility: [
       "It is a real table: headings say how they are sorted, and each name is a button that says whether its row is open.",
-      "Progress and label counts are written as numbers beside their bars, and problems are written out, so colour is never the only cue.",
+      "Progress and label counts are written as numbers with their blocks, and problems are written out, so colour is never the only cue.",
       "How many datasets were found is announced while searching.",
       "The row menu and the list of people open and move with the keyboard.",
+      "Shift with the left and right arrows on a heading changes its width. Shift with up and down on a name changes the height of its row.",
     ],
   },
   features: [
     { title: "Says what is left to do", items: ["How many items need a label or a decision", "Ready to use, once nothing is left", "What went wrong if it couldn't be copied in, with Try again"] },
-    { title: "Lets you act on it", items: ["Give a task to someone in place", "Start it from the same line", "Download the labels"] },
-    { title: "Shows if the labels are any good", items: ["How often each label was used", "Points out a label with too few examples", "Search, filters and sorting on every column"] },
+    { title: "Lets you act on it", items: ["Assign a task to someone in place", "Start it from the same line", "Drag columns and rows to the size you want, double-click to put them back", "Download the labels"] },
+    { title: "Shows if the labels are any good", items: ["How often each label was used", "Points out a label with too few examples", "Search, and sorting on every column"] },
   ],
   demo: {
     steps: [
       { action: "wait", label: "What is left to do, dataset by dataset", hold: 1500 },
       { action: "click", target: byText(".fdds-row button", "Support calls"), label: "Open one to see the work and who has it", hold: 1900 },
       { action: "click", target: byText(".fdds-row button", "Warehouse floor"), label: "Nothing left: download the labels", hold: 1900 },
-      { action: "click", target: nth(".fdds thead button", 2), label: "Most left to do first", hold: 1500 },
-      { action: "click", target: byText(".fdds-kinds button", "Video"), label: "Only the videos", hold: 1600 },
+      { action: "click", target: nth(".fdds thead button", 3), label: "Most left to do first", hold: 1500 },
     ],
   },
 });

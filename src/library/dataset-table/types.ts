@@ -1,8 +1,8 @@
-/** "full": search, filters and a small picture of each dataset. "compact": the rows alone, for a page that has its own search. */
+/** "full": a heading, search and a small picture of each dataset. "compact": the rows alone, for a page that has its own search. */
 export type DatasetTableVariant = "full" | "compact";
 export type DatasetTableSize = "sm" | "md" | "lg";
 export type DatasetTableStatus = "ready" | "loading" | "error";
-export type DatasetSortKey = "name" | "labelled" | "left" | "updatedAt";
+export type DatasetSortKey = "name" | "count" | "labelled" | "left" | "updatedAt";
 
 export interface DatasetSort {
   key: DatasetSortKey;
@@ -36,10 +36,17 @@ export interface DatasetTask {
   assigneeId?: string;
 }
 
+export interface DatasetLabel {
+  name: string;
+  count: number;
+  /** Behind its name. Leave out and it gets one of the soft colours the label timelines use. */
+  color?: string;
+}
+
 export interface Dataset {
   id: string;
   name: string;
-  /** What it holds, e.g. "Video". The filters are made from these. */
+  /** What it holds, e.g. "Video". Found by the search. */
   kind: string;
   /** How many items, and what one and many of them are called. */
   count: number;
@@ -58,7 +65,7 @@ export interface Dataset {
   /** What is left to do. Leave out and it is the items without a label. */
   tasks?: DatasetTask[];
   /** The labels used so far, and how many items have each. */
-  labels?: { name: string; count: number }[];
+  labels?: DatasetLabel[];
 }
 
 export interface DatasetAction {
@@ -76,14 +83,14 @@ export interface DatasetTableTokens {
   rowRadius: number;
   /** Width of the small picture in each row. */
   thumbWidth: number;
+  /** Height of the label blocks in the open row. */
+  barHeight: number;
   background: string;
   borderColor: string;
   textColor: string;
   mutedColor: string;
   /** How far the labelling is. */
   labelledColor: string;
-  /** Behind the waveform of a call. */
-  soundColor: string;
   problemColor: string;
 }
 

@@ -33,7 +33,7 @@ function Example({ state, ...props }: { state: string } & Pick<DataTableProps, "
 export const dataTableDefinition = kitDefinition({
   slug: "data-table",
   name: "Data table",
-  description: "Plain data, such as orders, customers and tickets. The list says what is in each dataset. Press one and its rows open right there, with a few words under every column on what it holds.",
+  description: "Plain data, such as orders, customers and tickets. Press a dataset and its rows open right there. Drag any column or row to the size you want.",
   file: "data-table",
   component: "DataTable",
   selector: ".fddt",
@@ -58,7 +58,7 @@ export const dataTableDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 12, max: 32, unit: "px" },
-        { type: "slider", key: "rowHeight", label: "Dataset height", min: 46, max: 84, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "rowHeight", label: "Dataset height", min: 40, max: 84, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "cellHeight", label: "Row height", min: 26, max: 60, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Inner radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "gridHeight", label: "Tallest", min: 200, max: 800, step: 10, unit: "px" },
@@ -69,8 +69,8 @@ export const dataTableDefinition = kitDefinition({
     {
       title: "Colour",
       controls: [
-        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#e6f3fc", "#e9f5e7", "#f0f0f1"] },
-        { type: "color", key: "matchColor", label: "Search match", swatches: ["#fbe7a1", "#cfeacb", "#e0d5fb"] },
+        { type: "color", key: "pickedColor", label: "Picked row", swatches: ["#f1f1f1", "#e4f2fb", "#e9f5e7"] },
+        { type: "color", key: "matchColor", label: "Search match", swatches: ["#fae08a", "#c1e7bb", "#d8cbfb"] },
         { type: "color", key: "problemColor", label: "Problem", swatches: ["#c8321f", "#be185d", "#7a3b00"] },
         { type: "color", key: "background", label: "Background", swatches: SWATCH.background },
         { type: "color", key: "borderColor", label: "Border", swatches: SWATCH.border },
@@ -82,7 +82,7 @@ export const dataTableDefinition = kitDefinition({
   Preview: ({ config: c, tokens, status, info }) => (
     <>
       <Example key={`${status}-${c.variant}`} state={status} variant={c.variant as DataTableVariant} size={c.size} tokens={tokens} />
-      {info(<p>{c.variant === "full" ? "Press a dataset to open its rows in the list, then a row to read all of it." : "Press a row to read all of it."}</p>)}
+      {info(<p>{c.variant === "full" ? "Press a dataset to open its rows, then a row to read all of it. Drag the edge of a column or a row to resize it." : "Press a row to read all of it. Drag the edge of a column or a row to resize it."}</p>)}
     </>
   ),
   usage: (c, _tok, status) => {
@@ -116,7 +116,6 @@ export const dataTableDefinition = kitDefinition({
   guidelines: {
     use: [
       "Files and database tables people need to look into before they use them.",
-      "A short summary for every column, counted over the whole dataset: “$7 to $384”, “81% empty”.",
       "The rows alone on a page that is already about one dataset.",
     ],
     avoid: [
@@ -125,6 +124,7 @@ export const dataTableDefinition = kitDefinition({
       "Column names from the database. “Hours to reply” says more than “ttfr_h”.",
     ],
     accessibility: [
+      "Shift with the left and right arrows on a heading changes its width. Shift with up and down on a row’s button changes its height.",
       "Both are real tables: headings say how they are sorted, and each name is a button that says whether its rows are open.",
       "Each row has a button that opens it. Escape closes it and goes back to that button.",
       "Missing values are written as Empty, not left blank.",
@@ -132,13 +132,13 @@ export const dataTableDefinition = kitDefinition({
     ],
   },
   features: [
-    { title: "Says what is in it", items: ["Column names right in the list", "A few words on every column", "Empty values written out"] },
+    { title: "Fits what you read", items: ["Drag a column wider, or a row taller to read long text", "Double-click an edge to put it back", "Empty values written out"] },
     { title: "Rows you can read", items: ["They open in the list, so you keep your place", "Press one to see all of it", "Step to the next without closing", "Nested values written as words, not code"] },
     { title: "Finds things", items: ["Search names, columns and rows", "Matches are marked", "Sort any column, empty ones last"] },
   ],
   demo: {
     steps: [
-      { action: "wait", label: "Every dataset, and what is in it", hold: 1500 },
+      { action: "wait", label: "Every dataset in one list", hold: 1500 },
       { action: "click", target: byText(".fddt-list button", "Orders"), label: "Its rows open right there", hold: 1800 },
       { action: "click", target: nth(".fddt-grid tbody button", 2), label: "Press a row to read all of it", hold: 1900 },
       { action: "click", target: nth(".fddt-detail button", 1), label: "And on to the next", hold: 1300 },
