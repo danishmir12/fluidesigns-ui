@@ -238,6 +238,9 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const heads = await page.$$eval(`${root} .fdds-tasks li:first-child > span`, (s) => s.map((e) => `${e.textContent} ${Math.round(e.getBoundingClientRect().x)}`));
   const cells = await page.$$eval(`${root} .fdds-tasks li:nth-child(2) > *`, (s) => s.map((e) => Math.round(e.getBoundingClientRect().x)));
   ok(`dataset table: every column of tasks has a title over it (${heads.join(", ")})`, heads.join() === ["To do", "Assigned to", "Action"].map((h, i) => `${h} ${cells[i]}`).join());
+  const list = await page.$eval(`${root} .fdds-tasks`, (e) => { const r = e.getBoundingClientRect(); return [r.x, r.width]; });
+  const along = (cells[1] - list[0]) / list[1];
+  ok(`dataset table: who a task is given to sits near the middle, not against the button (${Math.round(along * 100)}% along)`, along > 0.35 && along < 0.55);
   const give = `${root} .fdds-tasks li:nth-child(3) .fdds-give`;
   const pick = async (key) => { await page.focus(give); await page.keyboard.press("Enter"); await page.waitForSelector(".fdds-menu"); await sleep(100); await page.keyboard.press(key); await sleep(50); await page.keyboard.press("Enter"); await sleep(200); return text(give); };
   const given = await pick("End"); const taken = await pick("End");
