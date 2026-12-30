@@ -26,10 +26,10 @@ The heading says what it comes down to, in words: "10,412 of 12,480 clips kept",
 From top to bottom, each part reaching the frame on both sides with a 1px line between them, so nothing hangs loose:
 
 1. **Heading bar.** White, at least 58px high. The heading on the left, the one primary button at the far right, a link or a search before it.
-2. **Band.** 3% of the text colour. It holds the headings of columns (30 to 36px), the times over a timeline, or what is open or picked.
+2. **Band.** Grey, 3% of the text colour, only for headings: those of columns (30 to 36px) or the times over a timeline.
 3. **Rows**, a bar or a timeline, on white.
 
-What is open or picked sits in the band, in white panels: a 1px line, radius 7, and headings in a tinted 34px strip. A link that belongs to a panel sits at the right of that strip. Pictures in a band have radius 7 and no line. Footage that is worked on, as in Video annotation, runs to the frame.
+What is open or picked sits on 8% of the primary colour, never on the grey, so an open first row doesn't run together with the headings above it. In it are white panels: a 1px line, radius 7, and headings in a tinted 34px strip. A link that belongs to a panel sits at the right of that strip. Pictures beside them have radius 7 and no line. Footage that is worked on, as in Video annotation, runs to the frame.
 
 A choice is a row in a panel with an outlined button at its right. Once it is made the buttons go and the rows stay as a record, at the same height.
 
@@ -61,7 +61,7 @@ Three kinds, so the eye finds the next step first. All are 30px high, weight 500
 - A sheet of raw data also has lines between its columns.
 - Hover is 3.5% of the text colour, picked is 8% of the primary colour. In a table they fill the row from edge to edge; elsewhere they have radius 7.
 - In a table, every column edge and row edge can be dragged, and a double-click puts it back. A column never gets narrower than the first four letters of its heading.
-- An open row and what it holds are one band in the same tint as the headings, with no line between them. What it holds sits in white panels: a 1px line, radius 7, the panel’s own headings in a tinted 34px strip. The panels line up with the row’s left and right edges.
+- An open row and what it holds are one block in the picked tint, with no line between them. What it holds sits in white panels: a 1px line, radius 7, the panel’s own headings in a tinted 34px strip. The panels line up with the row’s left and right edges.
 - Faces are 20 to 22px and round, with the first name beside them.
 
 ## Colour

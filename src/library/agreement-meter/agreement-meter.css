@@ -17,7 +17,7 @@
   --fdam-agree: #a5d8b0;
   --fdam-differ: #f6a273;
   --fdam-soft: color-mix(in srgb, var(--fdam-text) 6%, var(--fdam-bg));
-  /* Behind the picked item and the headings of its panel. */
+  /* Behind headings. What is picked has the tint. */
   --fdam-band: color-mix(in srgb, var(--fdam-text) 3%, var(--fdam-bg));
 
   container-type: inline-size;
@@ -74,8 +74,8 @@
 
 .fdam-face { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e9eaee; color: #15161a; font-size: 10px; font-weight: 600; object-fit: cover; }
 
-/* The picked item: a band across the frame, holding white panels */
-.fdam-item { padding: 0 var(--fdam-pad) var(--fdam-pad); border-top: 1px solid var(--fdam-border); border-radius: 0 0 calc(var(--fdam-radius) - 1px) calc(var(--fdam-radius) - 1px); background: var(--fdam-band); }
+/* The picked item: a tinted band across the frame, holding white panels */
+.fdam-item { padding: 0 var(--fdam-pad) var(--fdam-pad); border-top: 1px solid var(--fdam-border); border-radius: 0 0 calc(var(--fdam-radius) - 1px) calc(var(--fdam-radius) - 1px); background: var(--fdam-tint); }
 .fdam-title { display: flex; align-items: center; gap: 18px; height: 48px; }
 .fdam-title > b { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fdam-title small { margin-left: 8px; color: var(--fdam-muted); font-size: 1em; font-weight: 400; }
