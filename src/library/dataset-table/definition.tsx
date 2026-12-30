@@ -108,7 +108,7 @@ export const datasetTableDefinition = kitDefinition({
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 12, max: 32, unit: "px" },
         { type: "slider", key: "rowHeight", label: "Row height", min: 40, max: 88, unit: "px" },
-        { type: "slider", key: "rowRadius", label: "Row radius", min: 0, max: 16, unit: "px" },
+        { type: "slider", key: "rowRadius", label: "Inner radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "thumbWidth", label: "Picture width", min: 32, max: 80, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "barHeight", label: "Label bars", min: 8, max: 36, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },

@@ -2,7 +2,7 @@
 
 import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Ellipsis, Plus, Search, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Download, Ellipsis, Plus, Search, UserRound, X } from "lucide-react";
 import type { Dataset, DatasetLabel, DatasetPerson, DatasetPreview, DatasetSort, DatasetSortKey, DatasetTableProps, DatasetTableSize, DatasetTableTokens, DatasetTableVariant, DatasetTask } from "./types";
 import "./dataset-table.css";
 
@@ -392,6 +392,7 @@ export function DatasetTable({
           {!d.problem && onOpenDataset && (
             <button type="button" className="fdds-btn" data-kind="link" onClick={() => onOpenDataset(d)}>
               Open dataset
+              <ArrowUpRight aria-hidden />
             </button>
           )}
         </div>
@@ -422,6 +423,7 @@ export function DatasetTable({
             <Labels labels={d.labels ?? []} unit={(n) => many(d, n)}>
               {download && (
                 <button type="button" className="fdds-btn" data-kind="link" onClick={() => onDownload(d)}>
+                  <Download aria-hidden />
                   Download labels
                 </button>
               )}
