@@ -405,7 +405,8 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
       return { band: at(`${r} thead th`).backgroundColor, row: at(`${o} > td`, "::before").backgroundColor, held: at(`${r}-inside > td`).backgroundColor, lines: rows.slice(0, -1).every((t) => t.hasAttribute("data-open") || getComputedStyle(t.lastElementChild).borderBottomWidth === "1px") };
     }, card, p, open_);
     const fits = near(table.x, frame.x + 1) && near(table.r, frame.r - 1) && near(table.b, frame.b - 1);
-    ok(`${slug}: the table fills its frame, and an open row is one band with its panel lined up`, fits && paint.lines && paint.band === paint.row && paint.row === paint.held && near(held.y, top.b) && near(inner.x, start.x) && near(inner.x - frame.x, frame.r - inner.r));
+    const apart = paint.row !== paint.band;
+    ok(`${slug}: the table fills its frame, and an open row is one block, not the grey of the headings, with its panel lined up (${paint.row} under ${paint.band})`, fits && paint.lines && apart && paint.row === paint.held && near(held.y, top.b) && near(inner.x, start.x) && near(inner.x - frame.x, frame.r - inner.r));
   }
 }
 
@@ -558,19 +559,30 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
       return { filled: filled.length, filledText: [...new Set(filled.map((c) => `${c.color} ${c.fontWeight} ${c.height} ${c.borderRadius}`))].join(), links: links.length, outlined: outlined.length, frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
     });
   }
-  // The tables' frame, on all of them: a white bar with the heading and the one primary button at its right, then a tinted band that runs from edge to edge.
+  // The tables' frame, on all of them: a white bar with the heading and the one primary button at its right, one grey for headings, and one blue tint for what is open or picked.
   const bars = {};
-  for (const [slug, head, band] of [["video-annotation", ".fdva-head", ".fdva-ruler"], ["label-timeline", ".fdlt-head", ".fdlt-top"], ["call-timeline", ".fdlt-head", ".fdlt-top"], ["agreement-meter", ".fdam-head", ".fdam-item"], ["transformation-trail", ".fdtt-head", ".fdtt-step"], ["dataset-table", ".fdds-head", ".fdds-table thead th"], ["data-table", ".fddt-tools", ".fddt-list thead th"]]) {
+  for (const [slug, head, grey, open_] of [
+    ["video-annotation", ".fdva-head", [".fdva-ruler"], [".fdva-lanes > li[data-selected]", "::before"]],
+    ["label-timeline", ".fdlt-head", [".fdlt-time", "::before"], [".fdlt-top"]],
+    ["call-timeline", ".fdlt-head", [".fdlt-time", "::before"], [".fdlt-top"]],
+    ["agreement-meter", ".fdam-head", [".fdam-said > p"], [".fdam-item"]],
+    ["transformation-trail", ".fdtt-head", [".fdtt-cols"], [".fdtt-step"]],
+    ["dataset-table", ".fdds-head", [".fdds-table thead th"], [".fdds-inside > td"]],
+    ["data-table", ".fddt-tools", [".fddt-list thead th"], [".fddt-inside > td"]],
+  ]) {
     await open(`/components/${slug}`);
     await page.waitForSelector(`${card} ${head} button`);
-    bars[slug] = await page.$eval(card, (c, h, b, p) => {
-      const root = c.querySelector(p); const f = root.getBoundingClientRect(); const at = (e) => e.getBoundingClientRect(); const css = (e) => getComputedStyle(e);
-      const title = root.querySelector(`${h} strong`); const main = [...root.querySelectorAll("button")].filter((x) => css(x).backgroundColor === "rgb(42, 75, 215)"); const tint = root.querySelector(b);
-      return { title: `${Math.round(at(title).left - f.left)} ${css(title).fontSize} ${css(title).fontWeight}`, main: `${main.length} ${Math.round(f.right - at(main[0]).right)} ${root.querySelector(h).contains(main[0])}`, band: css(tint).backgroundColor, edge: Math.min(Math.abs(at(tint).left - f.left), Math.abs(f.right - at(tint).right)) <= 1.5 };
-    }, head, band, PLAYGROUNDS[slug].root);
+    if (slug === "data-table") { await page.click(`${card} [data-set=set_orders] button`); await sleep(400); }
+    bars[slug] = await page.$eval(card, (c, h, g, o, p) => {
+      const root = c.querySelector(p); const f = root.getBoundingClientRect(); const at = (e) => e.getBoundingClientRect(); const css = (e, pseudo) => getComputedStyle(e, pseudo);
+      const rgb = (v) => { const n = v.match(/[\d.]+/g).map(Number); return n.slice(0, 3).map((x) => Math.round(v.startsWith("color(") ? x * 255 : x)).join(); };
+      const title = root.querySelector(`${h} strong`); const main = [...root.querySelectorAll("button")].filter((x) => css(x).backgroundColor === "rgb(42, 75, 215)"); const block = root.querySelector(o[0]);
+      return { title: `${Math.round(at(title).left - f.left)} ${css(title).fontSize} ${css(title).fontWeight}`, main: `${main.length} ${Math.round(f.right - at(main[0]).right)} ${root.querySelector(h).contains(main[0])}`, grey: rgb(css(root.querySelector(g[0]), g[1]).backgroundColor), open: rgb(css(block, o[1]).backgroundColor), edge: Math.min(Math.abs(at(block).left - f.left), Math.abs(f.right - at(block).right)) <= 1.5 };
+    }, head, grey, open_, PLAYGROUNDS[slug].root);
   }
-  const same = (k) => new Set(Object.values(bars).map((b) => b[k])).size === 1;
-  ok(`library: every component has the tables' heading bar, button place and band (${JSON.stringify(bars["data-table"])}${["title", "main", "band"].every(same) ? "" : `; ${JSON.stringify(bars)}`})`, ["title", "main", "band"].every(same) && Object.values(bars).every((b) => b.edge));
+  const KEYS = ["title", "main", "grey", "open"];
+  const same = KEYS.every((k) => new Set(Object.values(bars).map((b) => b[k])).size === 1);
+  ok(`library: every component has the same heading bar, button place, grey for headings and blue for what is open (${JSON.stringify(same ? bars["data-table"] : bars)})`, same && Object.values(bars).every((b) => b.edge && b.grey !== b.open));
   const all = Object.entries(looks);
   const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading) || !l.filled || l.filledText !== "rgb(255, 255, 255) 500 30px 7px").map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
   ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled === 1 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));

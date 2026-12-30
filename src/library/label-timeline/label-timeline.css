@@ -18,7 +18,7 @@
   --fdlt-accent: #ee4023;
   --fdlt-ink: #15161a;
   --fdlt-soft: color-mix(in srgb, var(--fdlt-text) 6%, var(--fdlt-bg));
-  /* Behind the moment being looked at, the times and headings. */
+  /* Behind the times and headings. The moment being looked at has the tint. */
   --fdlt-band: color-mix(in srgb, var(--fdlt-text) 3%, var(--fdlt-bg));
 
   container-type: inline-size;
@@ -46,8 +46,8 @@
 .fdlt-head > strong { min-width: 0; font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .fdlt-wait { width: 230px; height: 28px; border-radius: 5px; background: var(--fdlt-soft); }
 
-/* The moment: a band across the frame with its picture or its words, and what it is */
-.fdlt-top { display: flex; gap: 18px; padding: var(--fdlt-pad); border-block: 1px solid var(--fdlt-border); background: var(--fdlt-band); }
+/* The moment: a tinted band across the frame with its picture or its words, and what it is */
+.fdlt-top { display: flex; gap: 18px; padding: var(--fdlt-pad); border-block: 1px solid var(--fdlt-border); background: var(--fdlt-tint); }
 .fdlt-picture { position: relative; flex: none; align-self: flex-start; width: var(--fdlt-picture); max-width: 56%; overflow: hidden; border-radius: 7px; background: #1c1d21; }
 .fdlt-picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fdlt .fdlt-expand { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: rgb(18 19 23 / 0.66); color: #fff; }
