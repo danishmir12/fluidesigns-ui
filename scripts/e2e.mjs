@@ -29,8 +29,15 @@ const PLAYGROUNDS = {
   "transformation-trail": { root: ".fdtt", title: "Transformation trail", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Step changed later", "No steps yet", "Loading"] },
   "dataset-table": { root: ".fdds", title: "Dataset table", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Loading", "No datasets yet", "Didn't load"] },
   "data-table": { root: ".fddt", title: "Data table", variants: [["Full", "full"], ["Rows only", "rows"]], states: ["Loading", "No datasets yet", "Didn't load"] },
+  "audit-log": { root: ".fdal", title: "Audit log", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Nothing to check", "Loading", "No changes yet", "Didn't load"] },
+  "deployment-console": { root: ".fddc", title: "Deployment console", variants: [["Full", "full"], ["Compact", "compact"]], states: ["All running well", "Loading", "Nothing deployed yet", "Didn't load"] },
+  "model-catalog": { root: ".fdmc", title: "Model catalog and playground", variants: [["Full", "full"], ["Models only", "catalog"], ["Playground only", "playground"]], states: ["Not asked yet", "Loading", "No models yet", "Didn't load"] },
+  "security-access": { root: ".fdsa", title: "Security and access", variants: [["Full", "full"], ["Compact", "compact"]], states: ["Everyone is safe", "Loading", "No one yet", "Didn't load"] },
 };
-const PARTS = Object.keys(PLAYGROUNDS);
+/** Whole screens are listed apart from the components. */
+const SCREENS = ["audit-log", "deployment-console", "model-catalog", "security-access"];
+const ALL = Object.keys(PLAYGROUNDS);
+const PARTS = ALL.filter((slug) => !SCREENS.includes(slug));
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
 const count = (sel) => page.$$eval(sel, (e) => e.length);
 const open = async (path, config) => {
@@ -348,6 +355,10 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   for (const [slug, root, head, next, row, opened] of [
     ["dataset-table", ".fdds", "th[data-col=name]", "th[data-col=count]", ".fdds-row:nth-child(4)", ".fdds-inside"],
     ["data-table", ".fddt", "th[data-col=format]", "th[data-col=count]", "[data-set=set_customers]", ".fddt-inside"],
+    ["audit-log", ".fdal", "th[data-col=by]", "th[data-col=area]", ".fdal-row:nth-child(5)", ".fdal-inside"],
+    ["deployment-console", ".fddc", "th[data-col=name]", "th[data-col=version]", ".fddc-row:last-child", ".fddc-inside"],
+    ["model-catalog", ".fdmc", "th[data-col=input]", "th[data-col=output]", ".fdmc-row:nth-child(5)", ".fdmc-row[data-open]"],
+    ["security-access", ".fdsa", "th[data-col=name]", "th[data-col=role]", ".fdsa-row:nth-child(4)", ".fdsa-inside"],
   ]) {
     await open(`/components/${slug}`); await sleep(400);
     const [c, n, r] = [`${root} ${head}`, `${root} ${next}`, `${root} ${row}`];
@@ -369,6 +380,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
     return { name: t.textContent, fits: r.getBoundingClientRect().width + (t.length > 5 ? 10 : 0) <= e.getBoundingClientRect().width + 0.5 };
   });
   const narrow = async (sel) => { await pull(sel, "x", -600); return letters(sel); };
+  await open("/components/data-table"); await sleep(400);
   const seen = [await narrow(".fddt-list th[data-col=name]"), await narrow(".fddt-list th[data-col=format]")];
   await open("/components/data-table"); await sleep(400);
   await page.click(`${card} [data-set=set_orders] button`); await sleep(400);
@@ -397,14 +409,139 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   }
 }
 
+/* ----------------------------------- Screens ----------------------------------- */
+{
+  // The same heading bar as the Dataset table, grey only for headings, and one blue tint for what is open or picked.
+  const bars = [];
+  for (const slug of ["dataset-table", ...SCREENS]) {
+    await open(`/components/${slug}`); await page.waitForSelector(`${card} ${PLAYGROUNDS[slug].root}-head button`);
+    bars.push(await page.$eval(`${card} ${PLAYGROUNDS[slug].root}`, (root, p) => {
+      const css = (e) => getComputedStyle(e); const at = (e) => e.getBoundingClientRect(); const f = at(root);
+      const title = root.querySelector(`${p}-head strong`); const main = [...root.querySelectorAll("button:not([role=switch])")].filter((b) => css(b).backgroundColor === "rgb(42, 75, 215)"); const block = root.querySelector(`${p}-inside > td, ${p}-play`);
+      return { bar: `${Math.round(at(title).left - f.left)} ${css(title).fontSize} ${css(title).fontWeight}, ${main.length} ${Math.round(f.right - at(main[0]).right)} ${root.querySelector(`${p}-head`).contains(main[0])}`, grey: css(root.querySelector("thead th")).backgroundColor, open: css(block).backgroundColor, edge: Math.abs(at(block).left - f.left) <= 1.5 && Math.abs(f.right - at(block).right) <= 1.5 };
+    }, PLAYGROUNDS[slug].root));
+  }
+  const [table, ...screens] = bars;
+  ok(`screens: the tables' heading bar and grey headings, and blue for what is open (${JSON.stringify(screens[0])})`, screens.every((b) => b.bar === table.bar && b.grey === table.grey && b.open === screens[0].open && b.open !== b.grey && b.edge));
+
+  const said = (t) => page.waitForFunction((x) => document.body.textContent.includes(x), { timeout: 3000 }, t).then(() => true, () => false);
+  const undo = async () => { await page.evaluate(() => [...document.querySelectorAll("button")].filter((b) => b.textContent === "Undo" && b.checkVisibility() && !b.closest("[data-preview-card] section")).pop().click()); await sleep(150); };
+  /** Everything a screen's checks need, with its own root and class prefix. */
+  const on = (root) => {
+    const at = `${card} ${root}`;
+    return {
+      at,
+      press: async (sel) => { await page.click(`${at} ${sel}`); await sleep(150); },
+      button: async (name, where = "") => { await page.$$eval(`${at} ${where} button`, (b, n) => b.find((e) => e.textContent.trim() === n || e.getAttribute("aria-label") === n).click(), name); await sleep(350); },
+      names: () => page.$$eval(`${at} ${root}-row ${root}-name > span`, (n) => n.map((e) => e.textContent).join()),
+      head: () => text(`${at} ${root}-head strong`),
+      inside: () => page.$eval(`${at} ${root}-inside`, (e) => e.textContent).catch(() => ""),
+      find: async (t) => { await page.type(`${at} ${root}-search input`, t); await sleep(120); },
+      // Menus put the focus on their first choice a moment after they open.
+      choose: async (sel, label) => {
+        await page.focus(`${at} ${sel}`); await page.keyboard.press("Enter"); await page.waitForSelector(`${root}-menu`); await sleep(80);
+        await page.$$eval(`${root}-menu [role=menuitemradio]`, (b, l) => b.find((e) => e.textContent === l).click(), label); await sleep(200);
+      },
+    };
+  };
+
+  {
+    await open("/components/audit-log"); await sleep(300);
+    const s = on(".fdal");
+    const first = await s.inside(); const h0 = await s.head();
+    await s.button("Check next"); const second = await s.inside(); const focused = await page.evaluate(() => document.activeElement.className);
+    await s.button("Check next"); await s.button("Check next");
+    ok(`audit log: ${h0}, and Check next goes through them and round again`, h0 === "3 of 12 changes to check" && first.includes("never signed in from Warsaw") && second !== first && second !== "" && focused === "fdal-name" && (await s.inside()) === first);
+    const tall = await page.$eval(`${s.at} .fdal-ask`, (e) => e.offsetHeight);
+    await s.button("Looks right"); const h1 = await s.head(); const kept = await s.inside(); const still = await page.$eval(`${s.at} .fdal-ask`, (e) => e.offsetHeight);
+    await s.button("Undo", ".fdal-ask"); const h2 = await s.head();
+    await s.button("Undo change"); const back = await text(`${s.at} .fdal-row`);
+    ok(`audit log: a check is written down (${h1}), can be taken back, and undoing a change is logged too (${back})`, h1 === "2 of 12 changes to check" && kept.includes("Looks right") && kept.includes("You, Today") && still === tall && h2 === h0 && back.startsWith("Put back Tomás Lindqvist"));
+    await open("/components/audit-log"); await sleep(300);
+    await s.choose("th[data-col=area] button", "Security"); const area = await page.$$eval(`${s.at} td[data-col=area]`, (c) => [...new Set(c.map((e) => e.textContent))].join()); const label = await text(`${s.at} th[data-col=area] button`);
+    await s.choose("th[data-col=by] button", "Amara Okafor"); const both = await s.names();
+    await s.find("zzz"); const none = await text(`${s.at} .fdal-none p`); await s.button("Show all changes"); const all = (await s.names()).split(",").length;
+    await s.button("Show earlier changes"); const more = (await s.names()).split(",").length;
+    await s.button("Download log");
+    ok(`audit log: headings filter it (${label}; ${both}), search says when nothing matches, and older ones load (${all} to ${more})`, area === "Security" && label === "Security" && both === "Replaced the key Nightly import" && none === "Nothing matches “zzz”." && more > all && (await said("would download")));
+  }
+
+  {
+    await open("/components/deployment-console"); await sleep(300);
+    const s = on(".fddc");
+    const h0 = await s.head();
+    const live = () => page.$$eval(`${s.at} .fddc-split > span`, (e) => e.map((x) => x.textContent.trim()).join());
+    const before = await live(); const box = await page.$eval(`${s.at} .fddc-split`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
+    await page.mouse.move(box.x + box.w * 0.75, box.y); await page.mouse.down(); await page.mouse.move(box.x + box.w * 0.6, box.y, { steps: 5 }); await page.mouse.move(box.x + box.w * 0.5, box.y, { steps: 5 }); await page.mouse.up(); await sleep(150);
+    const asks = await text(`${s.at} .fddc-apply p`); await s.button("Cancel"); const put = await live();
+    await page.focus(`${s.at} .fddc-split input`); await page.keyboard.press("ArrowRight"); await sleep(80); await s.button("Apply"); const split = await live();
+    ok(`deployments: dragging the traffic asks first (${asks}), Cancel puts it back and Apply moves it (${split})`, before === "v2.3 75%,v2.4 25%" && asks === "Send 50% to v2.4 and 50% to v2.3?" && put === before && split === "v2.3 80%,v2.4 20%" && (await said("The traffic of Call notes is split.")));
+    await s.button("Send all traffic to v2.3"); const one = await live(); const h1 = await s.head(); await undo(); const again = await live();
+    ok(`deployments: one version can take it all (${h0} to ${h1}), and it can be undone`, h0 === "3 of 5 models running well" && h1 === "4 of 5 models running well" && one === "v2.3 100%" && again === split);
+    await s.press('[data-deployment] td[data-col=version] [data-problem]'); const why = await s.inside(); await s.button("Try again");
+    const starts = await waitText(`${s.at} .fddc-row[data-open] td[data-col=version]`, "Starting"); const runs = await waitText(`${s.at} .fddc-row[data-open] td[data-col=version]`, "v", 8000);
+    await s.button("New deployment"); const made = (await s.names()).startsWith("Untitled model");
+    ok(`deployments: says why one couldn't start, Try again starts it, and New deployment adds one`, why.includes("Try again") && starts && runs && made && (await page.$$eval(`${s.at} [data-problem]`, (e) => e.filter((x) => x.textContent.includes("Couldn")).length)) === 0);
+    await s.press("th[data-col=errors] button"); const most = (await s.names()).split(",")[0]; await s.find("frank zzz"); const none = await text(`${s.at} .fddc-none p`);
+    ok(`deployments: sorts by errors (${most} first), and searches`, most === "Call notes" && none === "Nothing matches “frank zzz”.");
+  }
+
+  {
+    await open("/components/model-catalog"); await sleep(300);
+    const s = on(".fdmc");
+    const h0 = await s.head(); const cols = () => page.$$eval(`${s.at} .fdmc-answer > header b`, (b) => b.map((e) => e.textContent).join());
+    await s.button("Try Fern 2 Mini"); const three = await cols(); const full = await page.$eval(`${s.at} [data-model] button[aria-label="Try Plume"]`, (b) => b.disabled);
+    const wait = await page.$$eval(`${s.at} .fdmc-answer > p`, (p) => p.at(-1).textContent);
+    await s.press(".fdmc-head [data-kind=primary]"); const stop = await text(`${s.at} .fdmc-head [data-kind=primary]`);
+    const done = await page.waitForFunction((q) => document.querySelectorAll(`${q} .fdmc-answer > footer > span:first-child > span`).length === 6, { timeout: 10000 }, s.at).then(() => true, () => false);
+    ok(`models: picks up to three (${three}), and asks them together`, h0 === "2 of 7 models picked" && three === "Harbour Large,Harbour Small,Fern 2 Mini" && full && wait === "Not asked yet" && stop === "Stop" && done && (await text(`${s.at} .fdmc-head [data-kind=primary]`)) === "Ask 3 models");
+    await s.button("Use this model"); const used = await page.$$eval(`${s.at} .fdmc-used`, (e) => e.map((x) => x.closest("article").getAttribute("aria-label")).join()); await undo();
+    const was = await page.$$eval(`${s.at} .fdmc-used`, (e) => e.map((x) => x.closest("article").getAttribute("aria-label")).join());
+    await s.button("Take Harbour Large out", ".fdmc-answer"); const two = await cols();
+    ok(`models: one is put in use (${was} to ${used}) and back, and one can be taken out (${two})`, used === "Harbour Large" && was === "Harbour Small" && two === "Harbour Small,Fern 2 Mini");
+    const question = () => page.$eval(`${s.at} textarea`, (t) => t.value); const q0 = await question();
+    await page.focus(`${s.at} .fdmc-question header button`); await page.keyboard.press("Enter"); await page.waitForSelector(".fdmc-menu"); await sleep(80); await page.$$eval(".fdmc-menu [role=menuitemradio]", (b) => b.find((e) => e.getAttribute("aria-checked") === "false").click()); await sleep(200);
+    const q1 = await question();
+    await page.focus(`${s.at} textarea`); await page.keyboard.type("?"); await page.keyboard.down("Control"); await page.keyboard.press("Enter"); await page.keyboard.up("Control");
+    ok("models: an example fills the question, and a question of one's own is sent too", q1 !== q0 && q1 !== "" && (await said("Your own question would go to the models here.")));
+    await s.press("th[data-col=input] button"); const cheap = (await s.names()).split(",")[0]; await s.find("code"); const found = await s.names();
+    ok(`models: sorts by price (${cheap}) and finds what one is good at (${found})`, cheap === "Fern 2 Mini" && found === "Oblong Code");
+    await open("/components/model-catalog", { variant: "playground" });
+    await s.button("Take Harbour Large out"); await s.button("Take Harbour Small out");
+    ok("models: the playground says so when nothing is picked", (await text(`${s.at} .fdmc-play`)) === "Pick a model to ask it something.");
+  }
+
+  {
+    await open("/components/security-access"); await sleep(300);
+    const s = on(".fdsa");
+    const h0 = await s.head(); const cell = (id, col) => page.$eval(`${s.at} .fdsa-row[data-open] td[data-col=${col}]`, (e) => e.textContent);
+    const who = await s.inside();
+    await s.choose(".fdsa-row[data-open] td[data-col=role] button", "Viewer"); const role = await cell("", "role");
+    await s.choose(".fdsa-list .fdsa-field", "Can edit"); const grant = await text(`${s.at} .fdsa-list .fdsa-field`);
+    const d0 = await count(`${s.at} .fdsa-list [aria-label^="Sign out"]`); await s.press('.fdsa-list [aria-label^="Sign out"]'); const d1 = await count(`${s.at} .fdsa-list [aria-label^="Sign out"]`);
+    await s.button("Send reminder");
+    ok(`security: ${h0}; a role (${role}) and what someone can open (${grant}) change in place, and a device is signed out`, h0 === "5 of 7 sign in safely" && who.includes("hasn’t set up two-step sign-in") && role === "Viewer" && grant === "Can edit" && d1 === d0 - 1);
+    const n0 = (await s.names()).split(",").length; await s.button("Remove access"); const n1 = (await s.names()).split(",").length; await undo(); const n2 = (await s.names()).split(",").length;
+    await s.press(".fdsa-switch"); const off = await page.$eval(`${s.at} .fdsa-switch`, (e) => e.getAttribute("aria-checked")); const pass = await page.$$eval(`${s.at} td[data-col=sign]`, (c) => c.filter((e) => e.textContent === "Password and code").length); await s.press(".fdsa-switch");
+    await s.choose(".fdsa-rules .fdsa-field", "After a week");
+    ok("security: access is removed and given back, and the sign-in rules change", n1 === n0 - 1 && n2 === n0 && off === "false" && pass > 0 && (await text(`${s.at} .fdsa-rules .fdsa-field`)) === "After a week");
+    await s.button("Invite someone"); await page.keyboard.type("noor@example.com"); await page.keyboard.press("Enter"); await sleep(200);
+    const invited = (await s.names()).includes("Noor"); const back = await page.evaluate(() => document.activeElement.textContent);
+    await s.button("Invite someone"); await page.keyboard.press("Escape"); await sleep(100);
+    ok("security: invites someone, and Escape closes the form", invited && back === "Invite someone" && (await count(`${s.at} .fdsa-invite`)) === 0);
+    await s.press("th[data-col=sign] button"); const worst = (await s.names()).split(",").slice(0, 2).join(); await s.find("zzz"); const none = await text(`${s.at} .fdsa-none p`);
+    ok(`security: sorting by sign-in puts what needs fixing first (${worst})`, worst.includes("Sales dashboard") && none === "Nothing matches “zzz”.");
+  }
+}
+
 /* ---------------------------------- One look ----------------------------------- */
 {
   // docs/library-style.md: the same frame, text, buttons and headings on every component.
   const looks = {};
-  for (const slug of ["video-annotation", "label-timeline", "call-timeline", "agreement-meter", "transformation-trail", "dataset-table", "data-table"]) {
+  for (const slug of ALL) {
     await open(`/components/${slug}`);
-    await page.waitForSelector(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt)`);
-    looks[slug] = await page.$eval(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt)`, (root) => {
+    await page.waitForSelector(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdsa)`);
+    looks[slug] = await page.$eval(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdsa)`, (root) => {
       const s = getComputedStyle(root);
       const dark = [...root.querySelectorAll("button")].filter((b) => {
         const c = getComputedStyle(b);
@@ -415,8 +552,8 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
       });
       // A field that opens a menu holds a value, so it is written like one.
       const outlined = [...root.querySelectorAll("button:not([aria-haspopup])")].map((b) => getComputedStyle(b)).filter((c) => /inset$/.test(c.boxShadow) && c.height === "30px");
-      // Filled buttons are all the same blue with white text; links are that blue with no box.
-      const filled = [...root.querySelectorAll("button")].map((b) => getComputedStyle(b)).filter((c) => c.backgroundColor === "rgb(42, 75, 215)");
+      // A switch is not a button here. Filled buttons are all the same blue with white text; links are that blue with no box.
+      const filled = [...root.querySelectorAll("button:not([role=switch])")].map((b) => getComputedStyle(b)).filter((c) => c.backgroundColor === "rgb(42, 75, 215)");
       const links = [...root.querySelectorAll("button")].map((b) => getComputedStyle(b)).filter((c) => c.color === "rgb(42, 75, 215)" && c.boxShadow === "none");
       return { filled: filled.length, filledText: [...new Set(filled.map((c) => `${c.color} ${c.fontWeight} ${c.height} ${c.borderRadius}`))].join(), links: links.length, outlined: outlined.length, frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
     });
@@ -437,7 +574,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   const all = Object.entries(looks);
   const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading) || !l.filled || l.filledText !== "rgb(255, 255, 255) 500 30px 7px").map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
   ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled === 1 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));
-  ok(`library: ${all.length} components share one frame, text and buttons${odd.length ? ` (not ${odd.join("; ")})` : ""}`, all.length === 7 && !odd.length);
+  ok(`library: ${all.length} components share one frame, text and buttons${odd.length ? ` (not ${odd.join("; ")})` : ""}`, all.length === ALL.length && !odd.length);
 }
 
 /* ------------------------------- Label timelines ------------------------------- */
@@ -648,10 +785,10 @@ for (const [slug, T] of Object.entries({
   await open("/");
   const home = await page.evaluate(() => ({ lead: !!document.querySelector('[data-home="lead"] .fdva'), sidebar: !!document.querySelector("aside nav") }));
   const others = await cards('[data-home="components"]');
-  ok(`/ leads with a working Video annotation, then the other ${others.split(",").length}; no sidebar`, home.lead && others === PARTS.slice(1).join() && !home.sidebar);
+  ok(`/ leads with a working Video annotation, then the other ${others.split(",").length} and the screens; no sidebar`, home.lead && others === PARTS.slice(1).join() && (await cards('[data-home="screens"]')) === SCREENS.join() && !home.sidebar);
 
   await open("/components");
-  ok(`/components lists all ${PARTS.length}`, (await cards('[data-library="components"]')) === PARTS.join());
+  ok(`/components lists all ${PARTS.length}, then the ${SCREENS.length} screens`, (await cards('[data-library="components"]')) === PARTS.join() && (await cards('[data-library="screens"]')) === SCREENS.join());
   const still = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
   ok(`nothing in the gallery moves by itself (${still} running)`, still === 0);
   const reachable = await page.evaluate(() => [...document.querySelectorAll("[data-card] button, [data-card] input, [data-card] a")].filter((e) => !e.closest("[inert]") && !e.closest("h3, h2") && !e.matches("[data-card] > a")).length);
@@ -659,7 +796,7 @@ for (const [slug, T] of Object.entries({
 
   const nav = await titles('aside [data-nav-list="components"] a');
   const navText = await text("aside nav");
-  ok(`sidebar lists the components in order (${nav.join()})`, nav.join() === Object.values(PLAYGROUNDS).map((p) => p.title).join() && !/Screens|Overview|Data for AI/.test(navText));
+  ok(`sidebar lists the components in order (${nav.join()})`, nav.join() === PARTS.map((s) => PLAYGROUNDS[s].title).join() && (await titles('aside [data-nav-list="screens"] a')).join() === SCREENS.map((s) => PLAYGROUNDS[s].title).join() && !/Overview|Data for AI/.test(navText));
   for (const path of ["/", "/previews", "/components"]) {
     await open(path);
     ok(`${path} has no "soon" items`, !(await page.evaluate(() => /\bsoon\b|\bto come\b|not built yet/i.test(document.body.innerText))));
@@ -716,7 +853,7 @@ for (const [slug, T] of Object.entries({
 {
   await open("/previews");
   const tabs = await page.$$eval("[data-preview-tab]", (els) => els.map((e) => e.dataset.previewTab).join());
-  ok(`previews has a tab per component (${tabs})`, tabs === PARTS.join());
+  ok(`previews has a tab per component and screen (${tabs})`, tabs === ALL.join());
   await open("/previews/video-annotation");
   const demo = '[data-demo="video-annotation"]';
   await sleep(1500);
@@ -737,7 +874,7 @@ for (const [slug, T] of Object.entries({
 for (const [w, h] of [[768, 1024], [390, 844]]) {
   await page.setViewport({ width: w, height: h });
   const wide = [];
-  for (const path of ["/", "/components", "/previews", ...PARTS.map((p) => `/components/${p}`)]) {
+  for (const path of ["/", "/components", "/previews", ...ALL.map((p) => `/components/${p}`)]) {
     await open(path);
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) wide.push(path);
   }

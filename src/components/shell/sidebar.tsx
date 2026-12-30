@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { ChevronDown, LayoutGrid, Menu, Palette, PanelLeft, Play, Search, X, type LucideIcon } from "lucide-react";
-import { FOUNDATIONS, LIBRARY, hrefFor } from "@/registry/navigation";
+import { AppWindow, ChevronDown, LayoutGrid, Menu, Palette, PanelLeft, Play, Search, X, type LucideIcon } from "lucide-react";
+import { FOUNDATIONS, PARTS, SCREENS, hrefFor } from "@/registry/navigation";
 import { CommandPalette, openCommandPalette } from "@/components/shell/command-palette";
 import { cn } from "@/lib/cn";
 
@@ -121,7 +121,8 @@ function NavGroup({ id, title, href, icon: Icon, items, defaultOpen, onNavigate 
   );
 }
 
-const COMPONENT_LINKS = LIBRARY.map((i) => ({ href: hrefFor(i.slug), title: i.title }));
+const COMPONENT_LINKS = PARTS.map((i) => ({ href: hrefFor(i.slug), title: i.title }));
+const SCREEN_LINKS = SCREENS.map((i) => ({ href: hrefFor(i.slug), title: i.title }));
 const FOUNDATION_LINKS = FOUNDATIONS.map((i) => ({ href: `/foundations/${i.slug}`, title: i.title }));
 
 function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
@@ -159,6 +160,7 @@ function NavContent({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       </div>
       <nav className="scrollbar-thin flex-1 overflow-y-auto px-2.5 pb-8" aria-label="Library">
         <NavGroup id="components" title="Components" href="/components" icon={LayoutGrid} items={COMPONENT_LINKS} defaultOpen onNavigate={onNavigate} />
+        <NavGroup id="screens" title="Screens" icon={AppWindow} items={SCREEN_LINKS} defaultOpen onNavigate={onNavigate} />
         <NavLink href="/previews" icon={Play} active={pathname.startsWith("/previews")} onNavigate={onNavigate}>
           Previews
         </NavLink>

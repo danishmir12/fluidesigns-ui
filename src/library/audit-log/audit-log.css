@@ -1,0 +1,201 @@
+/* Fluidesigns Audit log. Every value is a custom property set by auditLogTokensToStyle(). */
+.fdal {
+  --fdal-radius: 12px;
+  --fdal-pad: 18px;
+  --fdal-font: 13px;
+  --fdal-row: 44px;
+  --fdal-panel: 7px;
+  --fdal-bg: #ffffff;
+  --fdal-border: #e6e6e8;
+  --fdal-text: #17181c;
+  --fdal-muted: #696b73;
+  --fdal-primary: #2a4bd7;
+  --fdal-on-primary: #ffffff;
+  --fdal-attention: #a94a14;
+  --fdal-problem: #c8321f;
+  --fdal-pressed: color-mix(in srgb, var(--fdal-primary) 86%, #000);
+  --fdal-soft: color-mix(in srgb, var(--fdal-text) 6%, var(--fdal-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdal-band: color-mix(in srgb, var(--fdal-text) 3%, var(--fdal-bg));
+  --fdal-tint: color-mix(in srgb, var(--fdal-primary) 8%, var(--fdal-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdal-pad);
+  border: 1px solid var(--fdal-border);
+  border-radius: var(--fdal-radius);
+  background: var(--fdal-bg);
+  color: var(--fdal-text);
+  font-size: var(--fdal-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdal *, .fdal *::before, .fdal *::after { box-sizing: border-box; }
+.fdal :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdal svg { flex: none; width: 14px; height: 14px; }
+.fdal button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdal button:not(:disabled) { cursor: pointer; }
+.fdal :focus-visible { outline: 2px solid var(--fdal-primary); outline-offset: 2px; }
+.fdal b { font-weight: 500; }
+.fdal-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fdal [data-quiet], .fdal time { color: var(--fdal-muted); }
+.fdal [data-problem] { color: var(--fdal-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdal .fdal-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdal-bg); box-shadow: inset 0 0 0 1px var(--fdal-border); color: var(--fdal-text); font-weight: 500; white-space: nowrap; }
+.fdal-btn:hover:not(:disabled) { background: var(--fdal-soft); }
+.fdal-btn:disabled { opacity: 0.45; }
+.fdal .fdal-btn[data-kind="primary"] { background: var(--fdal-primary); box-shadow: none; color: var(--fdal-on-primary); }
+.fdal .fdal-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdal-pressed); }
+.fdal .fdal-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdal-primary); }
+.fdal .fdal-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fdal-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdal-head > p { flex: 1; min-width: 0; color: var(--fdal-muted); }
+.fdal-head strong, .fdal-message strong { display: block; color: var(--fdal-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.fdal-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdal-border); color: var(--fdal-muted); cursor: text; }
+.fdal-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdal-primary); }
+.fdal .fdal-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fdal-text); font: inherit; text-overflow: ellipsis; }
+.fdal-search > input::placeholder { color: var(--fdal-muted); opacity: 1; }
+.fdal .fdal-search > button { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; border-radius: 5px; }
+.fdal-search > button:hover { color: var(--fdal-text); }
+
+/* The table runs to the frame on every side, so its lines hold everything in place. */
+.fdal-table { --corner: calc(var(--fdal-radius) - 1px); width: calc(100% + var(--fdal-pad) * 2); margin: 0 calc(var(--fdal-pad) * -1) calc(var(--fdal-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+.fdal-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
+.fdal-table > * > tr > :first-child { padding-left: var(--fdal-pad); }
+.fdal-table > * > tr > :last-child { padding-right: var(--fdal-pad); }
+.fdal-table > tbody > tr > td { border-bottom: 1px solid var(--fdal-border); }
+.fdal-table > tbody > tr:last-child > td { border-bottom: 0; }
+.fdal-table:first-child { margin-top: calc(var(--fdal-pad) * -1); }
+.fdal-table:first-child > thead > tr > th { border-top: 0; }
+.fdal-table:first-child > thead > tr > :first-child { border-top-left-radius: var(--corner); }
+.fdal-table:first-child > thead > tr > :last-child { border-top-right-radius: var(--corner); }
+.fdal-table > thead > tr > th { position: relative; height: 36px; border: solid var(--fdal-border); border-width: 1px 0; background: var(--fdal-band); color: var(--fdal-muted); }
+.fdal thead th > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fdal thead th > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fdal thead th > button:is(:hover:not(:disabled), [data-state="open"]) { color: var(--fdal-text); }
+.fdal thead th > button > svg { width: 12px; height: 12px; }
+
+.fdal-row { position: relative; cursor: pointer; }
+.fdal-row > td { height: var(--fdal-row); font-variant-numeric: tabular-nums; }
+.fdal-row > td > div { overflow: hidden; text-overflow: ellipsis; }
+/* One highlight behind the whole row: a background per cell leaves seams between them. */
+.fdal-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fdal-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
+.fdal-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fdal-text) 3.5%, var(--fdal-bg)); }
+.fdal-row[data-open] > td:first-child::before { background: var(--fdal-tint); }
+.fdal-row > [data-col="name"] > div { display: flex; align-items: center; gap: 9px; }
+.fdal .fdal-name { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
+.fdal-name > span { overflow: hidden; text-overflow: ellipsis; }
+.fdal-who { display: flex; align-items: center; gap: 7px; }
+.fdal-who > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The edges people drag: between two headings, and under a row */
+.fdal-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fdal-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fdal-border); opacity: 0; transition: opacity 0.12s ease; }
+.fdal-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fdal-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fdal-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fdal-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fdal thead:hover .fdal-edge::after { opacity: 1; }
+.fdal .fdal-edge:is(:hover, [data-held])::after { background: var(--fdal-primary); opacity: 1; }
+
+.fdal-face { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e9eaee; color: #15161a; font-size: 10px; font-style: normal; font-weight: 600; object-fit: cover; }
+.fdal .fdal-face > svg { width: 11px; height: 11px; }
+
+.fdal [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fdal-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fdal-menu [role="menuitemradio"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fdal-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
+.fdal-menu [role="menuitemradio"] svg { display: block; color: var(--fdal-primary); }
+.fdal-menu [data-highlighted] { background: #f1f1f2; }
+.fdal-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fdal-panel, .fdal .fdal-list { overflow: hidden; border: 1px solid var(--fdal-border); border-radius: var(--fdal-panel); background: var(--fdal-bg); }
+.fdal-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdal-border); background: var(--fdal-band); }
+.fdal h4 { color: var(--fdal-muted); font-size: 1em; font-weight: 400; }
+.fdal .fdal-list { display: grid; grid-template-columns: var(--cols); column-gap: 14px; }
+.fdal-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.fdal-list > li:first-child { min-height: 34px; background: var(--fdal-band); color: var(--fdal-muted); }
+.fdal-list > li + li { border-top: 1px solid var(--fdal-border); }
+.fdal-list > li > * { min-width: 0; overflow-wrap: anywhere; }
+
+.fdal-table > tbody > .fdal-wait > td { height: var(--fdal-row); }
+.fdal-wait span { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fdal-soft); }
+.fdal-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdal-soft); }
+.fdal-table > tbody > .fdal-none > td { height: calc(var(--fdal-row) * 3); text-align: center; white-space: normal; }
+.fdal-none p { margin-bottom: 10px; overflow-wrap: anywhere; }
+.fdal-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdal-message > p { color: var(--fdal-muted); }
+.fdal-name > svg { color: var(--fdal-muted); transition: transform 0.18s ease; }
+.fdal-name[aria-expanded="true"] > svg { color: var(--fdal-primary); transform: rotate(180deg); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fdal-table > tbody > .fdal-row[data-open] > td { border-bottom-color: transparent; }
+.fdal-table > tbody > .fdal-inside > td { padding: 0; background: var(--fdal-tint); white-space: normal; }
+.fdal-table > tbody > .fdal-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
+.fdal-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fdal-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fdal-inside > td > div > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fdal-pad) var(--fdal-pad); }
+/* Room for the focus ring at the edge of what is clipped. */
+.fdal-inside :focus-visible { outline-offset: -2px; }
+@keyframes fdal-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.fdal-about { display: flex; align-items: center; gap: 8px 14px; min-height: 30px; }
+.fdal-about > p { flex: 1; min-width: 0; color: var(--fdal-muted); text-wrap: pretty; }
+
+.fdal-table > * > tr > [data-col="by"] { width: 10.5em; }
+.fdal-table > * > tr > [data-col="area"] { width: 9em; }
+.fdal-table > * > tr > [data-col="at"] { width: calc(11.2em + var(--fdal-pad)); }
+.fdal-head > [data-kind="link"] { margin-right: 8px; }
+/* A heading that filters says what it is set to. */
+.fdal thead th > button[data-on] { color: var(--fdal-primary); font-weight: 500; }
+.fdal .fdal-name { font-weight: 400; }
+.fdal-todo { flex: none; color: var(--fdal-attention); }
+
+/* The question about a change, and the answer once it is given, in the same place at the same height */
+.fdal-ask { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; }
+.fdal-ask > p { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; }
+.fdal-ask > p > svg { color: var(--fdal-primary); }
+.fdal-about > p > span { display: block; overflow-wrap: anywhere; }
+.fdal-about > p > span:not([data-quiet]) { color: var(--fdal-text); }
+.fdal [data-none] { color: var(--fdal-muted); }
+.fdal-table > tbody > .fdal-end > td { height: var(--fdal-row); }
+
+@container (min-width: 700.02px) {
+  .fdal-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
+@container (max-width: 700px) {
+  /* Only the tray is left of Download log. */
+  .fdal-head > [data-kind="link"] { gap: 0; margin: 0; font-size: 0; }
+  .fdal-table .fdal-edge[data-along="x"] { display: none; }
+  /* Folded away, not removed: what is open still spans every column. */
+  .fdal-table > * > tr > :is([data-col="area"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fdal-table > * > tr > :is([data-col="area"]) > * { display: none; }
+}
+@container (max-width: 560px) {
+  .fdal-head { flex-wrap: wrap; }
+  .fdal-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fdal-search { flex: 1; width: 0; }
+  .fdal-table > * > tr > :is([data-col="by"], [data-col="area"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fdal-table > * > tr > :is([data-col="by"], [data-col="area"]) > * { display: none; }
+  .fdal-table > tbody > .fdal-row > td { padding-block: 9px; }
+  .fdal-name > span { white-space: normal; }
+  .fdal-list > li:first-child { display: none; }
+  .fdal-list > li:nth-child(2) { border: 0; }
+  .fdal-list > li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; }
+  .fdal-list > li > :first-child { flex: 1 0 100%; }
+  .fdal-about { flex-wrap: wrap; }
+  .fdal-about > p { flex-basis: 100%; }
+  .fdal-head > .fdal-btn { order: 1; }
+  .fdal-table > * > tr > [data-col="at"] { width: calc(8em + var(--fdal-pad)); }
+  .fdal-row > [data-col="at"] { white-space: normal; }
+  .fdal-row > [data-col="name"] > div { flex-wrap: wrap; gap: 2px 9px; }
+  /* The headings are folded away here, so each value says which one it is. */
+  .fdal-list .fdal-hidden { position: static; width: auto; height: auto; margin: 0; clip-path: none; color: var(--fdal-muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdal *, .fdal *::after { animation: none !important; transition: none !important; }
+}
