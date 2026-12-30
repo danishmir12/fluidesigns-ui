@@ -1,9 +1,10 @@
 /* Fluidesigns Video annotation. Every value is a custom property set by videoAnnotationTokensToStyle(). */
 .fdva {
   --fdva-radius: 12px;
+  --fdva-pad: 18px;
   --fdva-font: 13px;
   --fdva-strip: 40px;
-  --fdva-lane: 28px;
+  --fdva-lane: 40px;
   --fdva-names: 104px;
   --fdva-line: 2px;
   --fdva-bg: #ffffff;
@@ -16,6 +17,9 @@
   --fdva-tint: color-mix(in srgb, var(--fdva-primary) 8%, var(--fdva-bg));
   --fdva-accent: #ee4023;
   --fdva-ink: #15161a;
+  --fdva-corner: calc(var(--fdva-radius) - 1px);
+  /* Behind the times and headings. */
+  --fdva-band: color-mix(in srgb, var(--fdva-text) 3%, var(--fdva-bg));
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -38,11 +42,15 @@
 .fdva button:not(:disabled) { cursor: pointer; }
 .fdva :focus-visible { outline: 2px solid var(--fdva-primary); outline-offset: 2px; }
 
+/* What it comes down to, then the one thing to do next */
+.fdva-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 14px var(--fdva-pad); border-bottom: 1px solid var(--fdva-border); }
+.fdva-head > strong { min-width: 0; font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.fdva-wait { width: 230px; height: 28px; border-radius: 5px; background: color-mix(in srgb, var(--fdva-text) 6%, var(--fdva-bg)); }
+
 /* The frame */
 .fdva-stage {
   position: relative;
   overflow: hidden;
-  border-radius: calc(var(--fdva-radius) - 1px) calc(var(--fdva-radius) - 1px) 0 0;
   background: #1c1d21;
   touch-action: none;
 }
@@ -172,7 +180,7 @@
 .fdva .fdva-notice button:hover { background: var(--fdva-pressed); }
 
 /* Controls */
-.fdva-bar { display: flex; align-items: center; gap: 2px; padding: 6px 8px 4px; }
+.fdva-bar { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 calc(var(--fdva-pad) - 7px); }
 .fdva .fdva-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 30px; min-width: 30px; border-radius: 6px; }
 .fdva-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .fdva-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fdva-text) 7%, transparent); }
@@ -186,28 +194,35 @@
 .fdva .fdva-keys .fdva-btn { min-width: 24px; }
 .fdva-keys .fdva-btn:nth-child(2) svg { width: 13px; height: 13px; }
 .fdva-keys .fdva-btn[data-on] svg { color: var(--fdva-primary); fill: currentColor; }
-.fdva .fdva-new { gap: 5px; margin-left: 4px; padding: 0 11px 0 8px; border-radius: 7px; background: var(--fdva-primary); color: var(--fdva-on-primary); font-weight: 500; }
+.fdva .fdva-new { gap: 6px; padding: 0 11px; border-radius: 7px; background: var(--fdva-primary); color: var(--fdva-on-primary); font-weight: 500; }
 .fdva .fdva-new:hover:not(:disabled) { background: var(--fdva-pressed); }
 .fdva-new svg { width: 14px; height: 14px; }
 .fdva-float .fdva-play svg { color: inherit; }
 .fdva-float { position: absolute; bottom: 8px; left: 8px; display: flex; align-items: center; padding-right: 6px; border-radius: 7px; background: rgb(18 19 23 / 0.72); color: #fff; }
 .fdva .fdva-float .fdva-btn:hover { background: rgb(255 255 255 / 0.14); }
 
-/* Time: filmstrip, a row per object, one playhead through both */
-.fdva-time { position: relative; padding: 2px 12px 10px; }
+/* Time: a band of times from edge to edge, then the filmstrip and a row per object under one playhead */
+.fdva-time { position: relative; }
 .fdva[data-variant="editor"] .fdva-time { --names: var(--fdva-names); }
-.fdva-strip { position: relative; display: flex; height: var(--fdva-strip); margin-left: var(--names, 0px); overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fdva-text) 9%, var(--fdva-bg)); cursor: ew-resize; touch-action: none; }
+.fdva-ruler { display: flex; height: 30px; padding: 0 var(--fdva-pad); border-block: 1px solid var(--fdva-border); background: var(--fdva-band); color: var(--fdva-muted); line-height: 28px; }
+.fdva-ruler > span { flex: none; width: var(--names); }
+.fdva-ruler > div { position: relative; flex: 1; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+.fdva-ruler > div > span { position: absolute; white-space: nowrap; }
+.fdva-strip { position: relative; display: flex; height: var(--fdva-strip); margin: 12px var(--fdva-pad) 12px calc(var(--fdva-pad) + var(--names, 0px)); overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fdva-text) 9%, var(--fdva-bg)); cursor: ew-resize; touch-action: none; }
+.fdva[data-variant="strip"] .fdva-time { padding-bottom: calc(var(--fdva-pad) - 12px); }
 .fdva-strip > span { flex: 1; background-repeat: no-repeat; }
 .fdva-strip > span + span { box-shadow: -1px 0 0 rgb(0 0 0 / 0.25); }
 .fdva[data-status="loading"] .fdva-strip > span { visibility: hidden; }
 
-.fdva-lanes { margin: 6px 0 0; padding: 0; list-style: none; }
-.fdva-lanes > li { position: relative; display: flex; height: var(--fdva-lane); }
-.fdva-lanes > li::before { content: ""; position: absolute; inset: 0 -6px; border-radius: 5px; }
-.fdva:not([data-dragging]) .fdva-lanes > li[data-hovered]::before { background: color-mix(in srgb, var(--fdva-text) 4%, transparent); }
+.fdva-lanes { margin: 0; padding: 0; list-style: none; }
+.fdva-lanes > li { position: relative; display: flex; height: var(--fdva-lane); padding: 0 var(--fdva-pad); border-top: 1px solid var(--fdva-border); }
+.fdva-lanes > li::before { content: ""; position: absolute; inset: 0; }
+.fdva-lanes > li:last-child::before { border-radius: 0 0 var(--fdva-corner) var(--fdva-corner); }
+.fdva:not([data-dragging]) .fdva-lanes > li[data-hovered]::before { background: color-mix(in srgb, var(--fdva-text) 3.5%, transparent); }
 .fdva .fdva-lanes > li[data-selected]::before { background: var(--fdva-tint); }
-.fdva .fdva-name { position: relative; display: flex; flex: none; align-items: center; gap: 8px; width: var(--fdva-names); padding-right: 10px; border-radius: 4px; text-align: left; }
-.fdva-name i { flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.fdva .fdva-name { position: relative; display: flex; flex: none; align-items: center; gap: 8px; width: var(--fdva-names); padding-right: 10px; border-radius: 4px; font-weight: 500; text-align: left; }
+/* A stroke of its colour, not a square: those look like checkboxes. */
+.fdva-name i { flex: none; width: 4px; height: 16px; border-radius: 2px; background: var(--c); }
 .fdva-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fdva-lanes > li[data-off] .fdva-name span { color: var(--fdva-muted); }
 .fdva-lane { --bar: color-mix(in oklab, var(--c) 74%, #1b1c20); position: relative; flex: 1; min-width: 0; cursor: pointer; touch-action: none; }
@@ -230,8 +245,9 @@
 .fdva-lanes > li[data-selected] .fdva-key:is(:hover, [data-here])::after { background: var(--fdva-primary); border-color: var(--fdva-primary); }
 .fdva-lanes > li.fdva-none { align-items: center; color: var(--fdva-muted); }
 
-.fdva-playhead { position: absolute; top: -1px; bottom: 10px; left: calc(12px + var(--names, 0px) + (100% - 24px - var(--names, 0px)) * var(--fdva-at)); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fdva-accent); pointer-events: none; }
-.fdva-playhead::before { content: ""; position: absolute; top: -3px; left: -4px; width: 10px; height: 9px; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 100%, 0 50%); border-radius: 1px; }
+/* It hangs from the times, so it never covers one. */
+.fdva-playhead { position: absolute; top: 29px; bottom: 0; left: calc(var(--fdva-pad) + var(--names, 0px) + (100% - 2 * var(--fdva-pad) - var(--names, 0px)) * var(--fdva-at)); width: 2px; margin-left: -1px; background: var(--fdva-accent); pointer-events: none; }
+.fdva-playhead::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 7px; border-radius: 2px 2px 4px 4px; background: inherit; }
 
 /* Narrow */
 @container (max-width: 460px) {

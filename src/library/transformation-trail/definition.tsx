@@ -48,7 +48,7 @@ export const transformationTrailDefinition = kitDefinition({
       controls: [
         { type: "slider", key: "radius", label: "Radius", min: 0, max: 26, unit: "px" },
         { type: "slider", key: "padding", label: "Padding", min: 8, max: 32, unit: "px" },
-        { type: "slider", key: "listWidth", label: "List width", min: 260, max: 420, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "listWidth", label: "List width", min: 280, max: 440, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "rowHeight", label: "Row height", min: 30, max: 56, unit: "px" },
         { type: "slider", key: "rowRadius", label: "Row radius", min: 0, max: 16, unit: "px" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
@@ -103,7 +103,7 @@ export const transformationTrailDefinition = kitDefinition({
     { name: "stepId / defaultStepId / onStepChange", type: "string / (id: string) => void", description: "The picked step. Starts on the last one." },
     { name: "verifyStep", type: "(step, previous) => boolean | Promise<boolean>", description: "Checks one link of the chain. The default compares the stored fingerprints." },
     { name: "onVerified", type: "({ ok, editedId? }) => void", description: "Called when the check ends." },
-    { name: "onDownload", type: "() => void", description: "Adds a Download record button." },
+    { name: "onDownload", type: "() => void", description: "Adds a Download record link." },
     { name: "onOpenStep", type: "(step) => void", description: "Adds a link to the items as they were after the picked step." },
     { name: "variant", type: '"full" | "compact"', default: '"full"', description: "With the picked step, or the steps alone. Compact is only to read unless onStepChange is given." },
     { name: "size", type: '"sm" | "md" | "lg"', default: '"md"', description: "Text, padding, list width and row height." },

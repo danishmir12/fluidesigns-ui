@@ -7,9 +7,10 @@ import "./video-annotation.css";
 
 export const VIDEO_ANNOTATION_BASE_TOKENS: VideoAnnotationTokens = {
   radius: 12,
+  padding: 18,
   fontSize: 13,
   stripHeight: 40,
-  laneHeight: 28,
+  laneHeight: 40,
   nameWidth: 104,
   lineWidth: 2,
   background: "#ffffff",
@@ -22,9 +23,9 @@ export const VIDEO_ANNOTATION_BASE_TOKENS: VideoAnnotationTokens = {
 };
 
 export const VIDEO_ANNOTATION_SIZES: Record<VideoAnnotationSize, Partial<VideoAnnotationTokens>> = {
-  sm: { radius: 10, fontSize: 12, stripHeight: 30, laneHeight: 24, nameWidth: 88 },
-  md: { radius: 12, fontSize: 13, stripHeight: 40, laneHeight: 28, nameWidth: 104 },
-  lg: { radius: 14, fontSize: 14, stripHeight: 52, laneHeight: 34, nameWidth: 128 },
+  sm: { padding: 14, fontSize: 12, stripHeight: 30, laneHeight: 34, nameWidth: 88 },
+  md: { padding: 18, fontSize: 13, stripHeight: 40, laneHeight: 40, nameWidth: 104 },
+  lg: { padding: 22, fontSize: 14.5, stripHeight: 52, laneHeight: 46, nameWidth: 128 },
 };
 
 export const VIDEO_ANNOTATION_VARIANTS: Record<VideoAnnotationVariant, { label: string; description: string }> = {
@@ -41,6 +42,7 @@ export function videoAnnotationTokensToStyle(t: Partial<VideoAnnotationTokens>):
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
     "--fdva-radius": px(t.radius),
+    "--fdva-pad": px(t.padding),
     "--fdva-font": px(t.fontSize),
     "--fdva-strip": px(t.stripHeight),
     "--fdva-lane": px(t.laneHeight),
@@ -608,6 +610,9 @@ export function VideoAnnotation({
   const pixels = measured && sizeText(measured, aspectRatio);
 
   const slots = filmstrip && stripWidth ? Math.max(1, Math.round(stripWidth / (t.stripHeight * aspectRatio))) : 0;
+  // A time every 76px or more, on whole seconds.
+  const every = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((s) => (s / duration) * stripWidth >= 76) ?? 600;
+  const ticks = stripWidth ? Array.from({ length: Math.floor(duration / every) + 1 }, (_, i) => i * every).filter((s) => ((duration - s) / duration) * stripWidth > 34) : [];
   const PlayIcon = playing ? Pause : Play;
   const playButton = (
     <button type="button" className="fdva-btn fdva-play" onClick={toggle} disabled={!ready} aria-label={playing ? "Pause" : "Play"}>
@@ -631,6 +636,17 @@ export function VideoAnnotation({
       tabIndex={-1}
       onKeyDown={onKey}
     >
+      {variant !== "frame" && (
+        <header className="fdva-head">
+          {state === "loading" ? <span className="fdva-wait" /> : <strong>{list.length ? `${list.length} ${list.length === 1 ? "thing" : "things"} labelled` : "Nothing labelled yet"}</strong>}
+          {!readOnly && state !== "error" && (
+            <button type="button" className="fdva-btn fdva-new" disabled={!ready} title="Add a box, or drag on the frame" onClick={() => add({ x: 0.42, y: 0.38, w: 0.16, h: 0.24 }, hold())}>
+              <Plus aria-hidden />
+              Add box
+            </button>
+          )}
+        </header>
+      )}
       <div
         ref={stageRef}
         className="fdva-stage"
@@ -796,15 +812,19 @@ export function VideoAnnotation({
                 <button type="button" className="fdva-btn" disabled={!ready || !past.length} aria-label="Undo" title="Undo" onClick={undo}>
                   <Undo2 aria-hidden />
                 </button>
-                <button type="button" className="fdva-btn fdva-new" disabled={!ready} title="Add a box, or drag on the frame" onClick={() => add({ x: 0.42, y: 0.38, w: 0.16, h: 0.24 }, hold())}>
-                  <Plus aria-hidden />
-                  Box
-                </button>
               </>
             )}
           </div>
 
           <div className="fdva-time">
+            <div className="fdva-ruler" aria-hidden>
+              {variant === "editor" && <span>Labelled</span>}
+              <div>
+                {ticks.map((s) => (
+                  <span key={s} style={{ left: pct(s / duration) }}>{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`}</span>
+                ))}
+              </div>
+            </div>
             <div
               ref={stripRef}
               className="fdva-strip"

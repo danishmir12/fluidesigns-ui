@@ -1,6 +1,7 @@
 /* Fluidesigns Label timeline. Every value is a custom property set by labelTimelineTokensToStyle(). */
 .fdlt {
   --fdlt-radius: 12px;
+  --fdlt-pad: 18px;
   --fdlt-font: 13px;
   --fdlt-picture: 408px;
   --fdlt-media: 48px;
@@ -16,6 +17,9 @@
   --fdlt-tint: color-mix(in srgb, var(--fdlt-primary) 8%, var(--fdlt-bg));
   --fdlt-accent: #ee4023;
   --fdlt-ink: #15161a;
+  --fdlt-soft: color-mix(in srgb, var(--fdlt-text) 6%, var(--fdlt-bg));
+  /* Behind the moment being looked at, the times and headings. */
+  --fdlt-band: color-mix(in srgb, var(--fdlt-text) 3%, var(--fdlt-bg));
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -37,33 +41,35 @@
 .fdlt button:not(:disabled) { cursor: pointer; }
 .fdlt :focus-visible { outline: 2px solid var(--fdlt-primary); outline-offset: 2px; }
 
-/* The moment: its picture or its words, and what it is */
-.fdlt-top { display: flex; gap: 24px; padding: 14px 14px 4px; }
-.fdlt-picture { position: relative; flex: none; width: var(--fdlt-picture); max-width: 58%; overflow: hidden; border-radius: 6px; background: #1c1d21; }
+/* What it comes down to, then the one thing to do next */
+.fdlt-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 14px var(--fdlt-pad); }
+.fdlt-head > strong { min-width: 0; font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.fdlt-wait { width: 230px; height: 28px; border-radius: 5px; background: var(--fdlt-soft); }
+
+/* The moment: a band across the frame with its picture or its words, and what it is */
+.fdlt-top { display: flex; gap: 18px; padding: var(--fdlt-pad); border-block: 1px solid var(--fdlt-border); background: var(--fdlt-band); }
+.fdlt-picture { position: relative; flex: none; align-self: flex-start; width: var(--fdlt-picture); max-width: 56%; overflow: hidden; border-radius: 7px; background: #1c1d21; }
 .fdlt-picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fdlt .fdlt-expand { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: rgb(18 19 23 / 0.66); color: #fff; }
 .fdlt .fdlt-expand:hover { background: rgb(18 19 23 / 0.86); }
 .fdlt-expand svg { width: 15px; height: 15px; }
 .fdlt-expand:focus-visible { outline-color: #fff; }
-/* Full width: the question goes in a row under the picture. */
-.fdlt[data-expanded] .fdlt-top { flex-direction: column; gap: 12px; }
+/* Full width: the question goes under the picture. */
+.fdlt[data-expanded] .fdlt-top { flex-direction: column; gap: 14px; }
 .fdlt[data-expanded] .fdlt-picture { width: 100%; max-width: none; }
-.fdlt[data-expanded] .fdlt-moment { flex: none; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 8px 16px; min-height: 40px; }
-.fdlt[data-expanded] .fdlt-record { flex-flow: row wrap; gap: 4px 18px; min-height: 0; }
-.fdlt[data-expanded] .fdlt-answers { flex: 1; flex-direction: row; max-width: 440px; }
+.fdlt[data-expanded] .fdlt-moment { flex: none; }
 .fdlt[data-status="loading"] .fdlt-picture { background: color-mix(in srgb, var(--fdlt-text) 7%, var(--fdlt-bg)); }
 
+.fdlt-script { flex: 1; min-width: 0; align-self: flex-start; overflow: hidden; border: 1px solid var(--fdlt-border); border-radius: 7px; background: var(--fdlt-bg); }
 .fdlt-words {
   position: relative;
-  flex: 1;
-  min-width: 0;
   height: calc(var(--fdlt-font) * 13.8);
   overflow-y: auto;
   scrollbar-width: none;
   mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
 }
 .fdlt-words::-webkit-scrollbar { display: none; }
-.fdlt .fdlt-words > button { display: flex; width: 100%; padding: 4px 0; color: var(--fdlt-muted); font-size: 1.24em; line-height: 1.35; opacity: 0.72; transition: opacity 0.2s, color 0.2s; }
+.fdlt .fdlt-words > button { display: flex; width: 100%; padding: 4px 12px; color: var(--fdlt-muted); font-size: 1.24em; line-height: 1.35; opacity: 0.72; transition: opacity 0.2s, color 0.2s; }
 /* Room to bring the first and last line to the middle. */
 .fdlt-words > button:first-child { margin-top: calc(var(--fdlt-font) * 6); }
 .fdlt-words > button:last-child { margin-bottom: calc(var(--fdlt-font) * 6); }
@@ -73,30 +79,29 @@
 .fdlt-words > button[data-now] > span { font-weight: 400; }
 .fdlt-words > button:focus-visible { outline-offset: -2px; border-radius: 4px; }
 
-.fdlt-moment { display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; min-width: 0; }
-.fdlt-words + .fdlt-moment { flex: 0 0 232px; }
-.fdlt-quiet { display: flex; align-items: center; gap: 8px; color: var(--fdlt-muted); }
+.fdlt-moment { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.fdlt-script + .fdlt-moment { flex: 0 0 290px; }
+.fdlt-quiet { color: var(--fdlt-muted); }
 .fdlt-pick { position: relative; display: inline-flex; }
-.fdlt .fdlt-name { display: inline-flex; align-items: center; gap: 9px; font-weight: 550; }
+.fdlt .fdlt-name { display: inline-flex; align-items: center; gap: 6px; height: 26px; border-radius: 3px; font-weight: 550; }
 .fdlt-name svg { width: 14px; height: 14px; color: var(--fdlt-muted); }
-.fdlt-top .fdlt-name { font-size: 1.62em; letter-spacing: -0.015em; }
-.fdlt-top .fdlt-name svg { width: 17px; height: 17px; margin-left: -3px; }
+.fdlt-top .fdlt-name, .fdlt-ask { font-size: 1.24em; letter-spacing: -0.01em; }
+.fdlt-ask { font-weight: 550; line-height: 26px; }
 
-.fdlt-ask { font-size: 1.24em; font-weight: 550; letter-spacing: -0.01em; }
-.fdlt-final { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.fdlt-answers { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 264px; }
-.fdlt .fdlt-answers > button { display: flex; align-items: center; gap: 9px; width: 100%; height: 38px; padding: 0 8px 0 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fdlt-border); font-weight: 500; }
-.fdlt-answers > button:hover:not(:disabled) { background: var(--fdlt-tint); box-shadow: inset 0 0 0 1px var(--fdlt-primary); }
-/* What reviewers marked, once it is settled: plain lines, nothing to press.
-   As tall as the choices were, so nothing moves. */
-.fdlt .fdlt-record { display: flex; flex-direction: column; gap: 6px; max-width: 100%; min-height: calc(var(--fdlt-n) * 44px - 6px); margin: 0; padding: 0; list-style: none; }
-.fdlt-record li { display: flex; align-items: center; gap: 8px; min-height: 24px; white-space: nowrap; }
-.fdlt-record b { font-weight: 500; }
+/* What reviewers marked. A row each: something to choose until it is settled, a plain record after.
+   Rows are the same height either way, so nothing moves. */
+.fdlt-panel { width: 100%; overflow: hidden; border: 1px solid var(--fdlt-border); border-radius: 7px; background: var(--fdlt-bg); }
+.fdlt-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 12px; background: var(--fdlt-band); color: var(--fdlt-muted); white-space: nowrap; }
+.fdlt-panel :focus-visible { outline-offset: -2px; }
+.fdlt .fdlt-record { margin: 0; padding: 0; list-style: none; }
+.fdlt .fdlt-answers > button, .fdlt-record li { display: flex; align-items: center; gap: 9px; width: 100%; height: 48px; padding: 0 12px; border-top: 1px solid var(--fdlt-border); white-space: nowrap; }
+.fdlt-panel b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; }
+.fdlt-answers > button > span:last-child { display: flex; align-items: center; height: 30px; margin-left: auto; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdlt-border); font-weight: 500; }
+.fdlt-answers > button:hover { background: color-mix(in srgb, var(--fdlt-text) 3.5%, var(--fdlt-bg)); }
+.fdlt-answers > button:hover > span:last-child { background: var(--fdlt-soft); }
 .fdlt-record li > span:last-child { overflow: hidden; color: var(--fdlt-muted); text-overflow: ellipsis; }
-.fdlt-answers .fdlt-faces, .fdlt-menu .fdlt-faces { margin-left: auto; }
-/* Its height is kept while there is nothing to undo, so settling moves nothing. */
-.fdlt-after { min-height: 26px; }
-.fdlt .fdlt-undo { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; border-radius: 3px; color: var(--fdlt-primary); font-weight: 500; }
+.fdlt-menu .fdlt-faces { margin-left: auto; }
+.fdlt .fdlt-undo { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 26px; border-radius: 3px; color: var(--fdlt-primary); font-weight: 500; }
 .fdlt .fdlt-undo:hover { text-decoration: underline; text-underline-offset: 3px; }
 .fdlt-undo svg { width: 14px; height: 14px; }
 .fdlt-bar .fdlt-undo { margin-left: 14px; }
@@ -144,8 +149,8 @@
 .fdlt .fdlt-actions .fdlt-save:disabled { opacity: 0.3; }
 
 /* Controls */
-.fdlt-bar { display: flex; align-items: center; gap: 2px; padding: 8px 8px 6px; }
-.fdlt[data-variant="full"] .fdlt-bar { padding-top: 6px; }
+/* The first and last icon sit in line with the heading and the frame of the button above. */
+.fdlt-bar { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 calc(var(--fdlt-pad) - 7px); }
 .fdlt .fdlt-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 30px; min-width: 30px; border-radius: 6px; }
 .fdlt-btn svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .fdlt-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fdlt-text) 7%, transparent); }
@@ -155,19 +160,22 @@
 .fdlt-clock > span { color: var(--fdlt-muted); }
 .fdlt-bar .fdlt-pick { margin-left: 10px; }
 .fdlt-gap { flex: 1; }
-.fdlt .fdlt-next { gap: 2px; padding: 0 6px 0 11px; border-radius: 7px; background: var(--fdlt-primary); color: var(--fdlt-on-primary); font-weight: 500; }
+.fdlt .fdlt-next { gap: 3px; padding: 0 6px 0 11px; border-radius: 7px; background: var(--fdlt-primary); color: var(--fdlt-on-primary); font-weight: 500; }
 .fdlt .fdlt-next:hover:not(:disabled) { background: var(--fdlt-pressed); }
 .fdlt-next svg { width: 15px; height: 15px; }
+.fdlt-bar .fdlt-next { margin: 0 7px 0 8px; }
 .fdlt-zoom { display: inline-flex; margin-left: 4px; }
 
-/* Time: the recording, its labels, one playhead through both */
-.fdlt-scroll { margin: 0 14px; padding-bottom: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fdlt-text) 22%, transparent) transparent; }
-.fdlt-canvas { position: relative; min-width: 100%; padding-top: 7px; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+/* Time: a band of times from edge to edge, then the recording and its labels under one playhead */
+.fdlt-time { position: relative; }
+.fdlt-time::before { content: ""; position: absolute; inset: 0 0 auto; height: 30px; border-block: 1px solid var(--fdlt-border); background: var(--fdlt-band); }
+.fdlt-scroll { position: relative; margin: 0 var(--fdlt-pad); padding-bottom: var(--fdlt-pad); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fdlt-text) 22%, transparent) transparent; }
+.fdlt-canvas { position: relative; min-width: 100%; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .fdlt[data-status="loading"] .fdlt-canvas { cursor: default; }
 .fdlt-media { position: relative; height: var(--fdlt-media); margin-bottom: 4px; overflow: hidden; border-radius: 4px; }
 .fdlt[data-media="video"] .fdlt-media, .fdlt[data-status="loading"] :is(.fdlt-media, .fdlt-row) { background: color-mix(in srgb, var(--fdlt-text) 7%, var(--fdlt-bg)); }
 /* Three lines of words on their way. */
-.fdlt[data-status="loading"] .fdlt-words { --bar: linear-gradient(color-mix(in srgb, var(--fdlt-text) 7%, var(--fdlt-bg)) 0 0); background: var(--bar) 0 30% / 62% 12px, var(--bar) 0 50% / 84% 12px, var(--bar) 0 70% / 48% 12px; background-repeat: no-repeat; mask-image: none; }
+.fdlt[data-status="loading"] .fdlt-words { --bar: linear-gradient(color-mix(in srgb, var(--fdlt-text) 7%, var(--fdlt-bg)) 0 0); background: var(--bar) 12px 30% / 62% 12px, var(--bar) 12px 50% / 84% 12px, var(--bar) 12px 70% / 48% 12px; background-repeat: no-repeat; }
 .fdlt-row[data-empty] { border-radius: var(--fdlt-seg-radius); background: color-mix(in srgb, var(--fdlt-text) 4%, var(--fdlt-bg)); }
 .fdlt[data-status="loading"] .fdlt-row { border-radius: var(--fdlt-seg-radius); }
 .fdlt-frame { position: absolute; top: 0; bottom: 0; background-repeat: no-repeat; }
@@ -193,22 +201,23 @@
 .fdlt-edge[data-side="end"] { right: -6px; }
 .fdlt-edge::after { content: ""; position: absolute; top: 50%; left: 50%; width: 6px; height: 16px; border: 1.5px solid var(--fdlt-primary); border-radius: 3px; background: var(--fdlt-bg); transform: translate(-50%, -50%); }
 
-.fdlt-ruler { position: relative; height: 20px; color: var(--fdlt-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.fdlt-ruler span { position: absolute; bottom: 0; white-space: nowrap; }
+.fdlt-ruler { position: relative; height: 30px; margin-bottom: 12px; color: var(--fdlt-muted); font-size: 0.92em; line-height: 30px; font-variant-numeric: tabular-nums; }
+.fdlt-ruler span { position: absolute; top: 0; white-space: nowrap; }
 .fdlt[data-status="loading"] .fdlt-ruler { visibility: hidden; }
 
-.fdlt-playhead { position: absolute; z-index: 4; top: 0; bottom: 20px; width: 2px; margin-left: -1px; background: var(--fdlt-accent); pointer-events: none; }
+/* It hangs from the times, so it never covers one. */
+.fdlt-playhead { position: absolute; z-index: 4; top: 29px; bottom: 0; width: 2px; margin-left: -1px; background: var(--fdlt-accent); pointer-events: none; }
 .fdlt-playhead::before { content: ""; position: absolute; top: 0; left: -4px; width: 10px; height: 7px; border-radius: 2px 2px 4px 4px; background: var(--fdlt-accent); }
 
 @container (max-width: 600px) {
   .fdlt-top { flex-direction: column; gap: 14px; }
   .fdlt-picture { width: 100%; max-width: none; }
   .fdlt-expand { display: none; }
-  .fdlt-words { flex: none; }
-  .fdlt .fdlt-moment { flex: none; min-height: 184px; justify-content: flex-start; }
-  .fdlt-answers { max-width: none; }
+  .fdlt-script { flex: none; width: 100%; }
+  .fdlt .fdlt-moment { flex: none; }
 }
 @container (max-width: 420px) {
+  .fdlt-head { flex-wrap: wrap; gap: 10px; }
   .fdlt-clock > span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

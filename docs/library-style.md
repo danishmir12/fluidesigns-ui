@@ -1,9 +1,8 @@
 # The library's look
 
-Every component should look like it came from the same product. The first five
-(Video annotation, Video and Call label timelines, Agreement meter,
-Transformation trail) set the style. Compare a new component with their pages
-before showing it.
+Every component should look like it came from the same product. The Dataset
+table and the Data table set the style, and the other five follow them. Compare
+a new component with their pages before showing it.
 
 Components can't import shared code, because each one is exported on its own. So
 these values are written into every component's tokens and CSS.
@@ -13,7 +12,7 @@ these values are written into every component's tokens and CSS.
 | What | Value |
 | --- | --- |
 | Frame | white, 1px `#e6e6e8` line, radius 12, no shadow |
-| Padding | 18 (14 small, 22 large) |
+| Padding | 18 (14 small, 22 large), the same from the frame to the heading, the rows and the panels |
 | Text | `#17181c`, 13px (12 small, 14 to 14.5 large) |
 | Quiet text | `#696b73`: headings of columns, dates, units |
 | Names and buttons | weight 500 |
@@ -22,6 +21,18 @@ these values are written into every component's tokens and CSS.
 The heading says what it comes down to, in words: "10,412 of 12,480 clips kept",
 "2 of 9 datasets ready to use".
 
+## How a component is built
+
+From top to bottom, each part reaching the frame on both sides with a 1px line between them, so nothing hangs loose:
+
+1. **Heading bar.** White, at least 58px high. The heading on the left, the one primary button at the far right, a link or a search before it.
+2. **Band.** 3% of the text colour. It holds the headings of columns (30 to 36px), the times over a timeline, or what is open or picked.
+3. **Rows**, a bar or a timeline, on white.
+
+What is open or picked sits in the band, in white panels: a 1px line, radius 7, and headings in a tinted 34px strip. A link that belongs to a panel sits at the right of that strip. Pictures in a band have radius 7 and no line. Footage that is worked on, as in Video annotation, runs to the frame.
+
+A choice is a row in a panel with an outlined button at its right. Once it is made the buttons go and the rows stay as a record, at the same height.
+
 ## Buttons and fields
 
 Three kinds, so the eye finds the next step first. All are 30px high, weight 500.
@@ -29,14 +40,15 @@ Three kinds, so the eye finds the next step first. All are 30px high, weight 500
 | Kind | Looks like | For |
 | --- | --- | --- |
 | Primary | filled `#2a4bd7`, white text, radius 7 | the one thing to do next: New dataset, Settle this clip, Check for changes |
-| Outlined | 1px inset line in the border colour, radius 7, hover fills 6% of the text colour | everything else you can do: Start labelling, Review, Try again, Download record |
-| Link | `#2a4bd7` text, no box, underlined on hover | looking further or taking something with you: Open dataset, Download labels, Show more, Undo |
+| Outlined | 1px inset line in the border colour, radius 7, hover fills 6% of the text colour | everything else you can do: Start labelling, Review, Choose, Try again |
+| Link | `#2a4bd7` text, no box, underlined on hover | looking further or taking something with you: Open dataset, Download labels, Download record, Show more, Undo |
 
 - Actions of the same weight look the same. A button repeated down a list, one per line, is outlined on every line, such as Start labelling and Review.
 - An action keeps its kind wherever it shows up. Download labels is a link in every row.
 - One primary button in a component, such as New dataset at the top. More than one and none of them stands out.
 - No solid black buttons.
 - In the code: `data-kind="primary"` or `data-kind="link"` on the button. Outlined needs nothing.
+- Settle this clip and Settle next sit in the heading bar, like New dataset, not beside what they act on.
 - Links that take you or something away have a 14px icon: an arrow after Open dataset, a tray before Download.
 - Try again is outlined beside a row, and primary when it is the only thing on the page.
 - Icon buttons have no line: 28 to 30px, radius 6.
@@ -66,7 +78,7 @@ Colour always means the same thing. Blue is for what you can do or have picked; 
 | `#bce3f8` `#fae08a` `#c1e7bb` `#d8cbfb` `#fbc8b6` `#fab9d3` `#e4e5e9` | labels, with dark text on them |
 
 Amounts are flat blocks and radius 2 to 5, never thin round
-bars. The same label keeps its colour in every component.
+bars. The same label keeps its colour in every component, as a block with its name on it. Next to a name in a list it is a 4px stroke.
 
 ## Words
 

@@ -57,7 +57,7 @@ export const agreementMeterDefinition = kitDefinition({
         { type: "slider", key: "padding", label: "Padding", min: 8, max: 28, unit: "px", when: (c) => c.variant !== "badge" },
         { type: "slider", key: "barHeight", label: "Bar height", min: 16, max: 72, unit: "px", when: (c) => c.variant !== "badge" },
         { type: "slider", key: "cellRadius", label: "Cell radius", min: 0, max: 8, unit: "px", when: (c) => c.variant !== "badge" },
-        { type: "slider", key: "pictureWidth", label: "Picture width", min: 120, max: 300, unit: "px", when: (c) => c.variant === "full" },
+        { type: "slider", key: "pictureWidth", label: "Picture width", min: 160, max: 400, unit: "px", when: (c) => c.variant === "full" },
         { type: "slider", key: "fontSize", label: "Font size", min: 11, max: 16, step: 0.5, unit: "px" },
       ],
     },
@@ -80,7 +80,7 @@ export const agreementMeterDefinition = kitDefinition({
     const [note, setNote] = useState("");
     return (
       <>
-        <div style={badge ? { display: "grid", justifyItems: "center" } : { maxWidth: c.variant === "compact" ? 440 : 680, margin: "0 auto" }}>
+        <div style={badge ? { display: "grid", justifyItems: "center" } : { maxWidth: c.variant === "compact" ? 440 : undefined, margin: "0 auto" }}>
           <AgreementMeter
             key={status}
             items={itemsFor(status)}

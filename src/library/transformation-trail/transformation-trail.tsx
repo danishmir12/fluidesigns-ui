@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Check, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Check, Download, TriangleAlert } from "lucide-react";
 import type { TrailArea, TrailPicture, TransformationTrailProps, TransformationTrailSize, TransformationTrailTokens, TransformationTrailVariant } from "./types";
 import "./transformation-trail.css";
 
@@ -9,8 +9,8 @@ export const TRANSFORMATION_TRAIL_BASE_TOKENS: TransformationTrailTokens = {
   radius: 12,
   padding: 18,
   fontSize: 13,
-  listWidth: 344,
-  rowHeight: 44,
+  listWidth: 376,
+  rowHeight: 48,
   rowRadius: 7,
   background: "#ffffff",
   borderColor: "#e6e6e8",
@@ -23,9 +23,9 @@ export const TRANSFORMATION_TRAIL_BASE_TOKENS: TransformationTrailTokens = {
 };
 
 export const TRANSFORMATION_TRAIL_SIZES: Record<TransformationTrailSize, Partial<TransformationTrailTokens>> = {
-  sm: { padding: 14, fontSize: 12, listWidth: 308, rowHeight: 38 },
-  md: { padding: 18, fontSize: 13, listWidth: 344, rowHeight: 44 },
-  lg: { padding: 22, fontSize: 14.5, listWidth: 384, rowHeight: 50 },
+  sm: { padding: 14, fontSize: 12, listWidth: 344, rowHeight: 42 },
+  md: { padding: 18, fontSize: 13, listWidth: 376, rowHeight: 48 },
+  lg: { padding: 22, fontSize: 14.5, listWidth: 396, rowHeight: 54 },
 };
 
 export const TRANSFORMATION_TRAIL_VARIANTS: Record<TransformationTrailVariant, { label: string; description: string }> = {
@@ -148,12 +148,14 @@ export function TransformationTrail({
         </div>
         <div className="fdtt-body">
           <div className="fdtt-list">
+            <p className="fdtt-cols" />
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <span key={i} className="fdtt-row" />
             ))}
           </div>
           {variant === "full" && (
             <div className="fdtt-step">
+              <p className="fdtt-by" />
               <span className="fdtt-picture" />
             </div>
           )}
@@ -163,7 +165,12 @@ export function TransformationTrail({
   if (!steps.length)
     return (
       <section {...root}>
-        <p>Nothing has been done to this data yet.</p>
+        <header className="fdtt-head">
+          <p>
+            <strong>No steps yet</strong>
+            Nothing has been done to this data.
+          </p>
+        </header>
       </section>
     );
 
@@ -224,7 +231,8 @@ export function TransformationTrail({
         </p>
         <div className="fdtt-actions">
           {onDownload && (
-            <button type="button" className="fdtt-btn" onClick={onDownload}>
+            <button type="button" className="fdtt-btn" data-kind="link" onClick={onDownload}>
+              <Download aria-hidden />
               Download record
             </button>
           )}
@@ -283,33 +291,40 @@ export function TransformationTrail({
 
         {variant === "full" && (
           <div className="fdtt-step" role="tabpanel" id={`${uid}-step`} aria-labelledby={`${uid}-${at}`}>
-            {step.picture && <Picture key={step.picture.compare ? step.id : "same"} picture={step.picture} />}
-            {at === edited && <p className="fdtt-changed">This step was changed after {steps[at + 1]?.title ?? "the next one"} was recorded.</p>}
-            <p>{step.summary}</p>
-            <ul>
-              {step.removed?.map((r) => (
-                <li key={r.reason} data-removed>
-                  {r.reason}
-                  <b>−{count(r.count)}</b>
-                </li>
-              ))}
-              {step.facts?.map((f) => (
-                <li key={f.label}>
-                  {f.label}
-                  <b>{f.value}</b>
-                </li>
-              ))}
-            </ul>
             <p className="fdtt-by" title={step.tool}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {step.by.avatarUrl && <img src={step.by.avatarUrl} alt="" />}
-              {step.by.name}, {dayOf(step.at)}
+              <span>
+                {step.by.name}, {dayOf(step.at)}
+              </span>
               {onOpenStep && (
                 <button type="button" className="fdtt-btn" data-kind="link" onClick={() => onOpenStep(step)}>
                   See the {unit}
+                  <ArrowUpRight aria-hidden />
                 </button>
               )}
             </p>
+            {step.picture && <Picture key={step.picture.compare ? step.id : "same"} picture={step.picture} />}
+            {at === edited && <p className="fdtt-changed">This step was changed after {steps[at + 1]?.title ?? "the next one"} was recorded.</p>}
+            <p>{step.summary}</p>
+            <div className="fdtt-facts">
+              {!!(step.removed?.length || step.facts?.length) && (
+                <ul>
+                  {step.removed?.map((r) => (
+                    <li key={r.reason} data-removed>
+                      {r.reason}
+                      <b>−{count(r.count)}</b>
+                    </li>
+                  ))}
+                  {step.facts?.map((f) => (
+                    <li key={f.label}>
+                      {f.label}
+                      <b>{f.value}</b>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         )}
       </div>

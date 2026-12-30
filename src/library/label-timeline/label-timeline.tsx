@@ -7,6 +7,7 @@ import "./label-timeline.css";
 
 export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
   radius: 12,
+  padding: 18,
   fontSize: 13,
   pictureWidth: 408,
   mediaHeight: 48,
@@ -22,9 +23,9 @@ export const LABEL_TIMELINE_BASE_TOKENS: LabelTimelineTokens = {
 };
 
 export const LABEL_TIMELINE_SIZES: Record<LabelTimelineSize, Partial<LabelTimelineTokens>> = {
-  sm: { fontSize: 12, pictureWidth: 312, mediaHeight: 38, rowHeight: 34 },
-  md: { fontSize: 13, pictureWidth: 408, mediaHeight: 48, rowHeight: 40 },
-  lg: { fontSize: 14.5, pictureWidth: 456, mediaHeight: 60, rowHeight: 46 },
+  sm: { padding: 14, fontSize: 12, pictureWidth: 312, mediaHeight: 38, rowHeight: 34 },
+  md: { padding: 18, fontSize: 13, pictureWidth: 408, mediaHeight: 48, rowHeight: 40 },
+  lg: { padding: 22, fontSize: 14.5, pictureWidth: 456, mediaHeight: 60, rowHeight: 46 },
 };
 
 export const LABEL_TIMELINE_VARIANTS: Record<LabelTimelineVariant, { label: string; description: string }> = {
@@ -40,6 +41,7 @@ export function labelTimelineTokensToStyle(t: Partial<LabelTimelineTokens>): CSS
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
     "--fdlt-radius": px(t.radius),
+    "--fdlt-pad": px(t.padding),
     "--fdlt-font": px(t.fontSize),
     "--fdlt-picture": px(t.pictureWidth),
     "--fdlt-media": px(t.mediaHeight),
@@ -752,6 +754,15 @@ export function LabelTimeline({
     </button>
   );
 
+  const nextButton = (label: string) =>
+    ready &&
+    open.length > 0 && (
+      <button type="button" className="fdlt-btn fdlt-next" onClick={nextOpen} title="Go to the next one people differ on">
+        {label}
+        <ChevronRight aria-hidden />
+      </button>
+    );
+
   const agreement = !answers.length
     ? null
     : answers[0].people.length === 1
@@ -785,6 +796,13 @@ export function LabelTimeline({
       )}
 
       {variant === "full" && (
+        <header className="fdlt-head">
+          {ready ? <strong>{!list.length ? "No labels yet" : open.length ? `${list.length - open.length} of ${list.length} labels settled` : "All labels settled"}</strong> : <span className="fdlt-wait" />}
+          {nextButton("Settle next")}
+        </header>
+      )}
+
+      {variant === "full" && (
         <div className="fdlt-top">
           {video && (
             <div className="fdlt-picture" style={{ aspectRatio: aspect }}>
@@ -803,59 +821,58 @@ export function LabelTimeline({
             </div>
           )}
           {audio && lines.length > 0 && (
-            <div className="fdlt-words" ref={linesRef}>
-              {ready &&
-                lines.map((l, i) => (
-                  <button key={l.start} type="button" data-now={(i === lineIndex && speaking) || undefined} aria-current={(i === lineIndex && speaking) || undefined} onClick={() => seek(l.start)}>
-                    <span>{(l.speaker !== lines[i - 1]?.speaker || (i === lineIndex && speaking)) && l.speaker}</span>
-                    {l.text}
-                  </button>
-                ))}
+            <div className="fdlt-script">
+              <div className="fdlt-words" ref={linesRef}>
+                {ready &&
+                  lines.map((l, i) => (
+                    <button key={l.start} type="button" data-now={(i === lineIndex && speaking) || undefined} aria-current={(i === lineIndex && speaking) || undefined} onClick={() => seek(l.start)}>
+                      <span>{(l.speaker !== lines[i - 1]?.speaker || (i === lineIndex && speaking)) && l.speaker}</span>
+                      {l.text}
+                    </button>
+                  ))}
+              </div>
             </div>
           )}
 
           <div className="fdlt-moment">
-            {ready && !current && <p className="fdlt-quiet">{list.length ? "Nothing is labelled here." : "No labels yet."}</p>}
-            {current && (split || decided) && (
-              <>
-                <div className="fdlt-final">
-                  {split && !canEdit ? <p className="fdlt-ask">People differ here</p> : picker}
-                  <p className="fdlt-quiet">Reviewers marked</p>
-                </div>
+            {ready && !current && <p className="fdlt-quiet">Nothing is labelled here.</p>}
+            {split && !canEdit ? <p className="fdlt-ask">People differ here</p> : picker}
+            {current && answers.length > 0 && (
+              <div className="fdlt-panel">
+                <header>
+                  Reviewers marked
+                  {undoFinal}
+                </header>
                 {split && canEdit ? (
                   <div className="fdlt-answers">
                     {answers.map((a) => (
-                      <button key={a.label} type="button" onClick={() => { settle(current.id, a.label); toName(); }} aria-label={`${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
-                        {labelOf(a.label).name}
+                      <button key={a.label} type="button" onClick={() => { settle(current.id, a.label); toName(); }} aria-label={`Choose ${labelOf(a.label).name}, said by ${listOf(peopleOf(a.people).map((p) => p.name))}`}>
+                        <b>{labelOf(a.label).name}</b>
                         <Faces people={peopleOf(a.people)} />
+                        <span>Choose</span>
                       </button>
                     ))}
                   </div>
-                ) : (
+                ) : split || decided ? (
                   // Once it is settled this is a record, not a choice.
-                  <ul className="fdlt-record" style={{ "--fdlt-n": answers.length } as CSSProperties}>
+                  <ul className="fdlt-record">
                     {answers.map((a) => (
                       <li key={a.label}>
-                        <Faces people={peopleOf(a.people)} />
                         <b>{labelOf(a.label).name}</b>
+                        <Faces people={peopleOf(a.people)} />
                         <span>{listOf(peopleOf(a.people).map((p) => p.name.split(" ")[0]))}</span>
                       </li>
                     ))}
                   </ul>
+                ) : (
+                  <ul className="fdlt-record">
+                    <li>
+                      <Faces people={peopleOf(answers.flatMap((a) => a.people))} />
+                      <span>{agreement}</span>
+                    </li>
+                  </ul>
                 )}
-                {canEdit && <div className="fdlt-after">{undoFinal}</div>}
-              </>
-            )}
-            {current && !split && !decided && (
-              <>
-                {picker}
-                {agreement && (
-                  <p className="fdlt-quiet">
-                    <Faces people={peopleOf(answers.flatMap((a) => a.people))} />
-                    {agreement}
-                  </p>
-                )}
-              </>
+              </div>
             )}
           </div>
         </div>
@@ -876,12 +893,6 @@ export function LabelTimeline({
             <Undo2 aria-hidden />
           </button>
         )}
-        {ready && open.length > 0 && (
-          <button type="button" className="fdlt-btn fdlt-next" onClick={nextOpen} title="Go to the next one people differ on">
-            {open.length} to settle
-            <ChevronRight aria-hidden />
-          </button>
-        )}
         <span className="fdlt-zoom">
           <button type="button" className="fdlt-btn" onClick={() => setZoom(zoom / 2)} disabled={!ready || zoom <= 1} aria-label="Zoom out" title="Zoom out">
             <Minus aria-hidden />
@@ -890,68 +901,71 @@ export function LabelTimeline({
             <Plus aria-hidden />
           </button>
         </span>
+        {variant === "strip" && nextButton(`${open.length} to settle`)}
       </div>
 
-      <div className="fdlt-scroll" ref={scrollRef} onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}>
-        <div className="fdlt-canvas" style={{ width: `${zoom * 100}%`, touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }} onPointerDown={scrub}>
-          {(video?.filmstrip || audio) && (
-            <div className="fdlt-media" title={audio && audio.channels.length > 1 ? `${audio.channels[0].name} above, ${audio.channels[1].name} below` : undefined}>
-              {ready &&
-                video?.filmstrip &&
-                frames.map((f) => (
-                  <span
-                    key={f.left}
-                    className="fdlt-frame"
-                    style={{
-                      left: `${f.left * 100}%`,
-                      width: `${f.width * 100}%`,
-                      backgroundImage: `url(${video.filmstrip!.src})`,
-                      // One frame fills the slot's height; the middle of it shows.
-                      backgroundSize: `${t.mediaHeight * aspect * video.filmstrip!.frames}px 100%`,
-                      backgroundPosition: `${(f.width * content) / 2 - (f.frame + 0.5) * t.mediaHeight * aspect}px 0`,
-                    }}
-                  />
-                ))}
-              {ready && wave && (
-                <svg className="fdlt-wave" viewBox={`0 0 ${wave.count} 100`} preserveAspectRatio="none" style={{ left: pct(v0), width: pct(v1 - v0) }} aria-hidden>
-                  <path d={wave.said} />
-                  <path d={wave.ahead} data-ahead />
-                </svg>
-              )}
+      <div className="fdlt-time">
+        <div className="fdlt-scroll" ref={scrollRef} onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}>
+          <div className="fdlt-canvas" style={{ width: `${zoom * 100}%`, touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }} onPointerDown={scrub}>
+            <div className="fdlt-ruler" aria-hidden>
+              {ticks.map((s) => ((duration - s) / duration) * content > 34 && (
+                <span key={s} style={{ left: pct(s) }}>
+                  {formatTimecode(s, decimalsFor(step))}
+                </span>
+              ))}
             </div>
-          )}
 
-          <div className="fdlt-row" role="group" aria-label="Labels" data-empty={(ready && list.length === 0) || undefined}>
-            {ready &&
-              list.map((s, i) =>
-                s.end < v0 || s.start > v1 ? null : (
-                  <Block
-                    key={s.id}
-                    segment={s}
-                    labelOf={labelOf}
-                    on={s.id === current?.id}
-                    duration={duration}
-                    fits={((s.end - s.start) / duration) * content >= (isOpen(s) ? 24 : (nameWidths[s.label] ?? labelOf(s.label).name.length * t.fontSize * 0.55) + 19)}
-                    editable={canEdit}
-                    dragging={!!draft}
-                    onGo={() => seek(s.start)}
-                    onArrow={(e) => onSegmentKey(e, i)}
-                    onEdgeDrag={(e, side) => dragEdge(e, s.id, side)}
-                    onEdgeKey={(e, side) => nudgeEdge(e, s, side)}
-                  />
-                ),
-              )}
+            {(video?.filmstrip || audio) && (
+              <div className="fdlt-media" title={audio && audio.channels.length > 1 ? `${audio.channels[0].name} above, ${audio.channels[1].name} below` : undefined}>
+                {ready &&
+                  video?.filmstrip &&
+                  frames.map((f) => (
+                    <span
+                      key={f.left}
+                      className="fdlt-frame"
+                      style={{
+                        left: `${f.left * 100}%`,
+                        width: `${f.width * 100}%`,
+                        backgroundImage: `url(${video.filmstrip!.src})`,
+                        // One frame fills the slot's height; the middle of it shows.
+                        backgroundSize: `${t.mediaHeight * aspect * video.filmstrip!.frames}px 100%`,
+                        backgroundPosition: `${(f.width * content) / 2 - (f.frame + 0.5) * t.mediaHeight * aspect}px 0`,
+                      }}
+                    />
+                  ))}
+                {ready && wave && (
+                  <svg className="fdlt-wave" viewBox={`0 0 ${wave.count} 100`} preserveAspectRatio="none" style={{ left: pct(v0), width: pct(v1 - v0) }} aria-hidden>
+                    <path d={wave.said} />
+                    <path d={wave.ahead} data-ahead />
+                  </svg>
+                )}
+              </div>
+            )}
+
+            <div className="fdlt-row" role="group" aria-label="Labels" data-empty={(ready && list.length === 0) || undefined}>
+              {ready &&
+                list.map((s, i) =>
+                  s.end < v0 || s.start > v1 ? null : (
+                    <Block
+                      key={s.id}
+                      segment={s}
+                      labelOf={labelOf}
+                      on={s.id === current?.id}
+                      duration={duration}
+                      fits={((s.end - s.start) / duration) * content >= (isOpen(s) ? 24 : (nameWidths[s.label] ?? labelOf(s.label).name.length * t.fontSize * 0.55) + 19)}
+                      editable={canEdit}
+                      dragging={!!draft}
+                      onGo={() => seek(s.start)}
+                      onArrow={(e) => onSegmentKey(e, i)}
+                      onEdgeDrag={(e, side) => dragEdge(e, s.id, side)}
+                      onEdgeKey={(e, side) => nudgeEdge(e, s, side)}
+                    />
+                  ),
+                )}
+            </div>
+
+            {ready && <span className="fdlt-playhead" style={{ left: pct(time) }} aria-hidden />}
           </div>
-
-          <div className="fdlt-ruler" aria-hidden>
-            {ticks.map((s) => ((duration - s) / duration) * content > 34 && (
-              <span key={s} style={{ left: pct(s) }}>
-                {formatTimecode(s, decimalsFor(step))}
-              </span>
-            ))}
-          </div>
-
-          {ready && <span className="fdlt-playhead" style={{ left: pct(time) }} aria-hidden />}
         </div>
       </div>
     </div>
