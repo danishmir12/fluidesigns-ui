@@ -217,10 +217,8 @@ export const modelPlaygroundDefinition = kitDefinition({
   demo: {
     steps: [
       { action: "wait", label: "The same question, two models", hold: 1700 },
-      { action: "click", target: byText(".fdmp-head button", "Add model"), label: "Add a third", hold: 900 },
-      { action: "click", target: byText('.fdmp-menu [role="menuitem"]', "Plume"), label: "Plume", hold: 1200 },
-      { action: "click", target: byText(".fdmp-head button", "Ask"), label: "Ask all of them", hold: 2800 },
-      { action: "click", target: (root) => root.querySelector('.fdmp-answer[aria-label="Plume"] footer button'), label: "Use the best one", hold: 1500 },
+      { action: "click", target: byText(".fdmp-head button", "Ask"), label: "Ask them both", hold: 2800 },
+      { action: "click", target: (root) => root.querySelector('.fdmp-answer[aria-label="Harbour Large"] footer button'), label: "Use the best one", hold: 1500 },
     ],
   },
 });
