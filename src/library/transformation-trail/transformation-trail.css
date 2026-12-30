@@ -17,7 +17,7 @@
   --fdtt-removed: #f0702c;
   --fdtt-edited: #c8321f;
   --fdtt-soft: color-mix(in srgb, var(--fdtt-text) 6%, var(--fdtt-bg));
-  /* Behind headings and the picked step. */
+  /* Behind headings. The picked step has the tint. */
   --fdtt-band: color-mix(in srgb, var(--fdtt-text) 3%, var(--fdtt-bg));
   --fdtt-corner: calc(var(--fdtt-radius) - 1px);
   /* Dark enough to read as text. */
@@ -73,12 +73,14 @@
 .fdtt-row > span:nth-child(2) { color: var(--fdtt-less); }
 button.fdtt-row:hover { background: color-mix(in srgb, var(--fdtt-text) 3.5%, var(--fdtt-bg)); }
 .fdtt-row[aria-selected="true"], button.fdtt-row[aria-selected="true"]:hover { background: var(--fdtt-tint); }
+/* The picked step runs into what is beside it, with no line between them. */
+.fdtt[data-variant="full"] .fdtt-row[aria-selected="true"] { width: calc(100% + 1px); padding-right: calc(var(--fdtt-pad) + 1px); }
 .fdtt-row:focus-visible { outline-offset: -2px; }
 .fdtt-row[data-edited] > span:first-child { color: var(--fdtt-edited); }
 .fdtt[data-status="loading"] .fdtt-row::before { content: ""; width: 46%; height: 14px; border-radius: 4px; background: var(--fdtt-soft); }
 
 /* The picked step: one item as it was then, and what was done */
-.fdtt-step { flex: 1; min-width: 0; padding: 0 var(--fdtt-pad) var(--fdtt-pad); border-radius: 0 0 var(--fdtt-corner) 0; background: var(--fdtt-band); }
+.fdtt-step { flex: 1; min-width: 0; padding: 0 var(--fdtt-pad) var(--fdtt-pad); border-radius: 0 0 var(--fdtt-corner) 0; background: var(--fdtt-tint); }
 .fdtt-picture { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 7px; background: var(--fdtt-soft); }
 .fdtt-picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* Each area is cut at the handle by itself: a clipped parent would leave nothing to blur. */
@@ -113,6 +115,7 @@ button.fdtt-row:hover { background: color-mix(in srgb, var(--fdtt-text) 3.5%, va
 @container (max-width: 620px) {
   .fdtt-body { flex-direction: column; }
   .fdtt[data-variant="full"] .fdtt-list { width: auto; max-width: none; border-right: 0; }
+  .fdtt[data-variant="full"] .fdtt-row[aria-selected="true"] { width: 100%; padding-right: var(--fdtt-pad); }
   .fdtt-step { border-radius: 0 0 var(--fdtt-corner) var(--fdtt-corner); }
 }
 @container (max-width: 480px) {

@@ -18,7 +18,7 @@
   --fdds-labelled: #a5d8b0;
   --fdds-problem: #c8321f;
   --fdds-soft: color-mix(in srgb, var(--fdds-text) 6%, var(--fdds-bg));
-  /* Behind headings and an open row. */
+  /* Behind headings. What is open has the tint, so the two never run together. */
   --fdds-band: color-mix(in srgb, var(--fdds-text) 3%, var(--fdds-bg));
 
   container-type: inline-size;
@@ -95,8 +95,8 @@
 .fdds-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
 .fdds-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
 .fdds-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fdds-text) 3.5%, var(--fdds-bg)); }
-/* An open row and what it holds are one band across the table, with no line between them. */
-.fdds-row[data-open] > td:first-child::before { background: var(--fdds-band); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fdds-row[data-open] > td:first-child::before { background: var(--fdds-tint); }
 .fdds-table > tbody > .fdds-row[data-open] > td { border-bottom-color: transparent; }
 
 .fdds-row > [data-col="name"] > div { display: flex; align-items: center; gap: 11px; }
@@ -145,7 +145,7 @@
 .fdds-menu [data-danger] { color: var(--fdds-problem); }
 
 /* Inside the open row, from its picture to its menu: what it is, then a panel for what is left and one for the labels */
-.fdds-table > tbody > .fdds-inside > td { padding: 0; background: var(--fdds-band); white-space: normal; }
+.fdds-table > tbody > .fdds-inside > td { padding: 0; background: var(--fdds-tint); white-space: normal; }
 .fdds-table > tbody > .fdds-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
 .fdds-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fdds-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .fdds-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fdds-pad) var(--fdds-pad); }

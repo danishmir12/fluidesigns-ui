@@ -21,7 +21,7 @@
   --fddt-problem: #c8321f;
   --fddt-soft: color-mix(in srgb, var(--fddt-text) 6%, var(--fddt-bg));
   --fddt-hover: color-mix(in srgb, var(--fddt-text) 3.5%, var(--fddt-bg));
-  /* Behind headings and an open row. */
+  /* Behind headings. What is open has the picked colour, so the two never run together. */
   --fddt-band: color-mix(in srgb, var(--fddt-text) 3%, var(--fddt-bg));
   --fddt-corner: calc(var(--fddt-radius) - 1px);
 
@@ -97,8 +97,8 @@
 .fddt-list td[data-col="name"]::before { content: ""; position: absolute; z-index: -1; inset: 0; }
 .fddt-list > tbody > tr:last-child > td[data-col="name"]::before { border-radius: 0 0 var(--fddt-corner) var(--fddt-corner); }
 .fddt-list tr:not([data-shut]):hover > td[data-col="name"]::before { background: var(--fddt-hover); }
-/* An open row and its rows are one band across the table, with no line between them. */
-.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { background: var(--fddt-band); }
+/* An open row and its rows are one block in the picked colour, with no line between them. */
+.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { background: var(--fddt-picked); }
 .fddt-list > tbody > tr[data-open] > td { border-bottom-color: transparent; }
 .fddt .fddt-list td[data-col="name"] > :is(button, b) { display: block; max-width: 100%; overflow: hidden; border-radius: 3px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fddt .fddt-list td[data-col="name"] > button { display: flex; align-items: center; gap: 4px; }
@@ -129,7 +129,7 @@
 .fddt-grid .fddt-edge[data-along="y"] { left: 52px; bottom: -3px; height: 7px; }
 
 /* The rows open under their dataset, in a panel of their own */
-.fddt-list > tbody > .fddt-inside > td { padding: 0; background: var(--fddt-band); }
+.fddt-list > tbody > .fddt-inside > td { padding: 0; background: var(--fddt-picked); }
 .fddt-inside > td > div { display: grid; grid-template-rows: 1fr; overflow: hidden; animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .fddt-list > tbody > .fddt-inside:last-child > td, .fddt-inside:last-child > td > div { border-radius: 0 0 var(--fddt-corner) var(--fddt-corner); }
 .fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; }
