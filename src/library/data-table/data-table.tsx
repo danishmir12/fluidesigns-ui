@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Download, Plus, Search, X } from "lucide-react";
 import type { DataColumn, DataRow, DataSet, DataTableProps, DataTableSize, DataTableSortKey, DataTableTokens, DataTableVariant, DataValue } from "./types";
 import "./data-table.css";
 
@@ -289,6 +289,7 @@ function Rows({ dataset, titled, onLoadMore, onDownload }: { dataset: DataSet; t
         </p>
         {onDownload && rows.length > 0 && (
           <button type="button" className="fddt-btn" data-kind="link" onClick={() => onDownload(dataset)}>
+            <Download aria-hidden />
             Download
           </button>
         )}

@@ -37,16 +37,19 @@ Three kinds, so the eye finds the next step first. All are 30px high, weight 500
 - One primary button in a component, such as New dataset at the top. More than one and none of them stands out.
 - No solid black buttons.
 - In the code: `data-kind="primary"` or `data-kind="link"` on the button. Outlined needs nothing.
+- Links that take you or something away have a 14px icon: an arrow after Open dataset, a tray before Download.
 - Try again is outlined beside a row, and primary when it is the only thing on the page.
 - Icon buttons have no line: 28 to 30px, radius 6.
 - Menus: white, radius 9, 4px padding, options 30px high, `0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16)`.
 
 ## Rows
 
-- One line per row, 44 to 48px, with no lines between them. Facts under a heading have a hairline between them.
-- Hover is 3.5% of the text colour, picked is 8% of the primary colour, radius 7, reaching 10px past the text so the text lines up with the heading.
+- One line per row, 44 to 48px. Facts under a heading have a hairline between them.
+- Nothing in a table hangs loose. The table runs to the frame on every side, with a hairline under every row. Its headings sit in a 36px band, 3% of the text colour, with a line above and below. The heading, search and the primary button sit in the white bar above it.
+- A sheet of raw data also has lines between its columns.
+- Hover is 3.5% of the text colour, picked is 8% of the primary colour. In a table they fill the row from edge to edge; elsewhere they have radius 7.
 - In a table, every column edge and row edge can be dragged, and a double-click puts it back. A column never gets narrower than the first four letters of its heading.
-- An open row and what it holds are one card: a 1px line in 20% of the text colour, radius 7, all white. What it holds lines up under the row’s name, and 10px stays free before the next row.
+- An open row and what it holds are one band in the same tint as the headings, with no line between them. What it holds sits in white panels: a 1px line, radius 7, the panel’s own headings in a tinted 34px strip. The panels line up with the row’s left and right edges.
 - Faces are 20 to 22px and round, with the first name beside them.
 
 ## Colour

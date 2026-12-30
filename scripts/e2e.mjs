@@ -382,16 +382,19 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await pull(c, "x", 50); await pull(r, "y", 30);
   const now = [await box(c), await box(n), await box(r)];
   ok(`data table: a column of data gets wider without squeezing the next (${Math.round(was[0].w)} to ${Math.round(now[0].w)}), and one row taller`, near(now[0].w, was[0].w + 50) && near(now[1].w, was[1].w) && near(now[2].h, was[2].h + 30) && (await count(`${card} .fddt-detail`)) === 0);
-  // An open row and what it holds are one card, lined up under its name.
-  await open("/components/dataset-table"); await sleep(400);
-  const joined = [];
-  for (const [slug, row, name, first] of [["dataset-table", ".fdds-row[data-open]", ".fdds-row[data-open] button > span", ".fdds-about p"], ["data-table", ".fddt-list tr[data-open]", ".fddt-list tr[data-open] button > span", ".fddt-inside .fddt-title"]]) {
-    if (slug === "data-table") { await open(`/components/${slug}`); await sleep(400); await page.click(`${card} [data-set=set_orders] button`); await sleep(400); }
-    const card_ = await box(slug === "dataset-table" ? ".fdds-inside > td > div" : ".fddt-inside > td > div"); const top = await box(row);
-    const under = await box(first); const title = await box(name); const last = await box(slug === "dataset-table" ? ".fdds-inside + tr" : ".fddt-inside + tr");
-    joined.push(near(card_.x, top.x) && near(card_.w, top.w) && near(card_.y, top.b) && near(under.x, title.x) && last.y - card_.b >= 9);
+  // Nothing hangs loose: the table reaches the frame, headings sit in a band, every row has a line, and an open row is one band with its panels inside.
+  for (const [slug, p, open_, first, panel] of [["dataset-table", ".fdds", ".fdds-row[data-open]", ".fdds-thumb", ".fdds-tasks"], ["data-table", ".fddt", ".fddt-list tr[data-open]", ".fddt-list tr[data-open] button > span", ".fddt-inside .fddt-body"]]) {
+    await open(`/components/${slug}`); await sleep(400);
+    if (slug === "data-table") { await page.click(`${card} [data-set=set_orders] button`); await sleep(400); }
+    const [frame, table, top, held, inner, start] = [await box(p), await box(`${p} table`), await box(open_), await box(`${p}-inside > td`), await box(panel), await box(first)];
+    const paint = await page.evaluate((c, r, o) => {
+      const at = (sel, pseudo) => getComputedStyle(document.querySelector(`${c} ${sel}`), pseudo);
+      const rows = [...document.querySelectorAll(`${c} ${r} table > tbody > tr`)].filter((t) => t.closest("table") === document.querySelector(`${c} ${r} table`));
+      return { band: at(`${r} thead th`).backgroundColor, row: at(`${o} > td`, "::before").backgroundColor, held: at(`${r}-inside > td`).backgroundColor, lines: rows.slice(0, -1).every((t) => t.hasAttribute("data-open") || getComputedStyle(t.lastElementChild).borderBottomWidth === "1px") };
+    }, card, p, open_);
+    const fits = near(table.x, frame.x + 1) && near(table.r, frame.r - 1) && near(table.b, frame.b - 1);
+    ok(`${slug}: the table fills its frame, and an open row is one band with its panel lined up`, fits && paint.lines && paint.band === paint.row && paint.row === paint.held && near(held.y, top.b) && near(inner.x, start.x) && near(inner.x - frame.x, frame.r - inner.r));
   }
-  ok("tables: an open row and what it holds are one card, lined up under its name, with room before the next", joined.every(Boolean));
 }
 
 /* ---------------------------------- One look ----------------------------------- */

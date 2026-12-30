@@ -21,9 +21,9 @@
   --fddt-problem: #c8321f;
   --fddt-soft: color-mix(in srgb, var(--fddt-text) 6%, var(--fddt-bg));
   --fddt-hover: color-mix(in srgb, var(--fddt-text) 3.5%, var(--fddt-bg));
-  --fddt-card: color-mix(in srgb, var(--fddt-primary) 42%, var(--fddt-bg));
-  /* How far a row's highlight reaches past its text, so the text lines up with everything above it. */
-  --fddt-reach: 10px;
+  /* Behind headings and an open row. */
+  --fddt-band: color-mix(in srgb, var(--fddt-text) 3%, var(--fddt-bg));
+  --fddt-corner: calc(var(--fddt-radius) - 1px);
 
   container-type: inline-size;
   box-sizing: border-box;
@@ -49,21 +49,21 @@
 .fddt-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
-.fddt .fddt-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-text); font-weight: 500; white-space: nowrap; }
+.fddt .fddt-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fddt-bg); box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-text); font-weight: 500; white-space: nowrap; }
 .fddt-btn:hover:not(:disabled) { background: var(--fddt-soft); }
 .fddt-btn:disabled { opacity: 0.45; }
 .fddt .fddt-btn[data-kind="primary"] { background: var(--fddt-primary); box-shadow: none; color: var(--fddt-on-primary); }
 .fddt .fddt-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fddt-pressed); }
-.fddt .fddt-btn[data-kind="link"] { padding: 0; border-radius: 3px; box-shadow: none; color: var(--fddt-primary); }
+.fddt .fddt-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fddt-primary); }
 .fddt .fddt-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
 
 /* What it comes down to, then search and add */
-.fddt-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.fddt-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
 .fddt-title { flex: 1; min-width: 0; }
 .fddt-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fddt-title > strong { font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .fddt-title > span { color: var(--fddt-muted); font-variant-numeric: tabular-nums; }
-.fddt-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-muted); cursor: text; }
+.fddt-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; background: var(--fddt-bg); box-shadow: inset 0 0 0 1px var(--fddt-border); color: var(--fddt-muted); cursor: text; }
 .fddt-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fddt-primary); }
 .fddt .fddt-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fddt-text); font: inherit; text-overflow: ellipsis; }
 .fddt-search > input::placeholder { color: var(--fddt-muted); opacity: 1; }
@@ -78,22 +78,28 @@
 .fddt th > button:hover svg { opacity: 0.45; }
 .fddt th > button[data-on] svg { color: var(--fddt-primary); opacity: 1; }
 
-/* Every dataset */
-.fddt-list { width: calc(100% + var(--fddt-reach) * 2); margin: 0 calc(var(--fddt-reach) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+/* Every dataset. The table runs to the frame on every side, so its lines hold everything in place. */
+.fddt-list { width: calc(100% + var(--fddt-pad) * 2); margin: 0 calc(var(--fddt-pad) * -1) calc(var(--fddt-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
 .fddt-list > * > tr > :is(th, td) { padding: 0 10px; vertical-align: middle; }
-.fddt-list > thead > tr > th { position: relative; height: 26px; }
+.fddt-list > * > tr > :first-child { padding-left: var(--fddt-pad); }
+.fddt-list > * > tr > :last-child { padding-right: var(--fddt-pad); }
+.fddt-list > tbody > tr > td { border-bottom: 1px solid var(--fddt-border); }
+.fddt-list > tbody > tr:last-child > td { border-bottom: 0; }
+.fddt-list > thead > tr > th { position: relative; height: 36px; border: solid var(--fddt-border); border-width: 1px 0; background: var(--fddt-band); }
 .fddt-list > tbody > tr:not(.fddt-inside) > td { height: var(--fddt-row); font-variant-numeric: tabular-nums; }
 .fddt-list [data-col="name"] { width: 34%; }
 .fddt-list :is([data-col="count"], [data-col="bytes"]) { width: 6.6em; text-align: right; }
 .fddt .fddt-list th:is([data-col="count"], [data-col="bytes"]) > button { flex-direction: row-reverse; margin-left: auto; }
-.fddt-list [data-col="addedAt"] { width: 13.2em; padding-left: 2.2em; }
+.fddt-list [data-col="addedAt"] { width: calc(13.2em + var(--fddt-pad) - 10px); padding-left: 2.2em; }
 .fddt-list > tbody > tr:not(.fddt-inside) { position: relative; }
 .fddt-list > tbody > tr[data-set]:not([data-shut]) { cursor: pointer; }
 /* One highlight behind the whole row: a background per cell leaves seams between them. */
-.fddt-list td[data-col="name"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: var(--fddt-row-radius); }
+.fddt-list td[data-col="name"]::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fddt-list > tbody > tr:last-child > td[data-col="name"]::before { border-radius: 0 0 var(--fddt-corner) var(--fddt-corner); }
 .fddt-list tr:not([data-shut]):hover > td[data-col="name"]::before { background: var(--fddt-hover); }
-/* An open row is the top of a card, and its rows are the rest of it. */
-.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { border: 1px solid var(--fddt-card); border-bottom: 0; border-radius: var(--fddt-row-radius) var(--fddt-row-radius) 0 0; background: none; }
+/* An open row and its rows are one band across the table, with no line between them. */
+.fddt-list tr[data-open] > td[data-col="name"]::before, .fddt-list tr[data-open]:hover > td[data-col="name"]::before { background: var(--fddt-band); }
+.fddt-list > tbody > tr[data-open] > td { border-bottom-color: transparent; }
 .fddt .fddt-list td[data-col="name"] > :is(button, b) { display: block; max-width: 100%; overflow: hidden; border-radius: 3px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .fddt .fddt-list td[data-col="name"] > button { display: flex; align-items: center; gap: 4px; }
 .fddt-list td[data-col="name"] > button > span { overflow: hidden; text-overflow: ellipsis; }
@@ -122,22 +128,26 @@
 .fddt-grid .fddt-edge[data-along="x"]::after { right: 0; left: auto; }
 .fddt-grid .fddt-edge[data-along="y"] { left: 52px; bottom: -3px; height: 7px; }
 
-/* The rows open under their dataset, in the same card, and run from edge to edge */
-.fddt-list > tbody > .fddt-inside > td { padding: 0 0 10px; }
-.fddt-inside > td > div { display: grid; grid-template-rows: 1fr; overflow: hidden; border: 1px solid var(--fddt-card); border-top: 0; border-radius: 0 0 var(--fddt-row-radius) var(--fddt-row-radius); animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* The rows open under their dataset, in a panel of their own */
+.fddt-list > tbody > .fddt-inside > td { padding: 0; background: var(--fddt-band); }
+.fddt-inside > td > div { display: grid; grid-template-rows: 1fr; overflow: hidden; animation: fddt-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fddt-list > tbody > .fddt-inside:last-child > td, .fddt-inside:last-child > td > div { border-radius: 0 0 var(--fddt-corner) var(--fddt-corner); }
 .fddt-inside > td > div > div { min-width: 0; min-height: 0; overflow: hidden; }
-.fddt-inside .fddt-tools { align-items: center; min-height: 30px; margin: 0 calc(var(--fddt-reach) - 1px) 10px; }
-.fddt-inside .fddt-body { border-bottom: 0; }
+.fddt-inside .fddt-tools { min-height: 30px; margin: 0 var(--fddt-pad) 12px; }
+.fddt .fddt-inside .fddt-body { margin: 0 var(--fddt-pad) var(--fddt-pad); border: 1px solid var(--fddt-border); border-radius: var(--fddt-row-radius); }
 .fddt-btn + .fddt-search { margin-left: 8px; }
 @keyframes fddt-open { from { grid-template-rows: 0fr; opacity: 0; } }
 
 /* The rows of one: scrolls inside itself, under headings that stay */
-.fddt-body { position: relative; display: flex; overflow: hidden; border: solid var(--fddt-border); border-width: 1px 0; }
+.fddt-body { position: relative; display: flex; overflow: hidden; border-top: 1px solid var(--fddt-border); background: var(--fddt-bg); }
+.fddt > div > .fddt-body, .fddt > .fddt-body { margin: 0 calc(var(--fddt-pad) * -1) calc(var(--fddt-pad) * -1); border-radius: 0 0 var(--fddt-corner) var(--fddt-corner); }
 .fddt-scroll { flex: 1; min-width: 0; max-height: var(--fddt-grid); overflow: auto; overscroll-behavior-x: contain; }
 .fddt-scroll:focus-visible { outline-offset: -2px; }
 .fddt-grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .fddt-grid :is(th, td) { overflow: hidden; padding: 0 12px; text-overflow: ellipsis; white-space: nowrap; }
-.fddt-grid th { position: sticky; z-index: 2; top: 0; padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--fddt-border); background: var(--fddt-bg); }
+.fddt-grid th { position: sticky; z-index: 2; top: 0; padding-top: 8px; padding-bottom: 8px; background: var(--fddt-band); }
+/* Lines both ways, like a sheet. Drawn as shadows, so the edge people drag covers the line. */
+.fddt-grid :is(th, td) { box-shadow: inset -1px -1px 0 var(--fddt-border); }
 .fddt .fddt-grid th > button { color: var(--fddt-text); font-weight: 500; }
 .fddt-grid td { height: var(--fddt-cell); background: var(--fddt-bg); }
 .fddt-grid :is(th, td)[data-type="number"] { text-align: right; }
@@ -175,7 +185,8 @@
 .fddt-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
 .fddt-message > p { color: var(--fddt-muted); }
 .fddt-message strong { display: block; color: var(--fddt-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; }
-.fddt-wait { display: block; height: calc(var(--fddt-row) - 6px); border-radius: var(--fddt-row-radius); background: var(--fddt-soft); }
+.fddt-list > tbody:first-child > tr:first-child > td { border-top: 1px solid var(--fddt-border); }
+.fddt-wait { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fddt-soft); }
 .fddt-title > .fddt-wait { width: 230px; height: 28px; border-radius: 5px; }
 
 /* Widths people chose. On narrow ones the columns that are left share the room. */
@@ -187,7 +198,7 @@
   .fddt-list [data-col="name"] { width: 32%; }
   /* Folded away, not removed: a problem still spans the columns it covers. */
   .fddt-list [data-col="bytes"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
-  .fddt-list [data-col="addedAt"] { width: 12.4em; padding-left: 1.6em; }
+  .fddt-list [data-col="addedAt"] { width: calc(12.4em + var(--fddt-pad) - 10px); padding-left: 1.6em; }
 }
 @container (max-width: 560px) {
   .fddt-tools > .fddt-title { flex: 1 0 100%; }
@@ -197,7 +208,7 @@
   .fddt-list [data-col="format"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
   .fddt-list th[data-col="format"] > * { display: none; }
   .fddt-list [data-col="count"] { width: 6.25em; }
-  .fddt-list > * > tr > [data-col="addedAt"] { width: 8.8em; padding-left: 0.9em; }
+  .fddt-list > * > tr > [data-col="addedAt"] { width: calc(8.8em + var(--fddt-pad) - 10px); padding-left: 0.9em; }
   .fddt-list > tbody > tr:not(.fddt-inside) > td { padding-block: 9px; }
   .fddt-list td[data-col="addedAt"] :is(img, i) { display: none; }
   .fddt-list td[data-col="problem"] { font-size: 0.92em; }
