@@ -8,7 +8,9 @@ import { dataTableDefinition } from "@/library/data-table/definition";
 import { auditLogDefinition } from "@/library/audit-log/definition";
 import { deploymentConsoleDefinition } from "@/library/deployment-console/definition";
 import { modelCatalogDefinition } from "@/library/model-catalog/definition";
-import { securityAccessDefinition } from "@/library/security-access/definition";
+import { accessTableDefinition } from "@/library/access-table/definition";
+import { signInRulesDefinition } from "@/library/sign-in-rules/definition";
+import { modelPlaygroundDefinition } from "@/library/model-playground/definition";
 
 /** Every component's definition, in the order of LIBRARY in navigation.ts. */
 export const DEFINITIONS = [
@@ -20,9 +22,11 @@ export const DEFINITIONS = [
   datasetTableDefinition,
   dataTableDefinition,
   auditLogDefinition,
+  accessTableDefinition,
+  signInRulesDefinition,
   deploymentConsoleDefinition,
   modelCatalogDefinition,
-  securityAccessDefinition,
+  modelPlaygroundDefinition,
 ] as ComponentDefinition<Config>[];
 
 /** The same, keyed by URL slug. */

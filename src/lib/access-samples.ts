@@ -1,8 +1,9 @@
-/** Playground data for Security and access: the same made-up team, and the keys it uses. */
-import type { AccessGrant, AccessMember, SecurityRule } from "@/library/security-access/types";
+/** Playground data for the Access table and Sign-in rules: the same made-up team, and the keys it uses. */
+import type { AccessGrant, AccessMember } from "@/library/access-table/types";
+import type { SignInRule } from "@/library/sign-in-rules/types";
 import { PEOPLE } from "@/lib/annotation-samples";
 
-export const SECURITY_NOW = "2026-12-28T17:05:00Z";
+export const ACCESS_NOW = "2026-12-28T17:05:00Z";
 export const ACCESS_ROLES = ["Admin", "Reviewer", "Labeller", "Viewer"];
 export const ACCESS_LEVELS = ["No access", "Can view", "Can label", "Can edit"];
 
@@ -14,12 +15,6 @@ const grants = (kitchens: string, calls: string, emails: string, clinic: string)
   { id: "ds_clinic", name: "Clinic bookings", level: clinic },
 ];
 const [NONE, VIEW, LABEL, EDIT] = ACCESS_LEVELS;
-
-export const SECURITY_RULES: SecurityRule[] = [
-  { id: "sso", name: "Company sign-on", about: "People use their work account", on: true },
-  { id: "two-step", name: "Two-step sign-in", about: "A code as well as a password", on: true },
-  { id: "sign-out", name: "Sign people out", options: ["After a day", "After a week", "After a month", "Never"], value: "Never" },
-];
 
 export const ACCESS_MEMBERS: AccessMember[] = [
   {
@@ -108,5 +103,58 @@ export const ACCESS_MEMBERS: AccessMember[] = [
     role: "Viewer",
     signsInWith: "Invited",
     grants: grants(VIEW, NONE, NONE, NONE),
+  },
+];
+
+export const SIGN_IN_RULES: SignInRule[] = [
+  {
+    id: "two-step",
+    name: "Two-step sign-in",
+    about: "A code as well as a password",
+    value: true,
+    count: 5,
+    missing: [
+      { id: "tl", name: "Tomás Lindqvist", why: "Password only", fix: "Send reminder" },
+      { id: "io", name: "Ines Oliveira", why: "Invited, not here yet", fix: "Send reminder" },
+    ],
+  },
+  {
+    id: "sso",
+    name: "Company sign-on",
+    about: "People use their work account",
+    value: true,
+    count: 5,
+    missing: [{ id: "tl", name: "Tomás Lindqvist", why: "Password only", fix: "Send reminder" }],
+    effects: { off: "Everyone needs a password again." },
+  },
+  {
+    id: "sign-out",
+    name: "Sign people out",
+    about: "They sign in again after this long",
+    options: ["After a day", "After a week", "After a month", "Never"],
+    off: "Never",
+    value: "Never",
+    count: 5,
+    effects: { "After a day": "3 people are signed out tonight.", "After a week": "1 person is signed out today.", "After a month": "Nobody is signed out today." },
+  },
+  {
+    id: "new-place",
+    name: "Check new places",
+    about: "A code when someone signs in from somewhere new",
+    value: false,
+    count: 5,
+    effects: { on: "Kenji is asked for a code in Warsaw." },
+  },
+  {
+    id: "keys",
+    name: "Replace old keys",
+    about: "A key stops working after this long",
+    options: ["After 90 days", "After a year", "Never"],
+    off: "Never",
+    value: "After a year",
+    count: 2,
+    unit: "keys",
+    missing: [{ id: "key_dashboard", name: "Sales dashboard", kind: "key", why: "From Oct 2024", fix: "Replace key" }],
+    effects: { "After 90 days": "Sales dashboard stops working today.", Never: "Old keys keep working." },
   },
 ];

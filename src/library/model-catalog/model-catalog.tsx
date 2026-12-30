@@ -1,8 +1,7 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { DropdownMenu } from "radix-ui";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Search, X } from "lucide-react";
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import type { CatalogModel, ModelCatalogProps, ModelCatalogSize, ModelCatalogTokens, ModelCatalogVariant, ModelSortKey } from "./types";
 import "./model-catalog.css";
 
@@ -11,28 +10,24 @@ export const MODEL_CATALOG_BASE_TOKENS: ModelCatalogTokens = {
   padding: 18,
   fontSize: 13,
   rowHeight: 48,
-  panelRadius: 7,
   logoSize: 24,
-  answerHeight: 96,
   background: "#ffffff",
   borderColor: "#e6e6e8",
   textColor: "#17181c",
   mutedColor: "#696b73",
   primaryColor: "#2a4bd7",
   primaryTextColor: "#ffffff",
-  problemColor: "#c8321f",
 };
 
 export const MODEL_CATALOG_SIZES: Record<ModelCatalogSize, Partial<ModelCatalogTokens>> = {
-  sm: { padding: 14, fontSize: 12, rowHeight: 42, logoSize: 22, answerHeight: 88 },
-  md: { padding: 18, fontSize: 13, rowHeight: 48, logoSize: 24, answerHeight: 96 },
-  lg: { padding: 22, fontSize: 14.5, rowHeight: 54, logoSize: 28, answerHeight: 112 },
+  sm: { padding: 14, fontSize: 12, rowHeight: 42, logoSize: 22 },
+  md: { padding: 18, fontSize: 13, rowHeight: 48, logoSize: 24 },
+  lg: { padding: 22, fontSize: 14.5, rowHeight: 54, logoSize: 28 },
 };
 
 export const MODEL_CATALOG_VARIANTS: Record<ModelCatalogVariant, { label: string; description: string }> = {
-  full: { label: "Full", description: "Every model, and the picked ones side by side" },
-  catalog: { label: "Models only", description: "The list, to pick from" },
-  playground: { label: "Playground only", description: "The picked ones, side by side" },
+  full: { label: "Full", description: "A heading, search and every model" },
+  compact: { label: "Compact", description: "The list alone, for a page with its own heading" },
 };
 
 export function resolveModelCatalogTokens(size: ModelCatalogSize = "md", overrides?: Partial<ModelCatalogTokens>): ModelCatalogTokens {
@@ -46,7 +41,6 @@ export function modelCatalogTokensToStyle(t: Partial<ModelCatalogTokens>): CSSPr
     "--fdmc-pad": px(t.padding),
     "--fdmc-font": px(t.fontSize),
     "--fdmc-row": px(t.rowHeight),
-    "--fdmc-panel": px(t.panelRadius),
     "--fdmc-bg": t.background,
     "--fdmc-border": t.borderColor,
     "--fdmc-text": t.textColor,
@@ -54,8 +48,6 @@ export function modelCatalogTokensToStyle(t: Partial<ModelCatalogTokens>): CSSPr
     "--fdmc-primary": t.primaryColor,
     "--fdmc-on-primary": t.primaryTextColor,
     "--fdmc-logo": px(t.logoSize),
-    "--fdmc-answer": px(t.answerHeight),
-    "--fdmc-problem": t.problemColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
@@ -175,25 +167,6 @@ function SearchField({ value, label, disabled, onChange }: { value: string; labe
   );
 }
 
-type Option = { value: string; label: string; disabled?: boolean };
-
-function Options({ value, options, onChange }: { value: string; options: Option[]; onChange: (value: string) => void }) {
-  return (
-    <DropdownMenu.Content className="fdmc-menu" align="start" sideOffset={4} collisionPadding={8}>
-      <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
-        {options.map((o) => (
-          <DropdownMenu.RadioItem key={o.value} value={o.value} disabled={o.disabled}>
-            <span>{o.label}</span>
-            <DropdownMenu.ItemIndicator>
-              <Check aria-hidden />
-            </DropdownMenu.ItemIndicator>
-          </DropdownMenu.RadioItem>
-        ))}
-      </DropdownMenu.RadioGroup>
-    </DropdownMenu.Content>
-  );
-}
-
 type SortState<K> = { key: K; direction: "asc" | "desc" };
 /** Words start from A, numbers and dates from the most. */
 const nextSort = <K extends string>(s: SortState<K>, key: K, words: boolean): SortState<K> => (s.key === key ? { key, direction: s.direction === "asc" ? "desc" : "asc" } : { key, direction: words ? "asc" : "desc" });
@@ -227,33 +200,14 @@ function Logo({ model }: { model: CatalogModel }) {
   );
 }
 
-/** A few words in the strip over the question, with a menu under them. */
-function StripMenu({ text, label, value, options, onChange }: { text: string; label: string; value: string; options: Option[]; onChange: (v: string) => void }) {
-  return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className="fdmc-pick" aria-label={label}>
-        <span>{text}</span>
-        <ChevronDown aria-hidden />
-      </DropdownMenu.Trigger>
-      <Options value={value} options={options} onChange={onChange} />
-    </DropdownMenu.Root>
-  );
-}
-
 export function ModelCatalog({
   models,
   picked,
   defaultPicked = [],
   onPickedChange,
   max = 3,
-  defaultQuestion = "",
-  examples = [],
-  settings = [],
-  answers = {},
-  onRun,
-  onStop,
+  onCompare,
   usedId = null,
-  onUse,
   onReload,
   variant = "full",
   size = "md",
@@ -261,10 +215,7 @@ export function ModelCatalog({
   tokens,
   className,
 }: ModelCatalogProps) {
-  const uid = useId();
   const [own, setOwn] = useState(defaultPicked);
-  const [question, setQuestion] = useState(defaultQuestion);
-  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState<ModelSortKey>>({ key: "name", direction: "asc" });
   const sizes = useSizes();
@@ -272,10 +223,8 @@ export function ModelCatalog({
   const ready = status === "ready";
   const message = status === "error" ? "error" : ready && !models.length ? "empty" : null;
   const ids = (picked ?? own).filter((id) => models.some((m) => m.id === id));
-  // In the order they were picked, so an answer never changes place.
+  // In the order they were picked.
   const asked = ids.map((id) => models.find((m) => m.id === id)!);
-  const writing = asked.some((m) => answers[m.id]?.status === "writing");
-  const values = Object.fromEntries(settings.map((s) => [s.id, chosen[s.id] ?? s.defaultValue ?? s.options[0]]));
 
   const set = (next: string[]) => {
     setOwn(next);
@@ -285,60 +234,13 @@ export function ModelCatalog({
     if (ids.includes(id)) set(ids.filter((x) => x !== id));
     else if (ids.length < max) set([...ids, id]);
   };
-  const canRun = ready && asked.length > 0 && question.trim() !== "";
-  const run = () => {
-    if (canRun && !writing) onRun?.({ question: question.trim(), models: asked, settings: values });
-  };
-
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (variant === "full" ? query : "").trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = models
     .filter((m) => words.every((w) => `${m.name} ${m.maker} ${m.goodAt}`.toLowerCase().includes(w)))
     .sort((a, b) => compare(a, b, sort.key) * (sort.direction === "asc" ? 1 : -1) || a.name.localeCompare(b.name, "en"));
 
-  const plays = variant !== "catalog" && ready && !message && asked.length > 0;
-  const lists = variant !== "playground";
+  const full = variant === "full";
   const count = models.length === 1 ? "1 model" : `${models.length} models`;
-
-  const answerOf = (m: CatalogModel) => {
-    const a = answers[m.id];
-    const used = usedId === m.id;
-    return (
-      <article key={m.id} className="fdmc-panel fdmc-answer" aria-label={m.name} aria-busy={a?.status === "writing" || undefined}>
-        <header>
-          <Logo model={m} />
-          <b title={`${m.name}, ${m.maker}`}>{m.name}</b>
-          <button type="button" className="fdmc-icon" aria-label={`Take ${m.name} out`} title="Take out" onClick={() => toggle(m.id)}>
-            <X aria-hidden />
-          </button>
-        </header>
-        <p data-problem={a?.status === "error" || undefined} data-quiet={!a?.text || undefined} data-writing={a?.status === "writing" || undefined}>
-          {a?.text || (a ? "Thinking" : "Not asked yet")}
-        </p>
-        <footer>
-          <span>
-            {a?.status === "done" && (
-              <>
-                {a.seconds !== undefined && <span>{a.seconds.toFixed(1)} seconds</span>}
-                {a.cost !== undefined && <span>{money(a.cost * 1000)} per 1,000</span>}
-              </>
-            )}
-          </span>
-          {used ? (
-            <span className="fdmc-used">
-              <Check aria-hidden />
-              In use
-            </span>
-          ) : (
-            onUse && (
-              <button type="button" className="fdmc-btn" disabled={a?.status !== "done"} onClick={() => onUse(m)}>
-                Use this model
-              </button>
-            )
-          )}
-        </footer>
-      </article>
-    );
-  };
 
   return (
     <section
@@ -347,16 +249,19 @@ export function ModelCatalog({
       data-size={size}
       data-status={status}
       style={modelCatalogTokensToStyle(resolveModelCatalogTokens(size, tokens))}
-      aria-label="Models"
+      aria-label="Model catalog"
       aria-busy={status === "loading" || undefined}
     >
-      {!message && (
+      {full && !message && (
         <header className="fdmc-head">
-          <p>{ready ? <strong>{lists ? (asked.length ? `${asked.length} of ${count} picked` : count) : asked.length === 1 ? "1 model" : `${asked.length} models side by side`}</strong> : <span className="fdmc-title-wait" />}{lists && ready && "Prices are per million tokens"}</p>
-          {lists && <SearchField value={query} label="Search models" disabled={!ready} onChange={setQuery} />}
-          {onRun && variant !== "catalog" && (
-            <button type="button" className="fdmc-btn" data-kind="primary" disabled={!canRun || (writing && !onStop)} onClick={writing ? onStop : run}>
-              {writing && onStop ? "Stop" : asked.length > 1 ? `Ask ${asked.length} models` : "Ask model"}
+          <p>
+            {ready ? <strong>{asked.length ? `${asked.length} of ${count} picked` : count}</strong> : <span className="fdmc-title-wait" />}
+            {ready && "Prices are per million tokens"}
+          </p>
+          <SearchField value={query} label="Search models" disabled={!ready} onChange={setQuery} />
+          {onCompare && (
+            <button type="button" className="fdmc-btn" data-kind="primary" disabled={!ready || !asked.length} onClick={() => onCompare(asked)}>
+              {asked.length > 1 ? `Compare ${asked.length} models` : "Try model"}
             </button>
           )}
         </header>
@@ -376,51 +281,7 @@ export function ModelCatalog({
         </div>
       )}
 
-      {plays && (
-        <div className="fdmc-play">
-          <div className="fdmc-panel fdmc-question">
-            <header>
-              <h4 id={`${uid}-q`}>Question</h4>
-              <div>
-                {examples.length > 0 && (
-                  <StripMenu text="Examples" label="Example questions" value={question} options={examples.map((x) => ({ value: x.text, label: x.name }))} onChange={setQuestion} />
-                )}
-                {settings.map((s) => (
-                  <StripMenu key={s.id} text={`${s.label}: ${values[s.id]}`} label={`${s.label}: ${values[s.id]}`} value={values[s.id]} options={s.options.map((o) => ({ value: o, label: o }))} onChange={(v) => setChosen((c) => ({ ...c, [s.id]: v }))} />
-                ))}
-              </div>
-            </header>
-            <textarea
-              value={question}
-              rows={2}
-              placeholder="Ask all of them the same thing"
-              aria-labelledby={`${uid}-q`}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  run();
-                }
-              }}
-            />
-          </div>
-          <div className="fdmc-answers" style={{ "--n": asked.length } as CSSProperties}>
-            {asked.map(answerOf)}
-          </div>
-        </div>
-      )}
-      {variant === "playground" && ready && !message && !asked.length && (
-        <div className="fdmc-play">
-          <p data-quiet>Pick a model to ask it something.</p>
-        </div>
-      )}
-      {!lists && status === "loading" && (
-        <div className="fdmc-wait fdmc-play">
-          <span />
-        </div>
-      )}
-
-      {lists && !message && (
+      {!message && (
         <table className="fdmc-table">
           <thead>
             <tr>
@@ -454,14 +315,14 @@ export function ModelCatalog({
             {ready &&
               shown.map((m) => {
                 const on = ids.includes(m.id);
-                const full = !on && ids.length >= max;
+                const taken = !on && ids.length >= max;
                 return (
                   <tr
                     key={m.id}
                     className="fdmc-row"
                     data-model={m.id}
                     data-open={on || undefined}
-                    data-full={full || undefined}
+                    data-full={taken || undefined}
                     style={sizes.heightOf(m.id)}
                     onClick={(e) => {
                       if (!(e.target as HTMLElement).closest("button")) toggle(m.id);
@@ -499,13 +360,13 @@ export function ModelCatalog({
                         type="button"
                         className="fdmc-btn"
                         aria-pressed={on}
-                        aria-label={on ? `Take ${m.name} out` : `Try ${m.name}`}
-                        disabled={full}
-                        title={full ? `${max} at a time. Take one out first.` : undefined}
+                        aria-label={on ? `Take ${m.name} out` : `Pick ${m.name}`}
+                        disabled={taken}
+                        title={taken ? `${max} at a time. Take one out first.` : undefined}
                         onClick={() => toggle(m.id)}
                         onKeyDown={(e) => sizes.onRowKey(e, m.id)}
                       >
-                        {on ? "Take out" : "Try"}
+                        {on ? "Take out" : "Pick"}
                       </button>
                     </td>
                   </tr>

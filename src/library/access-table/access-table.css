@@ -1,0 +1,201 @@
+/* Fluidesigns Access table. Every value is a custom property set by accessTableTokensToStyle(). */
+.fdat {
+  --fdat-radius: 12px;
+  --fdat-pad: 18px;
+  --fdat-font: 13px;
+  --fdat-row: 48px;
+  --fdat-panel: 7px;
+  --fdat-bg: #ffffff;
+  --fdat-border: #e6e6e8;
+  --fdat-text: #17181c;
+  --fdat-muted: #696b73;
+  --fdat-primary: #2a4bd7;
+  --fdat-on-primary: #ffffff;
+  --fdat-problem: #c8321f;
+  --fdat-pressed: color-mix(in srgb, var(--fdat-primary) 86%, #000);
+  --fdat-soft: color-mix(in srgb, var(--fdat-text) 6%, var(--fdat-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdat-band: color-mix(in srgb, var(--fdat-text) 3%, var(--fdat-bg));
+  --fdat-tint: color-mix(in srgb, var(--fdat-primary) 8%, var(--fdat-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdat-pad);
+  border: 1px solid var(--fdat-border);
+  border-radius: var(--fdat-radius);
+  background: var(--fdat-bg);
+  color: var(--fdat-text);
+  font-size: var(--fdat-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdat *, .fdat *::before, .fdat *::after { box-sizing: border-box; }
+.fdat :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdat svg { flex: none; width: 14px; height: 14px; }
+.fdat button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdat button:not(:disabled) { cursor: pointer; }
+.fdat :focus-visible { outline: 2px solid var(--fdat-primary); outline-offset: 2px; }
+.fdat b { font-weight: 500; }
+.fdat-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fdat [data-quiet], .fdat time { color: var(--fdat-muted); }
+.fdat [data-problem] { color: var(--fdat-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdat .fdat-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdat-bg); box-shadow: inset 0 0 0 1px var(--fdat-border); color: var(--fdat-text); font-weight: 500; white-space: nowrap; }
+.fdat-btn:hover:not(:disabled) { background: var(--fdat-soft); }
+.fdat-btn:disabled { opacity: 0.45; }
+.fdat .fdat-btn[data-kind="primary"] { background: var(--fdat-primary); box-shadow: none; color: var(--fdat-on-primary); }
+.fdat .fdat-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdat-pressed); }
+.fdat .fdat-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdat-primary); }
+.fdat .fdat-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fdat-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdat-head > p { flex: 1; min-width: 0; color: var(--fdat-muted); }
+.fdat-head strong, .fdat-message strong { display: block; color: var(--fdat-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.fdat-search { display: flex; align-items: center; gap: 7px; width: 172px; height: 30px; padding: 0 9px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--fdat-border); color: var(--fdat-muted); cursor: text; }
+.fdat-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--fdat-primary); }
+.fdat .fdat-search > input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fdat-text); font: inherit; text-overflow: ellipsis; }
+.fdat-search > input::placeholder { color: var(--fdat-muted); opacity: 1; }
+.fdat .fdat-search > button { display: grid; place-items: center; width: 20px; height: 20px; margin-right: -4px; border-radius: 5px; }
+.fdat-search > button:hover { color: var(--fdat-text); }
+
+/* The table runs to the frame on every side, so its lines hold everything in place. */
+.fdat-table { --corner: calc(var(--fdat-radius) - 1px); width: calc(100% + var(--fdat-pad) * 2); margin: 0 calc(var(--fdat-pad) * -1) calc(var(--fdat-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+.fdat-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
+.fdat-table > * > tr > :first-child { padding-left: var(--fdat-pad); }
+.fdat-table > * > tr > :last-child { padding-right: var(--fdat-pad); }
+.fdat-table > tbody > tr > td { border-bottom: 1px solid var(--fdat-border); }
+.fdat-table > tbody > tr:last-child > td { border-bottom: 0; }
+.fdat-table:first-child { margin-top: calc(var(--fdat-pad) * -1); }
+.fdat-table:first-child > thead > tr > th { border-top: 0; }
+.fdat-table:first-child > thead > tr > :first-child { border-top-left-radius: var(--corner); }
+.fdat-table:first-child > thead > tr > :last-child { border-top-right-radius: var(--corner); }
+.fdat-table > thead > tr > th { position: relative; height: 36px; border: solid var(--fdat-border); border-width: 1px 0; background: var(--fdat-band); color: var(--fdat-muted); }
+.fdat thead th > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fdat thead th > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fdat thead th > button:is(:hover:not(:disabled), [data-state="open"]) { color: var(--fdat-text); }
+.fdat thead th > button > svg { width: 12px; height: 12px; }
+
+.fdat-row { position: relative; cursor: pointer; }
+.fdat-row > td { height: var(--fdat-row); font-variant-numeric: tabular-nums; }
+.fdat-row > td > div { overflow: hidden; text-overflow: ellipsis; }
+/* One highlight behind the whole row: a background per cell leaves seams between them. */
+.fdat-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fdat-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
+.fdat-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fdat-text) 3.5%, var(--fdat-bg)); }
+.fdat-row[data-open] > td:first-child::before { background: var(--fdat-tint); }
+.fdat-row > [data-col="name"] > div { display: flex; align-items: center; gap: 9px; }
+.fdat .fdat-name { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
+.fdat-name > span { overflow: hidden; text-overflow: ellipsis; }
+.fdat-who { display: flex; align-items: center; gap: 7px; }
+.fdat-who > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The edges people drag: between two headings, and under a row */
+.fdat-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fdat-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fdat-border); opacity: 0; transition: opacity 0.12s ease; }
+.fdat-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fdat-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fdat-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fdat-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fdat thead:hover .fdat-edge::after { opacity: 1; }
+.fdat .fdat-edge:is(:hover, [data-held])::after { background: var(--fdat-primary); opacity: 1; }
+
+.fdat-face { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e9eaee; color: #15161a; font-size: 10px; font-style: normal; font-weight: 600; object-fit: cover; }
+.fdat .fdat-face > svg { width: 11px; height: 11px; }
+
+.fdat [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fdat-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fdat-menu [role="menuitemradio"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fdat-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
+.fdat-menu [role="menuitemradio"] svg { display: block; color: var(--fdat-primary); }
+.fdat-menu [data-highlighted] { background: #f1f1f2; }
+.fdat-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fdat-panel, .fdat .fdat-list { overflow: hidden; border: 1px solid var(--fdat-border); border-radius: var(--fdat-panel); background: var(--fdat-bg); }
+.fdat-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdat-border); background: var(--fdat-band); }
+.fdat h4 { color: var(--fdat-muted); font-size: 1em; font-weight: 400; }
+.fdat .fdat-list { display: grid; grid-template-columns: var(--cols); column-gap: 14px; }
+.fdat-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.fdat-list > li:first-child { min-height: 34px; background: var(--fdat-band); color: var(--fdat-muted); }
+.fdat-list > li + li { border-top: 1px solid var(--fdat-border); }
+.fdat-list > li > * { min-width: 0; overflow-wrap: anywhere; }
+
+.fdat-table > tbody > .fdat-wait > td { height: var(--fdat-row); }
+.fdat-wait span { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fdat-soft); }
+.fdat-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdat-soft); }
+.fdat-table > tbody > .fdat-none > td { height: calc(var(--fdat-row) * 3); text-align: center; white-space: normal; }
+.fdat-none p { margin-bottom: 10px; overflow-wrap: anywhere; }
+.fdat-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdat-message > p { color: var(--fdat-muted); }
+.fdat thead th > button > svg { opacity: 0; }
+.fdat thead th > button:hover:not(:disabled) > svg { opacity: 0.45; }
+.fdat thead th > button[data-on] > svg { color: var(--fdat-primary); opacity: 1; }
+.fdat-name > svg { color: var(--fdat-muted); transition: transform 0.18s ease; }
+.fdat-name[aria-expanded="true"] > svg { color: var(--fdat-primary); transform: rotate(180deg); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fdat-table > tbody > .fdat-row[data-open] > td { border-bottom-color: transparent; }
+.fdat-table > tbody > .fdat-inside > td { padding: 0; background: var(--fdat-tint); white-space: normal; }
+.fdat-table > tbody > .fdat-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
+.fdat-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fdat-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fdat-inside > td > div > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fdat-pad) var(--fdat-pad); }
+/* Room for the focus ring at the edge of what is clipped. */
+.fdat-inside :focus-visible { outline-offset: -2px; }
+@keyframes fdat-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.fdat-about { display: flex; align-items: center; gap: 8px 14px; min-height: 30px; }
+.fdat-about > p { flex: 1; min-width: 0; color: var(--fdat-muted); text-wrap: pretty; }
+/* A field with a value in it. */
+.fdat .fdat-field { display: flex; align-items: center; gap: 7px; width: 100%; height: 30px; padding: 0 9px; border-radius: 7px; background: var(--fdat-bg); box-shadow: inset 0 0 0 1px var(--fdat-border); }
+.fdat .fdat-field:is(:hover:not(:disabled), [data-state="open"]) { background: var(--fdat-soft); }
+.fdat-field > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdat-field > svg { color: var(--fdat-muted); }
+.fdat .fdat-field:disabled { box-shadow: none; padding: 0; background: none; }
+.fdat-field:disabled > svg { display: none; }
+
+.fdat-table > * > tr > [data-col="role"] { width: 13em; }
+.fdat-table > * > tr > [data-col="sign"] { width: 15.5em; }
+.fdat-table > * > tr > [data-col="seen"] { width: calc(8.4em + var(--fdat-pad)); }
+
+.fdat-invite { display: flex; align-items: center; gap: 8px; margin: 0 calc(var(--fdat-pad) * -1); padding: 12px var(--fdat-pad); border-top: 1px solid var(--fdat-border); background: var(--fdat-tint); }
+.fdat-invite > input { flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 7px; outline: none; background: var(--fdat-bg); box-shadow: inset 0 0 0 1px var(--fdat-border); color: inherit; font: inherit; }
+.fdat-invite > input:focus { box-shadow: inset 0 0 0 1.5px var(--fdat-primary); }
+.fdat-invite > input::placeholder { color: var(--fdat-muted); opacity: 1; }
+.fdat .fdat-invite > .fdat-field { flex: none; width: 11.5em; }
+
+@container (min-width: 700.02px) {
+  .fdat-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
+@container (max-width: 700px) {
+  .fdat-table .fdat-edge[data-along="x"] { display: none; }
+  /* Folded away, not removed: what is open still spans every column. */
+  .fdat-table > * > tr > :is([data-col="seen"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fdat-table > * > tr > :is([data-col="seen"]) > * { display: none; }
+}
+@container (max-width: 560px) {
+  .fdat-head { flex-wrap: wrap; }
+  .fdat-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fdat-search { flex: 1; width: 0; }
+  .fdat-table > * > tr > :is([data-col="seen"], [data-col="sign"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fdat-table > * > tr > :is([data-col="seen"], [data-col="sign"]) > * { display: none; }
+  .fdat-table > tbody > .fdat-row > td { padding-block: 9px; }
+  .fdat-name > span { white-space: normal; }
+  .fdat-list > li:first-child { display: none; }
+  .fdat-list > li:nth-child(2) { border: 0; }
+  .fdat-list > li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; }
+  .fdat-list > li > :first-child { flex: 1 0 100%; }
+  .fdat-about { flex-wrap: wrap; }
+  .fdat-about > p { flex-basis: 100%; }
+  .fdat-table > * > tr > [data-col="role"] { width: calc(9.5em + var(--fdat-pad)); padding-right: var(--fdat-pad); }
+  .fdat-invite { flex-wrap: wrap; }
+  .fdat-invite > input { flex-basis: 100%; }
+  .fdat .fdat-invite > .fdat-field { flex: 1; width: auto; }
+  .fdat-list > li > .fdat-field { width: 9.5em; margin-left: auto; }
+  .fdat-list > li:has(> .fdat-field) > :first-child { flex: 1; }
+  .fdat-list > li > .fdat-btn { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdat *, .fdat *::after { animation: none !important; transition: none !important; }
+}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 import { Logo, Sidebar } from "@/components/shell/sidebar";
 import { openCommandPalette } from "@/components/shell/command-palette";
-import { PARTS, SCREENS, hrefFor } from "@/registry/navigation";
+import { LIBRARY, hrefFor } from "@/registry/navigation";
 
 const TOP = [
   { href: "/components", label: "Components" },
@@ -38,8 +38,7 @@ function HomeBar() {
 function Footer() {
   const columns = [
     { title: "Library", links: TOP },
-    { title: "Components", links: PARTS.map((i) => ({ href: hrefFor(i.slug), label: i.title })) },
-    { title: "Screens", links: SCREENS.map((i) => ({ href: hrefFor(i.slug), label: i.title })) },
+    { title: "Components", links: LIBRARY.map((i) => ({ href: hrefFor(i.slug), label: i.title })) },
     { title: "Design system", links: ["Colours", "Typography", "Spacing", "Icons"].map((l) => ({ href: `/foundations/${l.toLowerCase()}`, label: l })) },
   ];
   return (

@@ -1,9 +1,10 @@
 /**
- * Playground data for the Model catalog. The makers, models, prices, speeds
+ * Playground data for the Model catalog and the Model playground. The makers, models, prices, speeds
  * and answers are all made up, so nothing here goes out of date or says
  * something about a real product.
  */
-import type { CatalogModel, ModelQuestion, ModelSetting } from "@/library/model-catalog/types";
+import type { CatalogModel } from "@/library/model-catalog/types";
+import type { ModelQuestion, ModelSetting } from "@/library/model-playground/types";
 
 const logo = (background: string, shape: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="${background}"/>${shape}</svg>`)}`;
 const HARBOUR = { maker: "Harbour", logoUrl: logo("#17324d", '<path d="M4 13.5c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.7-2 5.3-2M4 17.5c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.7-2 5.3-2" fill="none" stroke="#bce3f8" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7" r="2.3" fill="#fae08a"/>') };

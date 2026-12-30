@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     const gone = ["/screens", "/category", "/data", "/private-ai", "/evals", "/agents", "/atoms", "/molecules", "/pages"];
     return [
       ...["/components", "/previews", "/data"].map((p) => ({ source: `${p}/annotation-player`, destination: `${p === "/data" ? "/components" : p}/video-annotation`, permanent: false })),
+      ...["/components", "/previews", "/data"].map((p) => ({ source: `${p}/security-access`, destination: `${p === "/data" ? "/components" : p}/access-table`, permanent: false })),
       ...LIBRARY.map((i) => ({ source: `/data/${i.slug}`, destination: `/components/${i.slug}`, permanent: false })),
       ...["/components", "/previews"].flatMap((p) => archived.map((slug) => ({ source: `${p}/${slug}`, destination: p, permanent: false }))),
       ...gone.flatMap((p) => [p, `${p}/:path*`].map((source) => ({ source, destination: "/components", permanent: false }))),

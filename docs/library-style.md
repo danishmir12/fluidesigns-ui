@@ -1,7 +1,7 @@
 # The library's look
 
 Every component should look like it came from the same product. The Dataset
-table and the Data table set the style, and the other five follow them. Compare
+table and the Data table set the style, and the others follow them. Compare
 a new component with their pages before showing it.
 
 Components can't import shared code, because each one is exported on its own. So
@@ -85,12 +85,10 @@ bars. The same label keeps its colour in every component, as a block with its na
 As few words as will do. Plain sentences and first names. No status badges, no marks that need decoding,
 and no colour squares beside choices, because they look like checkboxes.
 
-## Screens
-
-Audit log, Deployment console, Model catalog and playground, and Security and access are whole screens. They follow everything above, in the same frame, with no menu or page around them. What they add:
+## Filters, switches and changes
 
 - A heading that filters has a small arrow and opens a menu. Once set, it shows the choice in the primary colour instead of its own name.
-- A rule that is on or off has a switch, 34 by 20px, radius 6, filled with the primary colour when on. Rules sit as rows between the heading bar and the table.
-- Something that changes what people get, such as moving traffic by dragging, asks before it is applied. The question and its buttons show up under the bar.
+- A rule that is on or off has a switch, 34 by 20px, radius 6, filled with the primary colour when on. It is never on a button.
+- Something that changes what people get, such as moving traffic or a sign-in rule, waits until it is applied or saved, and says what it will do first. Cancel puts it back.
 - A problem is said in words, in `#c8321f`. Something to look at is `#a94a14`.
 - On a narrow frame, columns fold away in order of use, and the lists inside an open row turn into lines with the facts under the name.
