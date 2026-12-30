@@ -40,6 +40,8 @@ export interface VideoObject {
 
 export interface VideoAnnotationTokens {
   radius: number;
+  /** From the frame to what is in it. */
+  padding: number;
   fontSize: number;
   stripHeight: number;
   laneHeight: number;

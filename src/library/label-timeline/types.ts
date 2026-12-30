@@ -49,6 +49,8 @@ export interface TimelineAudio {
 
 export interface LabelTimelineTokens {
   radius: number;
+  /** From the frame to what is in it. */
+  padding: number;
   fontSize: number;
   /** Width of the picture (video). */
   pictureWidth: number;

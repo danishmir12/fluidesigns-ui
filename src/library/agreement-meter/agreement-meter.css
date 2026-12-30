@@ -5,7 +5,7 @@
   --fdam-font: 13px;
   --fdam-bar: 40px;
   --fdam-cell-radius: 2px;
-  --fdam-picture: 212px;
+  --fdam-picture: 276px;
   --fdam-bg: #ffffff;
   --fdam-border: #e6e6e8;
   --fdam-text: #17181c;
@@ -16,12 +16,13 @@
   --fdam-tint: color-mix(in srgb, var(--fdam-primary) 8%, var(--fdam-bg));
   --fdam-agree: #a5d8b0;
   --fdam-differ: #f6a273;
-  --fdam-soft: color-mix(in srgb, var(--fdam-text) 7%, var(--fdam-bg));
+  --fdam-soft: color-mix(in srgb, var(--fdam-text) 6%, var(--fdam-bg));
+  /* Behind the picked item and the headings of its panel. */
+  --fdam-band: color-mix(in srgb, var(--fdam-text) 3%, var(--fdam-bg));
 
   container-type: inline-size;
   box-sizing: border-box;
   width: 100%;
-  padding: var(--fdam-pad);
   border: 1px solid var(--fdam-border);
   border-radius: var(--fdam-radius);
   background: var(--fdam-bg);
@@ -32,6 +33,7 @@
 }
 .fdam *, .fdam *::before, .fdam *::after { box-sizing: border-box; }
 .fdam :is(p, ul) { margin: 0; padding: 0; list-style: none; }
+.fdam svg { flex: none; width: 14px; height: 14px; }
 .fdam button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .fdam :focus-visible { outline: 2px solid var(--fdam-primary); outline-offset: 2px; }
 
@@ -41,18 +43,19 @@
 .fdam-btn:disabled { opacity: 0.45; }
 .fdam .fdam-btn[data-kind="primary"] { background: var(--fdam-primary); box-shadow: none; color: var(--fdam-on-primary); }
 .fdam .fdam-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdam-pressed); }
-.fdam .fdam-btn[data-kind="link"] { padding: 0; border-radius: 3px; box-shadow: none; color: var(--fdam-primary); }
+.fdam .fdam-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; box-shadow: none; color: var(--fdam-primary); }
 .fdam .fdam-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
 
-.fdam-head { display: flex; align-items: center; gap: 14px; min-height: calc(var(--fdam-font) * 3); }
-.fdam-head > strong { font-size: 3em; font-weight: 550; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
-.fdam-head p { font-weight: 500; }
-.fdam-head p > span { display: block; color: var(--fdam-muted); font-weight: 400; }
-.fdam-kappa { align-self: flex-start; margin-left: auto; color: var(--fdam-muted); white-space: nowrap; cursor: help; }
+/* What it comes down to, then the one thing to do next */
+.fdam-head { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 14px var(--fdam-pad); }
+.fdam-head > p { flex: 1; min-width: 0; color: var(--fdam-muted); font-variant-numeric: tabular-nums; }
+.fdam-head strong { display: block; color: var(--fdam-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; }
+.fdam-kappa { color: var(--fdam-muted); white-space: nowrap; cursor: help; }
 .fdam-kappa b { color: var(--fdam-text); font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* The bar: a block per item, agreed first */
-.fdam-bar { position: relative; display: flex; height: var(--fdam-bar); margin-top: 16px; border-radius: calc(var(--fdam-cell-radius) + 2px); user-select: none; -webkit-user-select: none; }
+.fdam-meter { padding: var(--fdam-pad); border-top: 1px solid var(--fdam-border); }
+.fdam-bar { position: relative; display: flex; height: var(--fdam-bar); border-radius: calc(var(--fdam-cell-radius) + 2px); user-select: none; -webkit-user-select: none; }
 .fdam-bar[role="slider"] { cursor: ew-resize; touch-action: pan-y; }
 .fdam-bar:empty { background: var(--fdam-soft); }
 .fdam-bar > span { position: relative; flex: 1 1 0; min-width: 0; padding: 0 calc(var(--fdam-gap) / 2); }
@@ -60,7 +63,7 @@
 .fdam-bar > [data-differ]::before { background: var(--fdam-differ); }
 .fdam-bar[role="slider"] > span:hover::before { filter: brightness(0.92); }
 .fdam-bar > [data-on]::after { content: ""; position: absolute; z-index: 1; inset: -4px -2px; border: 2px solid var(--fdam-primary); border-radius: 5px; }
-.fdam-bar[data-target] { margin-top: 38px; }
+.fdam-bar[data-target] { margin-top: 24px; }
 /* The line rises above the bar, with its name right beside it. */
 .fdam-target { position: absolute; z-index: 2; top: -24px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--fdam-text); box-shadow: 0 0 0 1.5px var(--fdam-bg); pointer-events: none; }
 .fdam-target > span { position: absolute; top: -1px; right: 8px; font-style: normal; font-weight: 500; line-height: 18px; white-space: nowrap; }
@@ -71,27 +74,26 @@
 
 .fdam-face { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e9eaee; color: #15161a; font-size: 10px; font-weight: 600; object-fit: cover; }
 
-/* The picked item: what it is and who said what */
-.fdam-item { display: flex; gap: 18px; margin-top: 20px; padding-top: var(--fdam-pad); border-top: 1px solid var(--fdam-border); }
-.fdam-picture { flex: none; width: var(--fdam-picture); aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: var(--fdam-soft); }
-.fdam-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.fdam-said { flex: 1; min-width: 0; }
-.fdam-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 28px; margin-top: -4px; }
-.fdam-title b { font-size: 1.16em; font-weight: 550; letter-spacing: -0.01em; }
-.fdam-title small { margin-left: 8px; color: var(--fdam-muted); font-size: var(--fdam-font); font-weight: 400; letter-spacing: 0; }
+/* The picked item: a band across the frame, holding white panels */
+.fdam-item { padding: 0 var(--fdam-pad) var(--fdam-pad); border-top: 1px solid var(--fdam-border); border-radius: 0 0 calc(var(--fdam-radius) - 1px) calc(var(--fdam-radius) - 1px); background: var(--fdam-band); }
+.fdam-title { display: flex; align-items: center; gap: 18px; height: 48px; }
+.fdam-title > b { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.fdam-title small { margin-left: 8px; color: var(--fdam-muted); font-size: 1em; font-weight: 400; }
 .fdam-steps { display: flex; align-items: center; color: var(--fdam-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fdam-steps > span { margin-right: 6px; }
+/* As wide as the longest it says, so the arrows stay under the pointer. */
+.fdam-steps > span { min-width: 5em; text-align: center; }
 .fdam .fdam-steps button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--fdam-text); }
-.fdam-steps button:last-child { margin-right: -7px; }
-.fdam-steps button:hover { background: var(--fdam-soft); }
+.fdam-steps button:hover { background: color-mix(in srgb, var(--fdam-text) 7%, transparent); }
 .fdam-steps svg { width: 16px; height: 16px; stroke-width: 1.75; }
-.fdam-said ul { min-height: calc(3 * 30px + 2px); padding-top: 4px; }
-.fdam-said li { display: flex; align-items: center; gap: 9px; height: 30px; font-weight: 500; }
-.fdam-said li + li { border-top: 1px solid var(--fdam-border); }
-.fdam-said li > span:last-child { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-/* Its height is kept for what everyone agrees on, so stepping moves nothing. */
-.fdam-actions { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-.fdam-said li i { flex: none; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+.fdam-panels { display: flex; align-items: flex-start; gap: 12px; }
+.fdam-picture { flex: none; width: var(--fdam-picture); max-width: 50%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 7px; background: var(--fdam-soft); }
+.fdam-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fdam-said { flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--fdam-border); border-radius: 7px; background: var(--fdam-bg); }
+.fdam-said > p { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 12px; background: var(--fdam-band); color: var(--fdam-muted); }
+.fdam-said ul { min-height: 120px; }
+.fdam-said li { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-top: 1px solid var(--fdam-border); }
+/* The label in its own colour, as it is on the timelines. */
+.fdam-said li > span:last-child { margin-left: auto; padding: 0 8px; border-radius: 5px; color: #15161a; font-weight: 500; line-height: 24px; white-space: nowrap; }
 
 /* Badge */
 .fdam[data-variant="badge"] { display: inline-flex; align-items: center; gap: 8px; width: auto; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; container-type: normal; }
@@ -102,12 +104,19 @@
 .fdam[data-status="loading"] .fdam-mini { background: var(--fdam-soft); }
 
 .fdam-wait { display: inline-block; width: 58px; height: 10px; border-radius: 3px; background: var(--fdam-soft); }
-.fdam-head .fdam-wait { width: 210px; height: 26px; border-radius: 5px; }
+.fdam-head .fdam-wait { width: 230px; height: 28px; border-radius: 5px; }
 
 @container (max-width: 560px) {
   .fdam-kappa { display: none; }
 }
 @container (max-width: 480px) {
-  .fdam-item { flex-direction: column; gap: 14px; }
-  .fdam-picture { width: 100%; }
+  .fdam-title { gap: 10px; }
+  .fdam-panels { flex-direction: column; }
+  .fdam-picture { width: 100%; max-width: none; }
+  .fdam-said { width: 100%; }
+}
+@container (max-width: 400px) {
+  .fdam-title small { display: none; }
+  .fdam-head { flex-wrap: wrap; }
+  .fdam-head > p { flex-basis: 100%; }
 }

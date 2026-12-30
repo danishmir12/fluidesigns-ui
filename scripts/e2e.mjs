@@ -187,7 +187,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.keyboard.press("Escape"); await sleep(80);
   await page.focus(chosen);
   const n0 = await box(chosen); await page.keyboard.press("ArrowRight"); await sleep(80); const n1 = await box(chosen);
-  ok(`+ Box adds one without drawing, and the arrow keys nudge it (${(n1.x - n0.x).toFixed(1)}px)`, (await names()).split(",").length === 5 && n1.x > n0.x);
+  ok(`Add box adds one without drawing, and the arrow keys nudge it (${(n1.x - n0.x).toFixed(1)}px)`, (await names()).split(",").length === 5 && n1.x > n0.x);
   ok("no key hints on the component", (await count(`${root} kbd`)) === 0);
   await page.screenshot({ path: `${SHOTS}/video-annotation.png` });
 
@@ -196,7 +196,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   await page.$eval(root, (e) => window.scrollBy(0, e.getBoundingClientRect().top - 60));
   const s2 = await box(`${root} .fdva-stage`);
   await drag([s2.x + s2.w * 0.7, s2.y + s2.h * 0.6], [s2.x + s2.w * 0.85, s2.y + s2.h * 0.8]);
-  ok("view only: no + Box, Undo or handles, and dragging draws nothing", (await count(`${root} .fdva-new, ${root} [data-edge], ${root} [aria-label=Undo]`)) === 0 && (await names()) === before);
+  ok("view only: no Add box, Undo or handles, and dragging draws nothing", (await count(`${root} .fdva-new, ${root} [data-edge], ${root} [aria-label=Undo]`)) === 0 && (await names()) === before);
 }
 
 /* -------------------------------- Dataset table -------------------------------- */
@@ -421,6 +421,19 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
       return { filled: filled.length, filledText: [...new Set(filled.map((c) => `${c.color} ${c.fontWeight} ${c.height} ${c.borderRadius}`))].join(), links: links.length, outlined: outlined.length, frame: [s.backgroundColor, s.color, s.fontSize, s.borderRadius, s.border].join(" "), dark: dark.length, weight: [...new Set(outlined.map((c) => c.fontWeight))].join(), heading: [...root.querySelectorAll("strong")].slice(0, 1).map((e) => getComputedStyle(e).fontWeight).join() };
     });
   }
+  // The tables' frame, on all of them: a white bar with the heading and the one primary button at its right, then a tinted band that runs from edge to edge.
+  const bars = {};
+  for (const [slug, head, band] of [["video-annotation", ".fdva-head", ".fdva-ruler"], ["label-timeline", ".fdlt-head", ".fdlt-top"], ["call-timeline", ".fdlt-head", ".fdlt-top"], ["agreement-meter", ".fdam-head", ".fdam-item"], ["transformation-trail", ".fdtt-head", ".fdtt-step"], ["dataset-table", ".fdds-head", ".fdds-table thead th"], ["data-table", ".fddt-tools", ".fddt-list thead th"]]) {
+    await open(`/components/${slug}`);
+    await page.waitForSelector(`${card} ${head} button`);
+    bars[slug] = await page.$eval(card, (c, h, b, p) => {
+      const root = c.querySelector(p); const f = root.getBoundingClientRect(); const at = (e) => e.getBoundingClientRect(); const css = (e) => getComputedStyle(e);
+      const title = root.querySelector(`${h} strong`); const main = [...root.querySelectorAll("button")].filter((x) => css(x).backgroundColor === "rgb(42, 75, 215)"); const tint = root.querySelector(b);
+      return { title: `${Math.round(at(title).left - f.left)} ${css(title).fontSize} ${css(title).fontWeight}`, main: `${main.length} ${Math.round(f.right - at(main[0]).right)} ${root.querySelector(h).contains(main[0])}`, band: css(tint).backgroundColor, edge: Math.min(Math.abs(at(tint).left - f.left), Math.abs(f.right - at(tint).right)) <= 1.5 };
+    }, head, band, PLAYGROUNDS[slug].root);
+  }
+  const same = (k) => new Set(Object.values(bars).map((b) => b[k])).size === 1;
+  ok(`library: every component has the tables' heading bar, button place and band (${JSON.stringify(bars["data-table"])}${["title", "main", "band"].every(same) ? "" : `; ${JSON.stringify(bars)}`})`, ["title", "main", "band"].every(same) && Object.values(bars).every((b) => b.edge));
   const all = Object.entries(looks);
   const odd = all.filter(([, l]) => l.frame !== looks["video-annotation"].frame || l.dark || !["", "500"].includes(l.weight) || !["", "550"].includes(l.heading) || !l.filled || l.filledText !== "rgb(255, 255, 255) 500 30px 7px").map(([slug, l]) => `${slug} ${JSON.stringify(l)}`);
   ok(`library: a filled button on every component, with links or outlined ones beside it (${all.map(([slug, l]) => `${slug} ${l.filled}/${l.outlined}/${l.links}`).join(", ")})`, all.every(([slug, l]) => l.filled === 1 && (l.outlined + l.links > 0 || slug.endsWith("timeline"))));
@@ -437,14 +450,15 @@ for (const [slug, T] of Object.entries({
   const root = `${card} .fdlt`;
   const clock = () => text(`${root} .fdlt-clock`);
   const now = () => page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => b.getAttribute("aria-label"));
-  const left = () => page.$eval(root, (r) => Number(r.querySelector(".fdlt-next")?.textContent.match(/\d+/)?.[0] ?? 0));
+  // "4 of 6 labels settled" leaves two.
+  const left = () => page.$eval(`${root} .fdlt-head strong`, (e) => { const [done, all] = e.textContent.match(/\d+/g) ?? [0, 0]; return all - done; });
   const seg = (i) => page.$$eval(`${root} .fdlt-seg`, (s, n) => { const r = s[n].getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, i);
   const on = () => page.$$eval(`${root} .fdlt-seg`, (s) => s.findIndex((e) => e.hasAttribute("data-on")));
   const press = async (sel) => { await page.click(`${root} ${sel}`); await sleep(150); };
 
   const c0 = await clock(); await sleep(400);
   const answers = await page.$$eval(`${root} .fdlt-answers button`, (b) => b.map((e) => e.getAttribute("aria-label")).join("; "));
-  ok(`${slug}: waits for Play, opens on a split block and asks (${answers})`, (await clock()) === c0 && (await left()) === T.open && answers.startsWith(`${T.first}, said by`) && answers.includes(`${T.other}, said by`) && (await count(`${root} .fdlt-seg`)) === T.count);
+  ok(`${slug}: waits for Play, opens on a split block and asks (${answers})`, (await clock()) === c0 && (await left()) === T.open && answers.startsWith(`Choose ${T.first}, said by`) && answers.includes(`Choose ${T.other}, said by`) && (await count(`${root} .fdlt-seg`)) === T.count);
 
   // White until settled, then the colour of the answer.
   const paint = () => page.$eval(`${root} .fdlt-seg[data-on] button`, (b) => getComputedStyle(b).backgroundColor);
@@ -490,7 +504,7 @@ for (const [slug, T] of Object.entries({
   }
 
   // What reviewers marked stays once a block is settled, and its own Undo works later too.
-  const labelsOf = (said) => said.split("; ").map((x) => x.split(", said by")[0]).join("; ");
+  const labelsOf = (said) => said.split("; ").map((x) => x.split(", said by")[0].replace("Choose ", "")).join("; ");
   const marked = () => page.$$eval(`${root} .fdlt-record li > b`, (b) => b.map((e) => e.textContent).join("; "));
   const height = () => page.$eval(root, (e) => `${e.offsetHeight} ${Math.round(e.querySelector(".fdlt-name").getBoundingClientRect().y - e.getBoundingClientRect().y)}`);
   const h0 = await height();
@@ -573,22 +587,22 @@ for (const [slug, T] of Object.entries({
 {
   await open("/components/agreement-meter");
   const m = `${card} .fdam`;
-  const picked = () => text(`${m} .fdam-title b`);
+  const picked = () => text(`${m} .fdam-title > b`);
   const steps = () => text(`${m} .fdam-steps > span`);
   const cells = await page.$$eval(`${m} .fdam-bar > span`, (c) => ({ all: c.length, agreed: c.filter((e) => !e.hasAttribute("data-differ")).length }));
   const head = await text(`${m} .fdam-head`);
-  ok(`agreement: the score is counted from the clips (${head})`, cells.all === 50 && cells.agreed === 38 && head.includes("76%") && head.includes("38 of 50 clips") && head.includes("Target is 80%, 2 more clips to go") && (await text(`${m} .fdam-key`)) .replace(/\d+ seconds/g, "#") === "38 clips agreed#12 clips not agreed#");
+  ok(`agreement: the score is counted from the clips (${head})`, cells.all === 50 && cells.agreed === 38 && head.includes("76%") && head.startsWith("76% agreed, 38 of 50 clips") && head.includes("Target is 80%, 2 more clips to go") && (await text(`${m} .fdam-key`)) .replace(/\d+ seconds/g, "#") === "38 clips agreed#12 clips not agreed#");
   const secs = [await text(`${m} .fdam-key`), await text(`${m} .fdam-title small`), await text(`${m} .fdam-target`)];
   ok(`agreement: shows seconds and names the target line (${secs.join(" | ")})`, secs[1] === "5.4 seconds" && secs[2] === "Target 80%");
   const off = await page.$eval(`${m} .fdam-target`, (e) => { const r = e.getBoundingClientRect(); const c = e.parentElement.children; return Math.abs(r.x + r.width / 2 - (c[39].getBoundingClientRect().right + c[40].getBoundingClientRect().left) / 2); });
   ok(`agreement: the target line sits after the 40th of 50 blocks (${off.toFixed(1)}px off)`, off < 1);
   const f0 = await picked(); const s0 = await steps();
-  await page.click(`${m} .fdam-steps button:last-child`); await sleep(80);
+  await page.click(`${m} .fdam-steps button[title=Next]`); await sleep(80);
   ok(`agreement: opens on a difference and steps to the next (${f0}, ${s0} -> ${await picked()}, ${await steps()})`, s0.startsWith("1 of 12") && (await steps()).startsWith("2 of 12") && (await picked()) !== f0 && (await count(`${m} .fdam-said li`)) === 3 && new Set(await page.$$eval(`${m} .fdam-said li > span:last-child`, (e) => e.map((x) => x.textContent))).size > 1);
-  const acts = () => page.$$eval(`${m} .fdam-actions button`, (b) => b.map((e) => e.textContent).join());
+  const acts = () => page.$$eval(`${m} :is(.fdam-head, .fdam-title) > button`, (b) => b.map((e) => e.textContent).join());
   const both = await acts(); const now = await picked(); const tall = await page.$eval(m, (e) => e.offsetHeight);
-  await page.click(`${m} .fdam-actions [data-kind=primary]`); await sleep(80);
-  const settle = await page.evaluate((n) => document.body.textContent.includes(`This is where people would settle ${n}.`), await page.$eval(`${m} .fdam-title b`, (e) => e.firstChild.textContent));
+  await page.click(`${m} .fdam-head [data-kind=primary]`); await sleep(80);
+  const settle = await page.evaluate((n) => document.body.textContent.includes(`This is where people would settle ${n}.`), await page.$eval(`${m} .fdam-title > b`, (e) => e.firstChild.textContent));
   const box = await page.$eval(`${m} .fdam-bar`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
   await page.mouse.move(box.x + box.w * 0.9, box.y); await page.mouse.down(); await page.mouse.move(box.x + 3, box.y, { steps: 6 }); await page.mouse.up(); await sleep(80);
   const dragged = await page.$$eval(`${m} .fdam-bar > span`, (c) => c.findIndex((e) => e.hasAttribute("data-on")));

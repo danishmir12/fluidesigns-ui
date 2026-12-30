@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { AgreementItem, AgreementLabel, AgreementMeterProps, AgreementMeterSize, AgreementMeterTokens, AgreementMeterVariant, AgreementPerson } from "./types";
 import "./agreement-meter.css";
 
@@ -11,7 +11,7 @@ export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
   fontSize: 13,
   barHeight: 40,
   cellRadius: 2,
-  pictureWidth: 212,
+  pictureWidth: 276,
   background: "#ffffff",
   borderColor: "#e6e6e8",
   textColor: "#17181c",
@@ -23,9 +23,9 @@ export const AGREEMENT_METER_BASE_TOKENS: AgreementMeterTokens = {
 };
 
 export const AGREEMENT_METER_SIZES: Record<AgreementMeterSize, Partial<AgreementMeterTokens>> = {
-  sm: { padding: 14, fontSize: 12, barHeight: 34, pictureWidth: 176 },
-  md: { padding: 18, fontSize: 13, barHeight: 40, pictureWidth: 212 },
-  lg: { padding: 22, fontSize: 14.5, barHeight: 48, pictureWidth: 248 },
+  sm: { padding: 14, fontSize: 12, barHeight: 34, pictureWidth: 248 },
+  md: { padding: 18, fontSize: 13, barHeight: 40, pictureWidth: 276 },
+  lg: { padding: 22, fontSize: 14.5, barHeight: 48, pictureWidth: 300 },
 };
 
 export const AGREEMENT_METER_VARIANTS: Record<AgreementMeterVariant, { label: string; description: string }> = {
@@ -86,6 +86,14 @@ function lengthOf(seconds: number): string {
   if (s <= 600) return `${s} ${s === 1 ? "second" : "seconds"}`;
   return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
 }
+
+/** White on a dark label, dark on a light one. */
+const inkOn = (color: string) => {
+  const hex = /^#([\da-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return undefined;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128 ? "#ffffff" : undefined;
+};
 
 function Face({ person }: { person: AgreementPerson }) {
   // Plain <img>: the library stays framework-free.
@@ -188,19 +196,19 @@ export function AgreementMeter({
       <header className="fdam-head">
         {ready ? (
           <>
-            {count > 0 && <strong>{percent}</strong>}
             <p>
-              {sentence}
-              {count > 0 && target !== undefined && (
-                <span>
-                  Target is {Math.round(target * 100)}%, {short ? `${short} more ${short === 1 ? noun[0] : noun[1]} to go` : "reached"}
-                </span>
-              )}
+              <strong>{count ? `${percent} agreed, ${agreed} of ${many(count)}` : sentence}</strong>
+              {count > 0 && target !== undefined && `Target is ${Math.round(target * 100)}%, ${short ? `${short} more ${short === 1 ? noun[0] : noun[1]} to go` : "reached"}`}
             </p>
             {kappa !== null && (
               <span className="fdam-kappa" title="Agreement beyond chance: 0 is what guessing gives, 1 is perfect">
                 Fleiss’ κ <b>{kappa.toFixed(2)}</b>
               </span>
+            )}
+            {current && onSettle && at >= agreed && (
+              <button type="button" className="fdam-btn" data-kind="primary" onClick={() => onSettle(current.item)}>
+                Settle this {noun[0]}
+              </button>
             )}
           </>
         ) : (
@@ -208,104 +216,103 @@ export function AgreementMeter({
         )}
       </header>
 
-      <div
-        className="fdam-bar"
-        data-target={(ready && count > 0 && target !== undefined) || undefined}
-        style={{ "--fdam-gap": count > 160 ? "0px" : count > 90 ? "1px" : "2px" } as CSSProperties}
-        {...(live
-          ? {
-              role: "slider",
-              tabIndex: 0,
-              "aria-label": `All the ${noun[1]}`,
-              "aria-valuemin": 1,
-              "aria-valuemax": count,
-              "aria-valuenow": at + 1,
-              "aria-valuetext": current && `${current.item.name}${current.item.seconds === undefined ? "" : `, ${lengthOf(current.item.seconds)}`}: ${said.map((x) => `${first(x.person)} said ${x.label.name}`).join(", ")}`,
-              onPointerDown: scrub,
-              onPointerMove: scrub,
-              onKeyDown: onKey,
-            }
-          : { role: "img", "aria-label": ready ? sentence : "Loading" })}
-      >
-        {ready && list.map(({ item, differ }, i) => <span key={item.id} data-differ={differ || undefined} data-on={(live && i === at) || undefined} />)}
-        {ready && count > 0 && target !== undefined && (
-          <i className="fdam-target" data-start={target < 0.4 || undefined} style={{ left: `${target * 100}%` }} aria-hidden>
-            <span>Target {Math.round(target * 100)}%</span>
-          </i>
+      <div className="fdam-meter">
+        <div
+          className="fdam-bar"
+          data-target={(ready && count > 0 && target !== undefined) || undefined}
+          style={{ "--fdam-gap": count > 160 ? "0px" : count > 90 ? "1px" : "2px" } as CSSProperties}
+          {...(live
+            ? {
+                role: "slider",
+                tabIndex: 0,
+                "aria-label": `All the ${noun[1]}`,
+                "aria-valuemin": 1,
+                "aria-valuemax": count,
+                "aria-valuenow": at + 1,
+                "aria-valuetext": current && `${current.item.name}${current.item.seconds === undefined ? "" : `, ${lengthOf(current.item.seconds)}`}: ${said.map((x) => `${first(x.person)} said ${x.label.name}`).join(", ")}`,
+                onPointerDown: scrub,
+                onPointerMove: scrub,
+                onKeyDown: onKey,
+              }
+            : { role: "img", "aria-label": ready ? sentence : "Loading" })}
+        >
+          {ready && list.map(({ item, differ }, i) => <span key={item.id} data-differ={differ || undefined} data-on={(live && i === at) || undefined} />)}
+          {ready && count > 0 && target !== undefined && (
+            <i className="fdam-target" data-start={target < 0.4 || undefined} style={{ left: `${target * 100}%` }} aria-hidden>
+              <span>Target {Math.round(target * 100)}%</span>
+            </i>
+          )}
+        </div>
+        {ready && count > 0 && (
+          <p className="fdam-key">
+            {agreed > 0 && (
+              <span>
+                {many(agreed)} agreed
+                {timed && <small>{secondsOf(false)}</small>}
+              </span>
+            )}
+            {split > 0 && (
+              <span data-differ>
+                {many(split)} not agreed
+                {timed && <small>{secondsOf(true)}</small>}
+              </span>
+            )}
+          </p>
         )}
       </div>
-      {ready && count > 0 && (
-        <p className="fdam-key">
-          {agreed > 0 && (
-            <span>
-              {many(agreed)} agreed
-              {timed && <small>{secondsOf(false)}</small>}
-            </span>
-          )}
-          {split > 0 && (
-            <span data-differ>
-              {many(split)} not agreed
-              {timed && <small>{secondsOf(true)}</small>}
-            </span>
-          )}
-        </p>
-      )}
 
       {variant === "full" && (current || !ready) && (
         <div className="fdam-item">
-          {(current?.item.image || !ready) && (
-            <span className="fdam-picture">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {current?.item.image && <img src={current.item.image} alt="" />}
-            </span>
-          )}
-          {current && (
-            <div className="fdam-said">
-              <div className="fdam-title">
+          <div className="fdam-title">
+            {current && (
+              <>
                 <b>
                   {current.item.name}
                   {current.item.seconds !== undefined && <small>{lengthOf(current.item.seconds)}</small>}
                 </b>
                 {split > 0 && (
                   <span className="fdam-steps">
-                    <span>{at >= agreed ? `${at - agreed + 1} of ${split}` : "Agreed"}</span>
                     <button type="button" onClick={() => step(-1)} aria-label="Previous one not agreed on" title="Previous">
                       <ChevronLeft aria-hidden />
                     </button>
+                    <span>{at >= agreed ? `${at - agreed + 1} of ${split}` : "Agreed"}</span>
                     <button type="button" onClick={() => step(1)} aria-label="Next one not agreed on" title="Next">
                       <ChevronRight aria-hidden />
                     </button>
                   </span>
                 )}
-              </div>
+                {onOpen && (
+                  <button type="button" className="fdam-btn" data-kind="link" onClick={() => onOpen(current.item)}>
+                    Open {noun[0]}
+                    <ArrowUpRight aria-hidden />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          <div className="fdam-panels">
+            {(current?.item.image || !ready) && (
+              <span className="fdam-picture">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {current?.item.image && <img src={current.item.image} alt="" />}
+              </span>
+            )}
+            <div className="fdam-said">
+              <p aria-hidden>
+                <span>Reviewer</span>
+                <span>Marked</span>
+              </p>
               <ul>
                 {said.map(({ person, label }) => (
                   <li key={person.id}>
                     <Face person={person} />
                     {first(person)}
-                    <span>
-                      <i style={{ background: label.color }} />
-                      {label.name}
-                    </span>
+                    <span style={{ background: label.color, color: inkOn(label.color) }}>{label.name}</span>
                   </li>
                 ))}
               </ul>
-              {(onSettle || onOpen) && (
-                <div className="fdam-actions">
-                  {onSettle && at >= agreed && (
-                    <button type="button" className="fdam-btn" data-kind="primary" onClick={() => onSettle(current.item)}>
-                      Settle this {noun[0]}
-                    </button>
-                  )}
-                  {onOpen && (
-                    <button type="button" className="fdam-btn" data-kind="link" onClick={() => onOpen(current.item)}>
-                      Open {noun[0]}
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
-          )}
+          </div>
         </div>
       )}
     </section>
