@@ -1,12 +1,12 @@
 "use client";
 
 import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
-import { DropdownMenu, Switch } from "radix-ui";
+import { DropdownMenu } from "radix-ui";
 import { ArrowDown, ArrowUp, Check, ChevronDown, KeyRound, Plus, Search, X } from "lucide-react";
-import type { AccessMember, AccessSortKey, SecurityAccessProps, SecurityAccessSize, SecurityAccessTokens, SecurityAccessVariant } from "./types";
-import "./security-access.css";
+import type { AccessMember, AccessSortKey, AccessTableProps, AccessTableSize, AccessTableTokens, AccessTableVariant } from "./types";
+import "./access-table.css";
 
-export const SECURITY_ACCESS_BASE_TOKENS: SecurityAccessTokens = {
+export const ACCESS_TABLE_BASE_TOKENS: AccessTableTokens = {
   radius: 12,
   padding: 18,
   fontSize: 13,
@@ -21,36 +21,36 @@ export const SECURITY_ACCESS_BASE_TOKENS: SecurityAccessTokens = {
   problemColor: "#c8321f",
 };
 
-export const SECURITY_ACCESS_SIZES: Record<SecurityAccessSize, Partial<SecurityAccessTokens>> = {
+export const ACCESS_TABLE_SIZES: Record<AccessTableSize, Partial<AccessTableTokens>> = {
   sm: { padding: 14, fontSize: 12, rowHeight: 42 },
   md: { padding: 18, fontSize: 13, rowHeight: 48 },
   lg: { padding: 22, fontSize: 14.5, rowHeight: 54 },
 };
 
-export const SECURITY_ACCESS_VARIANTS: Record<SecurityAccessVariant, { label: string; description: string }> = {
-  full: { label: "Full", description: "The rules for signing in, and who can get in" },
+export const ACCESS_TABLE_VARIANTS: Record<AccessTableVariant, { label: string; description: string }> = {
+  full: { label: "Full", description: "A heading, search, and everyone who can get in" },
   compact: { label: "Compact", description: "Who can get in, for a page with its own heading" },
 };
 
-export function resolveSecurityAccessTokens(size: SecurityAccessSize = "md", overrides?: Partial<SecurityAccessTokens>): SecurityAccessTokens {
-  return { ...SECURITY_ACCESS_BASE_TOKENS, ...SECURITY_ACCESS_SIZES[size], ...overrides };
+export function resolveAccessTableTokens(size: AccessTableSize = "md", overrides?: Partial<AccessTableTokens>): AccessTableTokens {
+  return { ...ACCESS_TABLE_BASE_TOKENS, ...ACCESS_TABLE_SIZES[size], ...overrides };
 }
 
-export function securityAccessTokensToStyle(t: Partial<SecurityAccessTokens>): CSSProperties {
+export function accessTableTokensToStyle(t: Partial<AccessTableTokens>): CSSProperties {
   const px = (v: number | undefined) => (v === undefined ? undefined : `${v}px`);
   const style: Record<string, string | undefined> = {
-    "--fdsa-radius": px(t.radius),
-    "--fdsa-pad": px(t.padding),
-    "--fdsa-font": px(t.fontSize),
-    "--fdsa-row": px(t.rowHeight),
-    "--fdsa-panel": px(t.panelRadius),
-    "--fdsa-bg": t.background,
-    "--fdsa-border": t.borderColor,
-    "--fdsa-text": t.textColor,
-    "--fdsa-muted": t.mutedColor,
-    "--fdsa-primary": t.primaryColor,
-    "--fdsa-on-primary": t.primaryTextColor,
-    "--fdsa-problem": t.problemColor,
+    "--fdat-radius": px(t.radius),
+    "--fdat-pad": px(t.padding),
+    "--fdat-font": px(t.fontSize),
+    "--fdat-row": px(t.rowHeight),
+    "--fdat-panel": px(t.panelRadius),
+    "--fdat-bg": t.background,
+    "--fdat-border": t.borderColor,
+    "--fdat-text": t.textColor,
+    "--fdat-muted": t.mutedColor,
+    "--fdat-primary": t.primaryColor,
+    "--fdat-on-primary": t.primaryTextColor,
+    "--fdat-problem": t.problemColor,
   };
   for (const k of Object.keys(style)) if (style[k] === undefined) delete style[k];
   return style as CSSProperties;
@@ -86,7 +86,7 @@ function follow(e: PointerEvent<HTMLElement>, along: "x" | "y", move: (by: numbe
 
 /** The edge people drag. The same is done from the keyboard with Shift and the arrows, on the button beside it. */
 function Edge({ along, onStart, onReset }: { along: "x" | "y"; onStart: (el: HTMLElement) => (by: number) => void; onReset: () => void }) {
-  return <span className="fdsa-edge" data-along={along} aria-hidden onPointerDown={(e) => follow(e, along, onStart(e.currentTarget))} onDoubleClick={onReset} onClick={(e) => e.stopPropagation()} />;
+  return <span className="fdat-edge" data-along={along} aria-hidden onPointerDown={(e) => follow(e, along, onStart(e.currentTarget))} onDoubleClick={onReset} onClick={(e) => e.stopPropagation()} />;
 }
 
 /** The narrowest a column goes: the first four letters of its heading stay readable, and a short one stays whole. */
@@ -127,7 +127,7 @@ function useSizes() {
   };
   return {
     widthOf: (col: string) => (widths[col] ? ({ "--w": `${widths[col]}%` } as CSSProperties) : undefined),
-    heightOf: (id: string) => (heights[id] ? ({ "--fdsa-row": `${heights[id]}px` } as CSSProperties) : undefined),
+    heightOf: (id: string) => (heights[id] ? ({ "--fdat-row": `${heights[id]}px` } as CSSProperties) : undefined),
     colEdge: <Edge along="x" onStart={(el) => shareWidths(el, setWidths)} onReset={() => setWidths({})} />,
     rowEdge: (id: string) => <Edge along="y" onStart={(el) => pull(el, id)} onReset={() => setHeights((h) => ({ ...h, [id]: 0 }))} />,
     onHeadKey: (e: KeyboardEvent<HTMLElement>) => {
@@ -185,7 +185,7 @@ function dayOf(iso: string, now?: string) {
 
 function SearchField({ value, label, disabled, onChange }: { value: string; label: string; disabled: boolean; onChange: (v: string) => void }) {
   return (
-    <label className="fdsa-search">
+    <label className="fdat-search">
       <Search aria-hidden />
       <input
         type="text"
@@ -214,7 +214,7 @@ type Option = { value: string; label: string; disabled?: boolean };
 
 function Options({ value, options, onChange }: { value: string; options: Option[]; onChange: (value: string) => void }) {
   return (
-    <DropdownMenu.Content className="fdsa-menu" align="start" sideOffset={4} collisionPadding={8}>
+    <DropdownMenu.Content className="fdat-menu" align="start" sideOffset={4} collisionPadding={8}>
       <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
         {options.map((o) => (
           <DropdownMenu.RadioItem key={o.value} value={o.value} disabled={o.disabled}>
@@ -234,7 +234,7 @@ function Field({ value, options, label, disabled, onChange }: { value: string; o
   const now = options.find((o) => o.value === value)?.label ?? value;
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className="fdsa-field" aria-label={`${label}: ${now}`} disabled={disabled}>
+      <DropdownMenu.Trigger className="fdat-field" aria-label={`${label}: ${now}`} disabled={disabled}>
         <span>{now}</span>
         <ChevronDown aria-hidden />
       </DropdownMenu.Trigger>
@@ -258,24 +258,22 @@ const COLUMNS: { key: AccessSortKey; label: string }[] = [
 
 function Face({ member }: { member: AccessMember }) {
   // eslint-disable-next-line @next/next/no-img-element
-  if (member.avatarUrl) return <img className="fdsa-face" src={member.avatarUrl} alt="" />;
+  if (member.avatarUrl) return <img className="fdat-face" src={member.avatarUrl} alt="" />;
   return (
-    <i className="fdsa-face" aria-hidden>
+    <i className="fdat-face" aria-hidden>
       {member.kind === "key" ? <KeyRound /> : member.name.slice(0, 1).toUpperCase()}
     </i>
   );
 }
 
-export function SecurityAccess({
+export function AccessTable({
   members,
-  rules = [],
   roles,
   levels = ["No access", "Can view", "Can edit"],
   now,
   openId,
   defaultOpenId = null,
   onOpenChange,
-  onRuleChange,
   onRoleChange,
   onGrantChange,
   onFix,
@@ -288,7 +286,7 @@ export function SecurityAccess({
   status = "ready",
   tokens,
   className,
-}: SecurityAccessProps) {
+}: AccessTableProps) {
   const uid = useId();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState<AccessSortKey>>({ key: "seen", direction: "desc" });
@@ -332,21 +330,21 @@ export function SecurityAccess({
 
   const insideOf = (m: AccessMember) => (
     <>
-      <div className="fdsa-about">
+      <div className="fdat-about">
         <p>{m.problem ? <span data-problem>{m.problem}</span> : m.about}</p>
         {m.problem && m.fix && onFix && (
-          <button type="button" className="fdsa-btn" onClick={() => onFix(m)}>
+          <button type="button" className="fdat-btn" onClick={() => onFix(m)}>
             {m.fix}
           </button>
         )}
         {onRemove && !m.locked && (
-          <button type="button" className="fdsa-btn" onClick={() => onRemove(m)}>
+          <button type="button" className="fdat-btn" onClick={() => onRemove(m)}>
             Remove access
           </button>
         )}
       </div>
       {Boolean(m.grants?.length) && (
-        <ul className="fdsa-list" style={{ "--cols": "minmax(0, 1fr) 11.5em" } as CSSProperties}>
+        <ul className="fdat-list" style={{ "--cols": "minmax(0, 1fr) 11.5em" } as CSSProperties}>
           <li aria-hidden>
             <span>Can open</span>
             <span>Access</span>
@@ -360,7 +358,7 @@ export function SecurityAccess({
         </ul>
       )}
       {Boolean(m.devices?.length) && (
-        <ul className="fdsa-list" style={{ "--cols": "minmax(0, 1fr) minmax(0, 1fr) 7em 6.8em" } as CSSProperties}>
+        <ul className="fdat-list" style={{ "--cols": "minmax(0, 1fr) minmax(0, 1fr) 7em 6.8em" } as CSSProperties}>
           <li aria-hidden>
             <span>Signed in on</span>
             <span>Place</span>
@@ -376,7 +374,7 @@ export function SecurityAccess({
                 <span data-quiet>This one</span>
               ) : (
                 onSignOut && (
-                  <button type="button" className="fdsa-btn" aria-label={`Sign out ${d.name}`} onClick={() => onSignOut(m, d)}>
+                  <button type="button" className="fdat-btn" aria-label={`Sign out ${d.name}`} onClick={() => onSignOut(m, d)}>
                     Sign out
                   </button>
                 )
@@ -390,28 +388,28 @@ export function SecurityAccess({
 
   return (
     <section
-      className={className ? `fdsa ${className}` : "fdsa"}
+      className={className ? `fdat ${className}` : "fdat"}
       data-variant={variant}
       data-size={size}
       data-status={status}
-      style={securityAccessTokensToStyle(resolveSecurityAccessTokens(size, tokens))}
-      aria-label="Security and access"
+      style={accessTableTokensToStyle(resolveAccessTableTokens(size, tokens))}
+      aria-label="Access table"
       aria-busy={status === "loading" || undefined}
     >
       {full && !message && (
-        <header className="fdsa-head">
+        <header className="fdat-head">
           <p>
             {ready ? (
               <strong>
                 {safe} of {members.length} sign in safely
               </strong>
             ) : (
-              <span className="fdsa-title-wait" />
+              <span className="fdat-title-wait" />
             )}
           </p>
           <SearchField value={query} label="Search people" disabled={!ready} onChange={setQuery} />
           {onInvite && (
-            <button ref={inviteButton} type="button" className="fdsa-btn" data-kind="primary" disabled={!ready} aria-expanded={Boolean(invite)} onClick={() => setInvite((i) => (i ? null : { email: "", role: roles[roles.length - 1] }))}>
+            <button ref={inviteButton} type="button" className="fdat-btn" data-kind="primary" disabled={!ready} aria-expanded={Boolean(invite)} onClick={() => setInvite((i) => (i ? null : { email: "", role: roles[roles.length - 1] }))}>
               <Plus aria-hidden />
               Invite someone
             </button>
@@ -420,13 +418,13 @@ export function SecurityAccess({
       )}
 
       {message && (
-        <div className="fdsa-message" role={message === "error" ? "alert" : undefined}>
+        <div className="fdat-message" role={message === "error" ? "alert" : undefined}>
           <p>
-            <strong>{message === "error" ? "This page didn’t load" : "No one can get in yet"}</strong>
+            <strong>{message === "error" ? "The list didn’t load" : "No one can get in yet"}</strong>
             {message === "error" ? "Nobody’s access has changed. Check your connection and try again." : "People and keys show up here once they have access."}
           </p>
           {message === "error" && onReload && (
-            <button type="button" className="fdsa-btn" data-kind="primary" onClick={onReload}>
+            <button type="button" className="fdat-btn" data-kind="primary" onClick={onReload}>
               Try again
             </button>
           )}
@@ -435,7 +433,7 @@ export function SecurityAccess({
 
       {invite && !message && (
         <form
-          className="fdsa-invite"
+          className="fdat-invite"
           onSubmit={send}
           onKeyDown={(e) => {
             if (e.key === "Escape" && !e.defaultPrevented) closeInvite();
@@ -443,39 +441,17 @@ export function SecurityAccess({
         >
           <input type="email" required autoFocus value={invite.email} placeholder="Email address" aria-label="Email address" onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
           <Field value={invite.role} label="Role" options={asOptions(roles)} onChange={(role) => setInvite({ ...invite, role })} />
-          <button type="button" className="fdsa-btn" onClick={closeInvite}>
+          <button type="button" className="fdat-btn" onClick={closeInvite}>
             Cancel
           </button>
-          <button type="submit" className="fdsa-btn" disabled={!invite.email.trim()}>
+          <button type="submit" className="fdat-btn" disabled={!invite.email.trim()}>
             Send invite
           </button>
         </form>
       )}
 
-      {full && ready && !message && rules.length > 0 && (
-        <ul className="fdsa-rules">
-          {rules.map((r) => (
-            <li key={r.id}>
-              <p id={`${uid}-${r.id}`}>
-                <b>{r.name}</b>
-                {r.about && <span data-quiet>{r.about}</span>}
-              </p>
-              {r.options ? (
-                <div>
-                  <Field value={r.value ?? r.options[0]} label={r.name} options={asOptions(r.options)} disabled={r.locked || !onRuleChange} onChange={(v) => onRuleChange?.(r, v)} />
-                </div>
-              ) : (
-                <Switch.Root className="fdsa-switch" checked={Boolean(r.on)} disabled={r.locked || !onRuleChange} aria-labelledby={`${uid}-${r.id}`} onCheckedChange={(v) => onRuleChange?.(r, v)}>
-                  <Switch.Thumb />
-                </Switch.Root>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
       {!message && (
-        <table className="fdsa-table">
+        <table className="fdat-table">
           <thead>
             <tr>
               {COLUMNS.map((c, i) => {
@@ -496,7 +472,7 @@ export function SecurityAccess({
           <tbody>
             {status === "loading" &&
               [0, 1, 2, 3, 4, 5].map((i) => (
-                <tr key={i} className="fdsa-wait">
+                <tr key={i} className="fdat-wait">
                   <td colSpan={COLUMNS.length}>
                     <span />
                   </td>
@@ -508,7 +484,7 @@ export function SecurityAccess({
                 return (
                   <Fragment key={m.id}>
                     <tr
-                      className="fdsa-row"
+                      className="fdat-row"
                       data-member={m.id}
                       data-open={open || undefined}
                       style={sizes.heightOf(m.id)}
@@ -519,7 +495,7 @@ export function SecurityAccess({
                       <td data-col="name">
                         <div>
                           <Face member={m} />
-                          <button type="button" className="fdsa-name" aria-expanded={open} aria-controls={open ? `${uid}-in-${m.id}` : undefined} onClick={(e) => toggle(m.id, e.currentTarget)} onKeyDown={(e) => sizes.onRowKey(e, m.id)}>
+                          <button type="button" className="fdat-name" aria-expanded={open} aria-controls={open ? `${uid}-in-${m.id}` : undefined} onClick={(e) => toggle(m.id, e.currentTarget)} onKeyDown={(e) => sizes.onRowKey(e, m.id)}>
                             <span title={m.name}>{m.name}</span>
                             <ChevronDown aria-hidden />
                           </button>
@@ -533,7 +509,7 @@ export function SecurityAccess({
                       <td data-col="seen">{seen(m.lastSeen)}</td>
                     </tr>
                     {open && (
-                      <tr className="fdsa-inside" id={`${uid}-in-${m.id}`}>
+                      <tr className="fdat-inside" id={`${uid}-in-${m.id}`}>
                         <td colSpan={COLUMNS.length}>
                           <div>
                             <div>{insideOf(m)}</div>
@@ -545,10 +521,10 @@ export function SecurityAccess({
                 );
               })}
             {ready && !shown.length && (
-              <tr className="fdsa-none">
+              <tr className="fdat-none">
                 <td colSpan={COLUMNS.length}>
                   <p>Nothing matches “{query.trim()}”.</p>
-                  <button type="button" className="fdsa-btn" data-kind="link" onClick={() => setQuery("")}>
+                  <button type="button" className="fdat-btn" data-kind="link" onClick={() => setQuery("")}>
                     Show everyone
                   </button>
                 </td>
@@ -557,7 +533,7 @@ export function SecurityAccess({
           </tbody>
         </table>
       )}
-      <span className="fdsa-hidden" role="status">
+      <span className="fdat-hidden" role="status">
         {ready && words.length > 0 ? `${shown.length} found` : ""}
       </span>
     </section>

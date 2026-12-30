@@ -1,20 +1,8 @@
-/** "full": a heading, the rules for signing in, and who can get in. "compact": who can get in only. */
-export type SecurityAccessVariant = "full" | "compact";
-export type SecurityAccessSize = "sm" | "md" | "lg";
-export type SecurityAccessStatus = "ready" | "loading" | "error";
+/** "full": a heading, search, and who can get in. "compact": who can get in only. */
+export type AccessTableVariant = "full" | "compact";
+export type AccessTableSize = "sm" | "md" | "lg";
+export type AccessTableStatus = "ready" | "loading" | "error";
 export type AccessSortKey = "name" | "role" | "sign" | "seen";
-
-/** One rule for signing in: a switch, or a menu when it has options. */
-export interface SecurityRule {
-  id: string;
-  name: string;
-  about?: string;
-  on?: boolean;
-  options?: string[];
-  value?: string;
-  /** It can't be changed, for example because the plan sets it. */
-  locked?: boolean;
-}
 
 /** Something a person or a key can open. */
 export interface AccessGrant {
@@ -58,7 +46,7 @@ export interface AccessMember {
   locked?: boolean;
 }
 
-export interface SecurityAccessTokens {
+export interface AccessTableTokens {
   radius: number;
   padding: number;
   fontSize: number;
@@ -68,16 +56,15 @@ export interface SecurityAccessTokens {
   borderColor: string;
   textColor: string;
   mutedColor: string;
-  /** The main button, links, switches that are on, and what is open. */
+  /** The main button, links, and what is open. */
   primaryColor: string;
   /** On the main button. */
   primaryTextColor: string;
   problemColor: string;
 }
 
-export interface SecurityAccessProps {
+export interface AccessTableProps {
   members: AccessMember[];
-  rules?: SecurityRule[];
   roles: string[];
   /** What a grant can be, e.g. "Can edit". The first one is for nothing at all. */
   levels?: string[];
@@ -87,8 +74,6 @@ export interface SecurityAccessProps {
   openId?: string | null;
   defaultOpenId?: string | null;
   onOpenChange?: (id: string | null) => void;
-  /** Lets people change the rules. A switch gives true or false, a menu gives its option. */
-  onRuleChange?: (rule: SecurityRule, value: boolean | string) => void;
   onRoleChange?: (member: AccessMember, role: string) => void;
   onGrantChange?: (member: AccessMember, grant: AccessGrant, level: string) => void;
   /** Adds the button that fixes a problem. */
@@ -101,9 +86,9 @@ export interface SecurityAccessProps {
   onInvite?: (email: string, role: string) => void;
   /** Adds Try again when the list didn't load. */
   onReload?: () => void;
-  variant?: SecurityAccessVariant;
-  size?: SecurityAccessSize;
-  status?: SecurityAccessStatus;
-  tokens?: Partial<SecurityAccessTokens>;
+  variant?: AccessTableVariant;
+  size?: AccessTableSize;
+  status?: AccessTableStatus;
+  tokens?: Partial<AccessTableTokens>;
   className?: string;
 }

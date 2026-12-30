@@ -1,0 +1,117 @@
+/* Fluidesigns Model playground. Every value is a custom property set by modelPlaygroundTokensToStyle(). */
+.fdmp {
+  --fdmp-radius: 12px;
+  --fdmp-pad: 18px;
+  --fdmp-font: 13px;
+  --fdmp-panel: 7px;
+  --fdmp-bg: #ffffff;
+  --fdmp-border: #e6e6e8;
+  --fdmp-text: #17181c;
+  --fdmp-muted: #696b73;
+  --fdmp-primary: #2a4bd7;
+  --fdmp-on-primary: #ffffff;
+  --fdmp-logo: 18px;
+  --fdmp-answer: 96px;
+  --fdmp-problem: #c8321f;
+  --fdmp-pressed: color-mix(in srgb, var(--fdmp-primary) 86%, #000);
+  --fdmp-soft: color-mix(in srgb, var(--fdmp-text) 6%, var(--fdmp-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdmp-band: color-mix(in srgb, var(--fdmp-text) 3%, var(--fdmp-bg));
+  --fdmp-tint: color-mix(in srgb, var(--fdmp-primary) 8%, var(--fdmp-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdmp-pad);
+  border: 1px solid var(--fdmp-border);
+  border-radius: var(--fdmp-radius);
+  background: var(--fdmp-bg);
+  color: var(--fdmp-text);
+  font-size: var(--fdmp-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdmp *, .fdmp *::before, .fdmp *::after { box-sizing: border-box; }
+.fdmp :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdmp svg { flex: none; width: 14px; height: 14px; }
+.fdmp button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdmp button:not(:disabled) { cursor: pointer; }
+.fdmp :focus-visible { outline: 2px solid var(--fdmp-primary); outline-offset: 2px; }
+.fdmp b { font-weight: 500; }
+.fdmp [data-quiet] { color: var(--fdmp-muted); }
+.fdmp [data-problem] { color: var(--fdmp-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdmp .fdmp-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdmp-bg); box-shadow: inset 0 0 0 1px var(--fdmp-border); color: var(--fdmp-text); font-weight: 500; white-space: nowrap; }
+.fdmp-btn:hover:not(:disabled) { background: var(--fdmp-soft); }
+.fdmp-btn:disabled { opacity: 0.45; }
+.fdmp .fdmp-btn[data-kind="primary"] { background: var(--fdmp-primary); box-shadow: none; color: var(--fdmp-on-primary); }
+.fdmp .fdmp-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdmp-pressed); }
+.fdmp .fdmp-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdmp-primary); }
+.fdmp .fdmp-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then the main button at the right */
+.fdmp-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdmp-head > p { flex: 1; min-width: 0; color: var(--fdmp-muted); }
+.fdmp-head strong, .fdmp-message strong { display: block; color: var(--fdmp-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+.fdmp [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fdmp-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fdmp-menu [role^="menuitem"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fdmp-menu [role^="menuitem"] > span:first-of-type { flex: 1; }
+.fdmp-menu [role^="menuitem"] svg { display: block; color: var(--fdmp-primary); }
+.fdmp-menu [data-highlighted] { background: #f1f1f2; }
+.fdmp-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, the answer below */
+.fdmp-panel { overflow: hidden; border: 1px solid var(--fdmp-border); border-radius: var(--fdmp-panel); background: var(--fdmp-bg); }
+.fdmp-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdmp-border); background: var(--fdmp-band); }
+.fdmp h4 { color: var(--fdmp-muted); font-size: 1em; font-weight: 400; }
+
+.fdmp-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdmp-soft); }
+.fdmp-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdmp-message > p { color: var(--fdmp-muted); }
+
+.fdmp-logo { display: grid; flex: none; place-items: center; width: var(--fdmp-logo); height: var(--fdmp-logo); border-radius: 6px; background: #e9eaee; color: #15161a; font-size: 11px; font-style: normal; font-weight: 600; object-fit: cover; }
+.fdmp .fdmp-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--fdmp-muted); }
+.fdmp-icon:hover { background: var(--fdmp-soft); color: var(--fdmp-text); }
+
+/* The picked models, in the tint: one question, and what each of them says */
+.fdmp-play { display: grid; gap: 10px; margin: 0 calc(var(--fdmp-pad) * -1); padding: var(--fdmp-pad); border-top: 1px solid var(--fdmp-border); background: var(--fdmp-tint); }
+.fdmp-play:last-child { margin-bottom: calc(var(--fdmp-pad) * -1); border-radius: 0 0 calc(var(--fdmp-radius) - 1px) calc(var(--fdmp-radius) - 1px); }
+.fdmp-question { overflow: visible; }
+.fdmp-question > header { border-radius: calc(var(--fdmp-panel) - 1px) calc(var(--fdmp-panel) - 1px) 0 0; }
+.fdmp-question > header > div { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.fdmp .fdmp-pick { display: flex; align-items: center; gap: 4px; height: 26px; border-radius: 4px; white-space: nowrap; }
+.fdmp-pick > svg { color: var(--fdmp-muted); }
+.fdmp-pick:is(:hover, [data-state="open"]) { color: var(--fdmp-primary); }
+.fdmp textarea { display: block; width: 100%; min-height: 60px; max-height: 220px; margin: 0; padding: 11px 12px; border: 0; border-radius: 0 0 var(--fdmp-panel) var(--fdmp-panel); outline: none; background: none; color: inherit; font: inherit; line-height: 1.5; resize: none; field-sizing: content; }
+.fdmp-question:has(textarea:focus) { border-color: var(--fdmp-primary); box-shadow: 0 0 0 0.5px var(--fdmp-primary); }
+.fdmp textarea::placeholder { color: var(--fdmp-muted); opacity: 1; }
+.fdmp-answers { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
+.fdmp-answer { display: flex; flex-direction: column; }
+.fdmp-answer > header { justify-content: flex-start; gap: 8px; padding-right: 4px; }
+.fdmp-answer > header > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdmp-answer .fdmp-logo { border-radius: 5px; font-size: 10px; }
+.fdmp[data-variant="rows"] .fdmp-answers { grid-template-columns: minmax(0, 1fr); }
+.fdmp[data-variant="rows"] .fdmp-answer > p { min-height: 0; }
+.fdmp-answer > p { flex: 1; min-height: var(--fdmp-answer); padding: 11px 12px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.fdmp-answer > [data-writing]::after { content: ""; display: inline-block; width: 7px; height: 1.05em; margin-left: 2px; border-radius: 1.5px; background: var(--fdmp-primary); vertical-align: -0.17em; }
+.fdmp-answer > footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; padding: 6px 6px 6px 12px; border-top: 1px solid var(--fdmp-border); font-variant-numeric: tabular-nums; }
+.fdmp-answer > footer > span:first-child { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--fdmp-muted); }
+.fdmp-used { display: flex; align-items: center; gap: 6px; height: 30px; padding-right: 6px; font-weight: 500; }
+.fdmp-used > svg { color: var(--fdmp-primary); }
+.fdmp-wait > span { display: block; height: 180px; border: 1px solid var(--fdmp-border); border-radius: var(--fdmp-panel); background: var(--fdmp-bg); }
+
+@container (max-width: 560px) {
+  .fdmp-head { flex-wrap: wrap; }
+  .fdmp-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fdmp-head > .fdmp-btn { flex: 1; }
+  .fdmp-answers { grid-template-columns: minmax(0, 1fr); }
+  .fdmp-answer > p { min-height: 0; }
+  .fdmp-question > header { flex-wrap: wrap; gap: 0 14px; padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdmp *, .fdmp *::after { animation: none !important; transition: none !important; }
+}

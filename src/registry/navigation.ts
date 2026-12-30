@@ -1,9 +1,9 @@
 /**
- * Site structure. The library is a short list of components and a few whole
- * screens, each worked on until it is good; there are no categories. The
- * earlier, larger library is in archive/screen-kits.
+ * Site structure. The library is one short list of components, each worked on
+ * until it is good; there are no categories. The earlier, larger library is in
+ * archive/screen-kits.
  *
- * To add a component or a screen: build it in src/library/<name>/ (component, types, css,
+ * To add a component: build it in src/library/<name>/ (component, types, css,
  * definition.tsx), register its definition in src/registry/components.ts and
  * list it here (the slug must match the definition's).
  */
@@ -14,7 +14,7 @@ export interface NavItem {
 }
 
 /** The components, in the order they are shown. The first one leads the home page. */
-export const PARTS: NavItem[] = [
+export const LIBRARY: NavItem[] = [
   { slug: "video-annotation", title: "Video annotation", summary: "Draw boxes on real footage and follow things through it." },
   { slug: "label-timeline", title: "Video label timeline", summary: "What happens in a clip, under its own frames." },
   { slug: "call-timeline", title: "Call label timeline", summary: "What happened in a support call, word by word." },
@@ -22,18 +22,13 @@ export const PARTS: NavItem[] = [
   { slug: "transformation-trail", title: "Transformation trail", summary: "Every step done to a dataset, what was taken out and what is left." },
   { slug: "dataset-table", title: "Dataset table", summary: "Every dataset, what is left to do and who is doing it." },
   { slug: "data-table", title: "Data table", summary: "Orders, customers and other plain data, with rows that open in the list." },
-];
-
-/** Whole screens of a product, built and exported the same way as the components. */
-export const SCREENS: NavItem[] = [
   { slug: "audit-log", title: "Audit log", summary: "Who changed what, and the few changes someone should check." },
+  { slug: "access-table", title: "Access table", summary: "Who can get in, how they sign in and what they can open." },
+  { slug: "sign-in-rules", title: "Sign-in rules", summary: "How people have to sign in, and who doesn't yet." },
   { slug: "deployment-console", title: "Deployment console", summary: "The models that are running, and which version gets the traffic." },
-  { slug: "model-catalog", title: "Model catalog and playground", summary: "Pick models by price and speed, and ask them the same question." },
-  { slug: "security-access", title: "Security and access", summary: "Who can get in, how they sign in and what they can open." },
+  { slug: "model-catalog", title: "Model catalog", summary: "Every model a team can use, with its price and speed." },
+  { slug: "model-playground", title: "Model playground", summary: "One question for a few models, and their answers beside each other." },
 ];
-
-/** Everything on the site that has a page, a preview and code. */
-export const LIBRARY: NavItem[] = [...PARTS, ...SCREENS];
 
 export const FOUNDATIONS: NavItem[] = [
   { slug: "colours", title: "Colours", summary: "Neutrals, accent and status colours." },

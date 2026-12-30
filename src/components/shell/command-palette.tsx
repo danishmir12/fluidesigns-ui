@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { CornerDownLeft, Search } from "lucide-react";
-import { PARTS, SCREENS, hrefFor } from "@/registry/navigation";
+import { LIBRARY, hrefFor } from "@/registry/navigation";
 import { cn } from "@/lib/cn";
 
 type Entry = { href: string; title: string; group: string; summary?: string; keywords: string };
@@ -15,8 +15,7 @@ function entries(): Entry[] {
     { href: "/components", title: "Components", group: "Go to", keywords: "library all" },
     { href: "/previews", title: "Previews", group: "Go to", keywords: "demos motion clips" },
   ];
-  for (const i of PARTS) out.push({ href: hrefFor(i.slug), title: i.title, group: "Components", summary: i.summary, keywords: `${i.slug} ${i.summary}` });
-  for (const i of SCREENS) out.push({ href: hrefFor(i.slug), title: i.title, group: "Screens", summary: i.summary, keywords: `${i.slug} ${i.summary}` });
+  for (const i of LIBRARY) out.push({ href: hrefFor(i.slug), title: i.title, group: "Components", summary: i.summary, keywords: `${i.slug} ${i.summary}` });
   return out;
 }
 
