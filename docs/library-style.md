@@ -84,3 +84,13 @@ bars. The same label keeps its colour in every component, as a block with its na
 
 As few words as will do. Plain sentences and first names. No status badges, no marks that need decoding,
 and no colour squares beside choices, because they look like checkboxes.
+
+## Screens
+
+Audit log, Deployment console, Model catalog and playground, and Security and access are whole screens. They follow everything above, in the same frame, with no menu or page around them. What they add:
+
+- A heading that filters has a small arrow and opens a menu. Once set, it shows the choice in the primary colour instead of its own name.
+- A rule that is on or off has a switch, 34 by 20px, radius 6, filled with the primary colour when on. Rules sit as rows between the heading bar and the table.
+- Something that changes what people get, such as moving traffic by dragging, asks before it is applied. The question and its buttons show up under the bar.
+- A problem is said in words, in `#c8321f`. Something to look at is `#a94a14`.
+- On a narrow frame, columns fold away in order of use, and the lists inside an open row turn into lines with the facts under the name.

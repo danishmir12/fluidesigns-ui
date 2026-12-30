@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { LIBRARY, hrefFor } from "@/registry/navigation";
+import { PARTS, SCREENS, hrefFor } from "@/registry/navigation";
 import { LiveComponent } from "@/components/library/live-component";
 import { CardGrid, LibraryCard } from "@/components/library/thumb";
 
 export const metadata: Metadata = { title: { absolute: "Fluidesigns UI" } };
 
 export default function Home() {
-  const [lead, ...rest] = LIBRARY;
+  const [lead, ...rest] = PARTS;
   return (
     <main className="mx-auto w-full max-w-[1096px] px-5 pb-24 md:px-10">
       <header className="pt-16 pb-10 md:pt-24 md:pb-14">
@@ -34,6 +34,17 @@ export default function Home() {
         </h2>
         <CardGrid columns={2}>
           {rest.map((item) => (
+            <LibraryCard key={item.slug} {...item} href={hrefFor(item.slug)} />
+          ))}
+        </CardGrid>
+      </section>
+
+      <section data-home="screens" aria-labelledby="screens-title" className="mt-16">
+        <h2 id="screens-title" className="mb-4 text-[20px] leading-6 font-semibold tracking-[-0.02em]">
+          Screens
+        </h2>
+        <CardGrid columns={2}>
+          {SCREENS.map((item) => (
             <LibraryCard key={item.slug} {...item} href={hrefFor(item.slug)} />
           ))}
         </CardGrid>

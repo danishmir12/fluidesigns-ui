@@ -1,6 +1,6 @@
 # Fluidesigns UI
 
-React components for teams that label data and check the labels. A short list, each one worked on until it is good.
+React components and screens for teams that label data and check the labels. A short list, each one worked on until it is good.
 
 Every component has a live playground (variants × sizes × states), a Customise panel bound to its design tokens, and code that follows the chosen setup. Exports are only offered for formats that are tested (React, Next.js, CSS and TypeScript). The configuration is kept in the URL.
 
@@ -14,10 +14,19 @@ Every component has a live playground (variants × sizes × states), a Customise
 | **Dataset table** | Every dataset, how much is labelled and what is left to do. Open one to give out the work, start it or download the labels |
 | **Data table** | Plain data such as orders and customers: every dataset, its rows opened right in the list, and one row in full |
 
+Whole screens, listed on their own and built the same way:
+
+| Screen | What it does |
+| --- | --- |
+| **Audit log** | Who changed what, from where, before and after. The few changes someone should check can be approved or undone |
+| **Deployment console** | The models that are running, which version gets the traffic (drag to move it), errors by the hour and the log |
+| **Model catalog and playground** | Pick up to three models by price, speed and what they are good at, ask them the same question and put one in use |
+| **Security and access** | Sign-in rules, who can get in, how they sign in, what they can open and where they are signed in |
+
 | Route | What is there |
 | --- | --- |
 | `/` | Home, with its own top bar and no sidebar |
-| `/components`, `/components/<slug>` | The live previews, and a page per component |
+| `/components`, `/components/<slug>` | The live previews, and a page per component or screen |
 | `/previews/<slug>` | Scripted demos |
 | `/foundations/<slug>` | Colours, type, spacing and the rest ("Design system" in the sidebar) |
 
@@ -49,7 +58,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm run verify:exports` | Generates exported code for every component's variant × size × state combination (with token overrides) and type-checks all of it with `tsc --strict` |
-| `npm run test:e2e` | Drives the running app in Chrome: each component's variants, sizes, states and interactions (drawing, keyframes, undo and playback in Video annotation; settling, trimming and zoom in the timelines), navigation, redirects, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
+| `npm run test:e2e` | Drives the running app in Chrome: each component's variants, sizes, states and interactions (drawing, keyframes, undo and playback in Video annotation; settling, trimming and zoom in the timelines; checking, moving traffic, asking models and changing access in the screens), navigation, redirects, previews, code dialog, responsive layout, console errors. Needs `npm start` running and `CHROME_PATH` pointing at Chrome. |
 
 ## Project structure
 
@@ -63,7 +72,7 @@ src/
       types.ts                 Public types (exported verbatim)
       definition.tsx           Playground config via kitDefinition(): axes, controls, docs, demo, code
   registry/
-    navigation.ts              The list of components, in the order shown
+    navigation.ts              The components and the screens, in the order shown
     components.ts              Map of slug → component definition
     types.ts                   ComponentDefinition, controls, code tabs
   components/
@@ -77,7 +86,7 @@ src/
     tokens.ts                  Documented foundation tokens (mirror of globals.css @theme)
     codegen.ts                 Helpers for code generation
     kit-definition.tsx         Builds a component's playground definition from its token tables
-    *-samples.ts               Playground data (video, annotators, provenance)
+    *-samples.ts               Playground data (video, annotators, provenance, screens)
     demo.ts                    Target helpers for preview demo scripts
 public/samples/                The warehouse footage in Video annotation (CC BY 4.0, see its README)
 archive/
