@@ -19,6 +19,11 @@ Every component has a live playground (variants × sizes × states), a Customise
 | **Deployment console** | The models that are running, which version gets the traffic (drag to move it), errors by the hour and the log |
 | **Model catalog** | Every model a team can use, by price, speed and what it is good at. Pick up to three to compare |
 | **Model playground** | One question for up to three models, their answers beside each other, and one put in use |
+| **Usage and cost** | What a month of requests costs by day, what the money went to, and when the limit is reached |
+| **Chat interface** | Questions about your own data, and answers that show the sentence they come from |
+| **Document review grid** | The same questions for a pile of documents, with the unclear answers marked to check |
+| **Agent builder** | What an agent does as a list of plain sentences, tried out before it goes live |
+| **Agent run** | What an agent did and why, and the step it needs a yes for |
 
 | Route | What is there |
 | --- | --- |

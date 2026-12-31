@@ -50,6 +50,7 @@ Three kinds, so the eye finds the next step first. All are 30px high, weight 500
 - In the code: `data-kind="primary"` or `data-kind="link"` on the button. Outlined needs nothing.
 - Settle this clip and Settle next sit in the heading bar, like New dataset, not beside what they act on.
 - Links that take you or something away have a 14px icon: an arrow after Open dataset, a tray before Download.
+- In a chat the primary button is Send, inside the field it sends. New chat is outlined.
 - Try again is outlined beside a row, and primary when it is the only thing on the page.
 - Icon buttons have no line: 28 to 30px, radius 6.
 - Menus: white, radius 9, 4px padding, options 30px high, `0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16)`.
@@ -77,6 +78,8 @@ Colour always means the same thing. Blue is for what you can do or have picked; 
 | `#ee4023` | the playhead |
 | `#bce3f8` `#fae08a` `#c1e7bb` `#d8cbfb` `#fbc8b6` `#fab9d3` `#e4e5e9` | labels, with dark text on them |
 
+Amounts over time are one light blue, `#bce3f8`, and the part that belongs to the open row is the primary colour. Don't stack the label colours in a chart: colour-blind people can't tell several of them apart.
+
 Amounts are flat blocks and radius 2 to 5, never thin round
 bars. The same label keeps its colour in every component, as a block with its name on it. Next to a name in a list it is a 4px stroke.
 
@@ -90,5 +93,6 @@ and no colour squares beside choices, because they look like checkboxes.
 - A heading that filters has a small arrow and opens a menu. Once set, it shows the choice in the primary colour instead of its own name.
 - A rule that is on or off has a switch, 34 by 20px, radius 6, filled with the primary colour when on. It is never on a button.
 - Something that changes what people get, such as moving traffic or a sign-in rule, waits until it is applied or saved, and says what it will do first. Cancel puts it back.
+- A question that needs a yes is the heading. If someone changes a fact in it, the heading changes too, and what was asked for stays beside the field.
 - A problem is said in words, in `#c8321f`. Something to look at is `#a94a14`.
 - On a narrow frame, columns fold away in order of use, and the lists inside an open row turn into lines with the facts under the name.

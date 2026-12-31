@@ -1,0 +1,162 @@
+/* Fluidesigns Agent builder. Every value is a custom property set by agentBuilderTokensToStyle(). */
+.fdab {
+  --fdab-radius: 12px;
+  --fdab-pad: 18px;
+  --fdab-font: 13px;
+  --fdab-panel: 7px;
+  --fdab-bg: #ffffff;
+  --fdab-border: #e6e6e8;
+  --fdab-text: #17181c;
+  --fdab-muted: #696b73;
+  --fdab-primary: #2a4bd7;
+  --fdab-on-primary: #ffffff;
+  --fdab-problem: #c8321f;
+  --fdab-attention: #a94a14;
+  --fdab-pressed: color-mix(in srgb, var(--fdab-primary) 86%, #000);
+  --fdab-soft: color-mix(in srgb, var(--fdab-text) 6%, var(--fdab-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdab-band: color-mix(in srgb, var(--fdab-text) 3%, var(--fdab-bg));
+  --fdab-tint: color-mix(in srgb, var(--fdab-primary) 8%, var(--fdab-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdab-pad);
+  border: 1px solid var(--fdab-border);
+  border-radius: var(--fdab-radius);
+  background: var(--fdab-bg);
+  color: var(--fdab-text);
+  font-size: var(--fdab-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdab *, .fdab *::before, .fdab *::after { box-sizing: border-box; }
+.fdab :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdab svg { flex: none; width: 14px; height: 14px; }
+.fdab button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdab button:not(:disabled) { cursor: pointer; }
+.fdab :focus-visible { outline: 2px solid var(--fdab-primary); outline-offset: 2px; }
+.fdab b { font-weight: 500; }
+.fdab-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fdab [data-quiet], .fdab time { color: var(--fdab-muted); }
+.fdab [data-problem] { color: var(--fdab-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdab .fdab-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdab-bg); box-shadow: inset 0 0 0 1px var(--fdab-border); color: var(--fdab-text); font-weight: 500; white-space: nowrap; }
+.fdab-btn:hover:not(:disabled) { background: var(--fdab-soft); }
+.fdab-btn:disabled { opacity: 0.45; }
+.fdab .fdab-btn[data-kind="primary"] { background: var(--fdab-primary); box-shadow: none; color: var(--fdab-on-primary); }
+.fdab .fdab-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdab-pressed); }
+.fdab .fdab-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdab-primary); }
+.fdab .fdab-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fdab-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdab-head > p { flex: 1; min-width: 0; color: var(--fdab-muted); }
+.fdab-head strong, .fdab-message strong { display: block; color: var(--fdab-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+.fdab [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fdab-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fdab-menu [role="menuitemradio"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fdab-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
+.fdab-menu [role="menuitemradio"] svg { display: block; color: var(--fdab-primary); }
+.fdab-menu [data-highlighted] { background: #f1f1f2; }
+.fdab-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fdab-panel { overflow: hidden; border: 1px solid var(--fdab-border); border-radius: var(--fdab-panel); background: var(--fdab-bg); }
+.fdab-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdab-border); background: var(--fdab-band); }
+.fdab h4 { color: var(--fdab-muted); font-size: 1em; font-weight: 400; }
+
+.fdab-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdab-soft); }
+.fdab-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdab-message > p { color: var(--fdab-muted); }
+
+.fdab-logo { display: grid; flex: none; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #e9eaee; color: #15161a; font-size: 10px; font-style: normal; font-weight: 600; object-fit: cover; }
+.fdab-head > .fdab-btn[data-kind="link"] { margin-right: 8px; }
+
+/* The steps on white, and the settings of the picked one on the tint beside them. Both run to the frame. */
+.fdab-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--fdab-side); margin: 0 calc(var(--fdab-pad) * -1) calc(var(--fdab-pad) * -1); border-top: 1px solid var(--fdab-border); }
+.fdab[data-variant="steps"] .fdab-body { grid-template-columns: minmax(0, 1fr); }
+.fdab-plan { --uses: 9.6em; min-width: 0; }
+.fdab-cols { display: flex; align-items: center; height: 36px; padding: 0 var(--fdab-pad); border-bottom: 1px solid var(--fdab-border); background: var(--fdab-band); color: var(--fdab-muted); }
+.fdab-cols > :first-child { flex: 1; padding-left: 24px; }
+.fdab-cols > :last-child { width: var(--uses); }
+.fdab-plan > ol { margin: 0; padding: 0; list-style: none; }
+.fdab-plan > ol > li, .fdab-start { position: relative; display: flex; align-items: center; min-height: var(--fdab-row); padding: 0 var(--fdab-pad); border-bottom: 1px solid var(--fdab-border); }
+.fdab-start { padding-left: calc(var(--fdab-pad) + 24px); }
+.fdab[data-variant="full"] :is(.fdab-plan li, .fdab-start):hover { background: color-mix(in srgb, var(--fdab-text) 3.5%, var(--fdab-bg)); }
+.fdab :is(.fdab-plan li, .fdab-start)[data-picked] { background: var(--fdab-tint); }
+.fdab-plan li[data-held] { z-index: 2; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 22px rgb(0 0 0 / 0.14); }
+.fdab-count { flex: none; width: 24px; color: var(--fdab-muted); font-variant-numeric: tabular-nums; }
+.fdab .fdab-step { display: grid; flex: 1; gap: 2px; min-width: 0; padding: 12px 14px 12px 0; overflow-wrap: anywhere; }
+.fdab-plan button.fdab-step::after { content: ""; position: absolute; inset: 0; }
+.fdab .fdab-step:focus-visible { outline: none; }
+.fdab .fdab-step:focus-visible::after { outline: 2px solid var(--fdab-primary); outline-offset: -2px; }
+.fdab-words { display: -webkit-box; overflow: hidden; font-weight: 500; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.fdab-when { color: var(--fdab-muted); }
+.fdab-did { color: var(--fdab-primary); }
+.fdab-did[data-status="running"]::after { content: ""; display: inline-block; width: 7px; height: 1em; margin-left: 4px; border-radius: 1.5px; background: var(--fdab-primary); vertical-align: -0.15em; }
+.fdab-did[data-status="skipped"] { color: var(--fdab-muted); }
+.fdab-uses { display: flex; flex: none; align-items: center; gap: 7px; width: var(--uses); }
+.fdab-uses > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Dragging a step, and adding one between two others */
+.fdab .fdab-grip { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; display: grid; place-items: center; width: calc(var(--fdab-pad) - 1px); min-width: 14px; color: var(--fdab-muted); opacity: 0; cursor: grab; touch-action: none; }
+.fdab :is(li:hover, li[data-held]) > .fdab-grip, .fdab .fdab-grip:focus-visible { opacity: 1; }
+.fdab li[data-held] > .fdab-grip { cursor: grabbing; }
+.fdab .fdab-grip:focus-visible { outline-offset: -3px; }
+.fdab .fdab-between { position: absolute; z-index: 1; top: -10px; left: calc(var(--fdab-pad) - 6px); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--fdab-bg); box-shadow: inset 0 0 0 1px var(--fdab-border); color: var(--fdab-primary); opacity: 0; transition: opacity 0.12s ease; }
+.fdab-between > svg { width: 12px; height: 12px; }
+.fdab li:hover > .fdab-between, .fdab .fdab-between:focus-visible { opacity: 1; }
+.fdab .fdab-between:hover { background: var(--fdab-primary); box-shadow: none; color: var(--fdab-on-primary); }
+.fdab [data-moving] .fdab-between { opacity: 0; }
+.fdab-more { display: flex; align-items: center; min-height: var(--fdab-row); padding: 0 var(--fdab-pad) 0 calc(var(--fdab-pad) + 1px); }
+.fdab .fdab-more > .fdab-btn { gap: 9px; }
+
+.fdab-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 0 var(--fdab-pad) var(--fdab-pad); border-left: 1px solid var(--fdab-border); border-radius: 0 0 calc(var(--fdab-radius) - 1px) 0; background: var(--fdab-tint); }
+.fdab-side > header { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: -6px; }
+.fdab-side > p { padding: 0 1px; }
+.fdab-write:focus-within { border-color: var(--fdab-primary); box-shadow: 0 0 0 0.5px var(--fdab-primary); }
+.fdab textarea { display: block; width: 100%; min-height: 84px; max-height: 220px; margin: 0; padding: 11px 12px; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 1.5; resize: none; field-sizing: content; }
+.fdab textarea:focus-visible, .fdab input:focus-visible { outline: none; }
+.fdab :is(textarea, input)::placeholder { color: var(--fdab-muted); opacity: 1; }
+.fdab-rows > * { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 0 7px 0 12px; }
+.fdab-rows > label:last-child { padding-right: 12px; }
+.fdab-rows > * + * { border-top: 1px solid var(--fdab-border); }
+.fdab-rows > * > span:first-child { flex: none; }
+.fdab .fdab-rows input { width: 62%; height: 30px; margin: 0; padding: 0 9px; border: 0; border-radius: 7px; background: var(--fdab-bg); box-shadow: inset 0 0 0 1px var(--fdab-border); color: var(--fdab-text); font: inherit; text-overflow: ellipsis; }
+.fdab .fdab-rows input:focus { box-shadow: inset 0 0 0 1.5px var(--fdab-primary); }
+/* A field with a value in it. */
+.fdab .fdab-field { display: flex; align-items: center; gap: 7px; width: 62%; height: 30px; padding: 0 9px; border-radius: 7px; background: var(--fdab-bg); box-shadow: inset 0 0 0 1px var(--fdab-border); }
+.fdab .fdab-field:is(:hover, [data-state="open"]) { background: var(--fdab-soft); }
+.fdab-field > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdab-field > svg { color: var(--fdab-muted); }
+.fdab .fdab-switch { display: block; flex: none; width: 34px; height: 20px; padding: 2px; border-radius: 6px; background: color-mix(in srgb, var(--fdab-text) 22%, var(--fdab-bg)); transition: background 0.14s ease; }
+.fdab .fdab-switch[data-state="checked"] { background: var(--fdab-primary); }
+.fdab-switch > span { display: block; width: 16px; height: 16px; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.14s ease; }
+.fdab-switch > [data-state="checked"] { transform: translateX(14px); }
+
+.fdab-wait { margin: 0 calc(var(--fdab-pad) * -1) calc(var(--fdab-pad) * -1); border-top: 1px solid var(--fdab-border); }
+.fdab-wait > span { display: flex; align-items: center; height: var(--fdab-row); padding: 0 var(--fdab-pad); }
+.fdab-wait > span + span { border-top: 1px solid var(--fdab-border); }
+.fdab-wait i { width: 46%; height: 14px; border-radius: 4px; background: var(--fdab-soft); }
+
+@media (hover: none) {
+  .fdab .fdab-grip { opacity: 1; }
+}
+@container (max-width: 700px) {
+  .fdab-body { grid-template-columns: minmax(0, 1fr); }
+  .fdab-side { border-top: 1px solid var(--fdab-border); border-left: 0; border-radius: 0 0 calc(var(--fdab-radius) - 1px) calc(var(--fdab-radius) - 1px); }
+}
+@container (max-width: 560px) {
+  .fdab-head { flex-wrap: wrap; }
+  .fdab-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fdab-head > .fdab-btn:not([data-kind="link"]) { flex: 1; }
+  .fdab-plan { --uses: 18px; }
+  .fdab-uses > span, .fdab-cols > :last-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdab *, .fdab *::after { animation: none !important; transition: none !important; }
+}

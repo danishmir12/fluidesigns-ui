@@ -35,6 +35,11 @@ const PLAYGROUNDS = {
   "deployment-console": { root: ".fddc", title: "Deployment console", variants: [["Full", "full"], ["Compact", "compact"]], states: ["All running well", "Loading", "Nothing deployed yet", "Didn't load"] },
   "model-catalog": { root: ".fdmc", title: "Model catalog", variants: [["Full", "full"], ["Compact", "compact"]], states: ["None picked", "Loading", "No models yet", "Didn't load"] },
   "model-playground": { root: ".fdmp", title: "Model playground", variants: [["Side by side", "columns"], ["Stacked", "rows"]], states: ["Not asked yet", "No model picked", "Loading", "Didn't load"] },
+  "usage-cost": { root: ".fduc", title: "Usage and cost", variants: [["Full", "full"], ["Days only", "days"]], states: ["Over the limit", "No limit", "Loading", "Nothing spent yet", "Didn't load"] },
+  "chat-interface": { root: ".fdch", title: "Chat interface", variants: [["Lines", "lines"], ["Bubbles", "bubbles"]], states: ["New chat", "Answer broke off", "Loading", "Didn't load"] },
+  "document-review-grid": { root: ".fddg", title: "Document review grid", variants: [["Full", "full"], ["Compact", "compact"]], states: ["All checked", "Loading", "No documents yet", "Didn't load"] },
+  "agent-builder": { root: ".fdab", title: "Agent builder", variants: [["Full", "full"], ["Steps only", "steps"]], states: ["Live", "Not finished", "Loading", "No steps yet", "Didn't load"] },
+  "agent-run": { root: ".fdar", title: "Agent run", variants: [["Full", "full"], ["Steps only", "steps"]], states: ["Working", "Got stuck", "Done", "Loading", "Didn't load"] },
 };
 const ALL = Object.keys(PLAYGROUNDS);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
@@ -359,6 +364,9 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
     ["model-catalog", ".fdmc", "th[data-col=input]", "th[data-col=output]", ".fdmc-row:nth-child(5)", ".fdmc-row[data-open]"],
     ["access-table", ".fdat", "th[data-col=name]", "th[data-col=role]", ".fdat-row:nth-child(4)", ".fdat-inside"],
     ["sign-in-rules", ".fdsr", "th[data-col=name]", "th[data-col=who]", ".fdsr-row:last-child", ".fdsr-inside"],
+    ["usage-cost", ".fduc", "th[data-col=name]", "th[data-col=requests]", ".fduc-row:last-child", ".fduc-inside"],
+    ["document-review-grid", ".fddg", "th:nth-child(3)", "th:nth-child(4)", ".fddg-row:nth-child(4)", ".fddg-inside"],
+    ["agent-run", ".fdar", "th[data-col=name]", "th[data-col=when]", ".fdar-row:last-child", ".fdar-inside"],
   ]) {
     await open(`/components/${slug}`); await sleep(400);
     const [c, n, r] = [`${root} ${head}`, `${root} ${next}`, `${root} ${row}`];
@@ -414,7 +422,7 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
 {
   // The same heading bar as the Dataset table, grey only for headings, and one blue tint for what is open or picked.
   const bars = [];
-  for (const slug of ["dataset-table", "audit-log", "access-table", "sign-in-rules", "deployment-console", "model-catalog", "model-playground"]) {
+  for (const slug of ["dataset-table", "audit-log", "access-table", "sign-in-rules", "deployment-console", "model-catalog", "model-playground", "usage-cost", "document-review-grid", "agent-run"]) {
     await open(`/components/${slug}`); await page.waitForSelector(`${card} ${PLAYGROUNDS[slug].root}-head button`);
     bars.push(await page.$eval(`${card} ${PLAYGROUNDS[slug].root}`, (root, p) => {
       const css = (e) => getComputedStyle(e); const at = (e) => e.getBoundingClientRect(); const f = at(root);
@@ -558,14 +566,119 @@ for (const [slug, P] of Object.entries(PLAYGROUNDS)) {
   }
 }
 
+/* ----------------------- Usage, chat, documents and agents ---------------------- */
+{
+  const said = (t) => page.waitForFunction((x) => document.body.textContent.includes(x), { timeout: 3000 }, t).then(() => true, () => false);
+  const on = (root) => {
+    const at = `${card} ${root}`;
+    return {
+      at,
+      press: async (sel) => { await page.click(`${at} ${sel}`); await sleep(150); },
+      button: async (name, where = "") => { await page.$$eval(`${at} ${where} button`, (b, n) => b.find((e) => e.textContent.trim() === n || e.getAttribute("aria-label") === n).click(), name); await sleep(200); },
+      off: (name) => page.$$eval(`${at} button`, (b, n) => b.find((e) => e.textContent.trim() === n).disabled, name),
+      head: () => text(`${at} ${root}-head > p`),
+      all: (sel) => page.$$eval(`${at} ${sel}`, (e) => e.map((x) => x.textContent.trim())),
+      write: async (sel, words) => { await page.click(`${at} ${sel}`, { count: 3 }); await page.keyboard.type(words); await sleep(100); },
+      choose: async (sel, label) => {
+        await page.focus(`${at} ${sel}`); await page.keyboard.press("Enter"); await page.waitForSelector(`${root}-menu`); await sleep(80);
+        await page.$$eval(`${root}-menu [role=menuitemradio]`, (b, l) => b.find((e) => e.textContent === l).click(), label); await sleep(200);
+      },
+    };
+  };
+  const dollars = (t) => Number(t.replace(/[^\d.]/g, ""));
+
+  {
+    await open("/components/usage-cost"); await sleep(300);
+    const s = on(".fduc"); const costs = async () => (await s.all(".fduc-row [data-col=cost] .fduc-cost > :first-child")).map(dollars);
+    const total = async () => (await costs()).reduce((a, b) => a + b, 0);
+    const h0 = await s.head(); const all = await total();
+    const b = await page.$eval(`${s.at} .fduc-chart`, (e) => { e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width / 31 }; });
+    await page.mouse.move(b.x + b.w * 6.5, b.y); await page.mouse.down(); await page.mouse.move(b.x + b.w * 9.5, b.y, { steps: 4 }); await page.mouse.up(); await sleep(150);
+    const some = await total(); const days = await text(`${s.at} .fduc-days h4`);
+    await s.button("Download costs"); const file = await said("costs of 7 to 10 December");
+    await s.button("Show all of December");
+    ok(`usage: dragging over days narrows the list to them (${days}), and all of it comes back (${h0})`, days.startsWith("7 to 10 Dec, $") && Math.abs(dollars(days.split(", ")[1]) - some) <= 3 && some < all && file && Math.abs((await total()) - all) < 0.1 && Math.abs(dollars(h0.split(" of ")[0]) - all) <= 3);
+    await page.focus(`${s.at} .fduc-chart`); await page.keyboard.press("ArrowLeft"); await sleep(80); const key = await text(`${s.at} .fduc-days h4`); await page.keyboard.press("Escape"); await sleep(80);
+    await s.choose("th[data-col=name] button", "Team"); const teams = (await s.all(".fduc-name")).join();
+    ok(`usage: days from the keyboard (${key}), and the same money by team (${teams})`, /^2[78] Dec, \$/.test(key) && (await text(`${s.at} .fduc-days h4`)) === "December" && teams.includes("Support") && Math.abs((await total()) - all) <= 3);
+    await s.button("Change limit"); await s.write(".fduc-amount input", "900"); const warns = await text(`${s.at} .fduc-limit > p`);
+    await s.button("Cancel"); const same = (await s.head()) === h0; await s.button("Change limit"); await s.write(".fduc-amount input", "900"); await s.button("Save limit"); const h1 = await s.head();
+    ok(`usage: a new limit says what it does first (${warns}), Cancel leaves it, and saving shows it (${h1})`, warns.startsWith("It was already reached on") && same && h1.includes("of $900 spent") && h1.includes("Over the limit since"));
+  }
+
+  {
+    await open("/components/chat-interface"); await sleep(300);
+    const s = on(".fdch"); const asked = () => s.all(".fdch-question p"); const done = () => page.waitForFunction((q) => !document.querySelector(`${q} [aria-busy=true]`), { timeout: 15000 }, s.at).then(() => true, () => false);
+    const q0 = (await asked()).length;
+    await s.press(".fdch-cite"); const source = await text(`${s.at} .fdch-source`); const marked = await count(`${s.at} .fdch-source mark`); await s.press(".fdch-cite");
+    ok(`chat: underlined words open the sentence they come from (${source.slice(0, 40)})`, marked === 1 && (await count(`${s.at} .fdch-source`)) === 0);
+    await page.focus(`${s.at} .fdch-ask textarea`); await page.keyboard.type("How many came on Monday?"); await page.keyboard.press("Enter"); await sleep(150);
+    const stop = await text(`${s.at} .fdch-tools [data-kind=primary]`); await sleep(900); await s.press(".fdch-tools [data-kind=primary]"); const stopped = (await text(`${s.at} .fdch-thread`)).includes("You stopped it here.");
+    await s.button("Ask again"); const whole = await done();
+    const end = await page.$eval(`${s.at} .fdch-thread`, (e) => e.scrollHeight - e.scrollTop - e.clientHeight);
+    ok(`chat: Enter sends, Stop stops, Ask again finishes it, and the newest words stay in view`, stop === "Stop" && stopped && whole && (await asked()).length === q0 + 1 && !(await text(`${s.at} .fdch-thread`)).includes("You stopped it here.") && end < 24 && (await text(`${s.at} .fdch-tools [data-kind=primary]`)) === "Send");
+    await s.button("Change this question"); await s.write(".fdch-question textarea", "Which day was the busiest?"); await s.button("Ask this instead"); await done();
+    const one = await asked(); await s.button("New chat"); const next = await s.all(".fdch-next button"); await s.press(".fdch-next button"); await done();
+    ok(`chat: a question can be changed, and a new chat starts from a suggestion (${next[0]})`, one.length === 1 && one[0].endsWith("Which day was the busiest?") && next.length > 1 && (await asked()).join().includes(next[0]));
+  }
+
+  {
+    await open("/components/document-review-grid"); await sleep(300);
+    const s = on(".fddg"); const openCell = () => text(`${s.at} .fddg-cell[aria-expanded=true]`);
+    const h0 = await s.head(); const why = await text(`${s.at} .fddg-why`);
+    await s.write(".fddg-ask input", "60 days"); await s.button("Save answer"); const h1 = await s.head(); const kept = await text(`${s.at} .fddg-why`); const now = await openCell();
+    await s.button("Undo", ".fddg-ask"); const h2 = await s.head(); const back = await openCell();
+    ok(`documents: a better answer is saved (${h1}), what it said first stays (${kept}), and Undo brings it back`, h0.startsWith("5 of 30") && why.includes("Schedule B says 60") && h1.startsWith("4 of 30") && now.startsWith("60 days") && kept.includes("It said: 90 days") && h2 === h0 && back.startsWith("90 days"));
+    await s.button("Looks right"); await s.button("Check next"); const second = await openCell(); const focus = await page.evaluate(() => document.activeElement.className);
+    await page.keyboard.press("ArrowRight"); await sleep(100); const moved = await openCell(); await page.keyboard.press("Escape"); await sleep(100);
+    ok(`documents: Check next opens the next one (${second}), the arrows look around, and Escape closes it`, second.startsWith("Doesn’t say") && focus === "fddg-cell" && moved !== second && (await count(`${s.at} .fddg-inside`)) === 0);
+    const cols = await count(`${s.at} thead th`); await s.button("Add question"); await page.keyboard.type("Who pays for delivery?"); await page.keyboard.press("Enter"); await sleep(200);
+    const reading = (await s.all(".fddg-row td:last-child")).filter((t) => t.startsWith("Reading")).length; await sleep(3500); const answers = await s.all(".fddg-row td:last-child");
+    ok(`documents: a new question is read from every one of them (${answers.join(", ")})`, (await count(`${s.at} thead th`)) === cols + 1 && reading > 3 && answers[0].startsWith("They do") && answers.every((a) => !a.startsWith("Reading")));
+  }
+
+  {
+    await open("/components/agent-builder"); await sleep(300);
+    const s = on(".fdab"); const words = () => s.all("li .fdab-words");
+    const h0 = await s.head(); const w0 = await words();
+    const at = await page.$$eval(`${s.at} ol > li`, (l) => { l[0].scrollIntoView({ block: "center" }); return l.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, h: r.height }; }); });
+    await page.mouse.move(at[0].x + 9, at[0].y + at[0].h / 2); await page.mouse.down(); await page.mouse.move(at[1].x + 9, at[1].y + at[1].h - 4, { steps: 6 }); await page.mouse.up(); await sleep(150);
+    const w1 = await words(); const h1 = await s.head();
+    await page.focus(`${s.at} ol > li:nth-child(2) .fdab-grip`); await page.keyboard.press("ArrowUp"); await sleep(100); const w2 = await words(); const held = await page.evaluate(() => document.activeElement.closest("li").dataset.step);
+    ok(`agent builder: a step is dragged to another place (${h1}), and moved back from the keyboard`, h0.includes("2 changes not live yet") && w1[0] === w0[1] && w1[1] === w0[0] && h1.includes("3 changes") && w2.join() === w0.join() && held === "find");
+    await s.button("Add step"); const lacks = await s.head(); const off = await s.off("Publish"); await page.keyboard.type("Tell the team"); await sleep(80); await s.choose(".fdab-field", "Team chat"); const fine = !(await s.off("Publish"));
+    await s.button("Remove step"); const w3 = await words();
+    ok(`agent builder: a new step says what it still needs (${lacks}) before it can go live`, lacks.includes("1 step isn’t finished") && off && fine && w3.length === 4);
+    await s.button("Try it"); const stop = (await s.all(".fdab-head button")).includes("Stop"); await sleep(4200); const did = await s.all(".fdab-did");
+    ok(`agent builder: Try it says what each step would do (${did[0]})`, stop && did.length === 4 && did[0].startsWith("Found order 84120") && (await said("changes nothing for real")));
+    await s.button("Publish"); const live = await s.head(); const idle = await s.off("Publish"); await s.press("[data-step=refund] .fdab-step"); await s.press(".fdab-switch"); const h2 = await s.head(); await s.button("Undo changes"); const h3 = await s.head();
+    ok("agent builder: publishing makes it live, and later changes can be undone", live.includes("Live as you see it") && idle && h2.includes("1 change not live yet") && h3 === live);
+  }
+
+  {
+    await open("/components/agent-run"); await sleep(300);
+    const s = on(".fdar"); const title = () => text(`${s.at} .fdar-head strong`); const until = (t) => waitText(`${s.at} .fdar-head strong`, t, 12000);
+    const h0 = await title(); await s.write("dl input", "$38.00"); const h1 = await title(); const was = await text(`${s.at} dl`);
+    await s.button("Approve refund"); const works = await title(); await s.button("Pause"); const h2 = await title(); await sleep(700); const still = (await title()) === h2; await s.button("Resume");
+    const end = await until("All done"); await s.press("[data-step=refund] .fdar-name"); const kept = await text(`${s.at} .fdar-why`);
+    ok(`agent run: the question follows a changed amount (${h1}), it can be paused (${h2}), and the answer stays (${kept})`, h0 === "Refund $42.00 to Hannah Weiss?" && h1 === "Refund $38.00 to Hannah Weiss?" && was.includes("It asked for $42.00") && works === "Refund the order" && h2 === "Paused at step 3 of 4" && still && end && kept.includes("You approved $38.00. It asked for $42.00."));
+    await open("/components/agent-run"); await sleep(300);
+    await s.button("Do it myself"); const mine = await title(); await s.button("Done, carry on"); const after = await until("All done"); const by = await text(`${s.at} [data-step=refund] [data-col=took]`);
+    await s.button("Run again"); const again = await until("Refund $42.00"); await s.button("Decline"); await until("All done"); const no = await text(`${s.at} [data-step=refund] [data-col=took]`);
+    ok(`agent run: someone can do the step instead (${mine}), or decline it`, mine === "Over to you: refund the order" && after && by === "Done by you" && again && no === "Skipped");
+    await pick("state", "Got stuck"); const stuck = await title(); const tries = await count(`${s.at} .fdar-block [data-failed]`); await s.button("Try again"); const on2 = await until("Refund $42.00"); await s.button("Decline"); await s.button("Stop"); const h3 = await title();
+    ok(`agent run: says where it got stuck (${stuck}), tries again, and stops (${h3})`, stuck === "Couldn’t check the refund policy" && tries === 3 && on2 && h3 === "Stopped at step 4 of 4");
+  }
+}
+
 /* ---------------------------------- One look ----------------------------------- */
 {
   // docs/library-style.md: the same frame, text, buttons and headings on every component.
   const looks = {};
   for (const slug of ALL) {
     await open(`/components/${slug}`);
-    await page.waitForSelector(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdmp, .fdat, .fdsr)`);
-    looks[slug] = await page.$eval(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdmp, .fdat, .fdsr)`, (root) => {
+    await page.waitForSelector(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdmp, .fdat, .fdsr, .fduc, .fdch, .fddg, .fdab, .fdar)`);
+    looks[slug] = await page.$eval(`${card} :is(.fdva, .fdlt, .fdam, .fdtt, .fdds, .fddt, .fdal, .fddc, .fdmc, .fdmp, .fdat, .fdsr, .fduc, .fdch, .fddg, .fdab, .fdar)`, (root) => {
       const s = getComputedStyle(root);
       const dark = [...root.querySelectorAll("button")].filter((b) => {
         const c = getComputedStyle(b);

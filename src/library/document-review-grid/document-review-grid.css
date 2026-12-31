@@ -1,0 +1,188 @@
+/* Fluidesigns Document review grid. Every value is a custom property set by documentReviewGridTokensToStyle(). */
+.fddg {
+  --fddg-radius: 12px;
+  --fddg-pad: 18px;
+  --fddg-font: 13px;
+  --fddg-row: 48px;
+  --fddg-panel: 7px;
+  --fddg-bg: #ffffff;
+  --fddg-border: #e6e6e8;
+  --fddg-text: #17181c;
+  --fddg-muted: #696b73;
+  --fddg-primary: #2a4bd7;
+  --fddg-on-primary: #ffffff;
+  --fddg-problem: #c8321f;
+  --fddg-check: #f6a273;
+  --fddg-quote: #fae08a;
+  --fddg-attention: #a94a14;
+  --fddg-pressed: color-mix(in srgb, var(--fddg-primary) 86%, #000);
+  --fddg-soft: color-mix(in srgb, var(--fddg-text) 6%, var(--fddg-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fddg-band: color-mix(in srgb, var(--fddg-text) 3%, var(--fddg-bg));
+  --fddg-tint: color-mix(in srgb, var(--fddg-primary) 8%, var(--fddg-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fddg-pad);
+  border: 1px solid var(--fddg-border);
+  border-radius: var(--fddg-radius);
+  background: var(--fddg-bg);
+  color: var(--fddg-text);
+  font-size: var(--fddg-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fddg *, .fddg *::before, .fddg *::after { box-sizing: border-box; }
+.fddg :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fddg svg { flex: none; width: 14px; height: 14px; }
+.fddg button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fddg button:not(:disabled) { cursor: pointer; }
+.fddg :focus-visible { outline: 2px solid var(--fddg-primary); outline-offset: 2px; }
+.fddg b { font-weight: 500; }
+.fddg-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fddg [data-quiet], .fddg time { color: var(--fddg-muted); }
+.fddg [data-problem] { color: var(--fddg-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fddg .fddg-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fddg-bg); box-shadow: inset 0 0 0 1px var(--fddg-border); color: var(--fddg-text); font-weight: 500; white-space: nowrap; }
+.fddg-btn:hover:not(:disabled) { background: var(--fddg-soft); }
+.fddg-btn:disabled { opacity: 0.45; }
+.fddg .fddg-btn[data-kind="primary"] { background: var(--fddg-primary); box-shadow: none; color: var(--fddg-on-primary); }
+.fddg .fddg-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fddg-pressed); }
+.fddg .fddg-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fddg-primary); }
+.fddg .fddg-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fddg-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fddg-head > p { flex: 1; min-width: 0; color: var(--fddg-muted); }
+.fddg-head strong, .fddg-message strong { display: block; color: var(--fddg-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* The table runs to the frame on every side, so its lines hold everything in place. */
+.fddg-table { --corner: calc(var(--fddg-radius) - 1px); width: calc(100% + var(--fddg-pad) * 2); margin: 0 calc(var(--fddg-pad) * -1) calc(var(--fddg-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+.fddg-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
+.fddg-table > * > tr > :first-child { padding-left: var(--fddg-pad); }
+.fddg-table > * > tr > :last-child { padding-right: var(--fddg-pad); }
+.fddg-table > tbody > tr > td { border-bottom: 1px solid var(--fddg-border); }
+.fddg-table > tbody > tr:last-child > td { border-bottom: 0; }
+.fddg-table > thead > tr > th { position: relative; height: 36px; border: solid var(--fddg-border); border-width: 1px 0; background: var(--fddg-band); color: var(--fddg-muted); }
+.fddg thead th > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fddg thead th > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fddg thead th > button:is(:hover:not(:disabled), [data-state="open"]) { color: var(--fddg-text); }
+.fddg thead th > button > svg { width: 12px; height: 12px; }
+
+.fddg-row { position: relative; cursor: pointer; }
+.fddg-row > td { height: var(--fddg-row); font-variant-numeric: tabular-nums; }
+.fddg-row > td > div { overflow: hidden; text-overflow: ellipsis; }
+/* One highlight behind the whole row: a background per cell leaves seams between them. */
+.fddg-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fddg-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
+.fddg-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fddg-text) 3.5%, var(--fddg-bg)); }
+.fddg-row[data-open] > td:first-child::before { background: var(--fddg-tint); }
+.fddg-row > [data-col="name"] > div { display: flex; align-items: center; gap: 9px; }
+.fddg .fddg-name { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
+.fddg-name > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The edges people drag: between two headings, and under a row */
+.fddg-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fddg-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fddg-border); opacity: 0; transition: opacity 0.12s ease; }
+.fddg-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fddg-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fddg-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fddg-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fddg thead:hover .fddg-edge::after { opacity: 1; }
+.fddg .fddg-edge:is(:hover, [data-held])::after { background: var(--fddg-primary); opacity: 1; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fddg-panel { overflow: hidden; border: 1px solid var(--fddg-border); border-radius: var(--fddg-panel); background: var(--fddg-bg); }
+.fddg-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fddg-border); background: var(--fddg-band); }
+.fddg h4 { color: var(--fddg-muted); font-size: 1em; font-weight: 400; }
+
+.fddg-table > tbody > .fddg-wait > td { height: var(--fddg-row); }
+.fddg-wait span { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fddg-soft); }
+.fddg-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fddg-soft); }
+.fddg-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fddg-message > p { color: var(--fddg-muted); }
+.fddg thead th > button > svg { opacity: 0; }
+.fddg thead th > button:hover:not(:disabled) > svg { opacity: 0.45; }
+.fddg thead th > button[data-on] > svg { color: var(--fddg-primary); opacity: 1; }
+.fddg-name > svg { color: var(--fddg-muted); transition: transform 0.18s ease; }
+.fddg-name[aria-expanded="true"] > svg { color: var(--fddg-primary); transform: rotate(180deg); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fddg-table > tbody > .fddg-row[data-open] > td { border-bottom-color: transparent; }
+.fddg-table > tbody > .fddg-inside > td { padding: 0; background: var(--fddg-tint); white-space: normal; }
+.fddg-table > tbody > .fddg-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
+.fddg-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fddg-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fddg-inside > td > div > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fddg-pad) var(--fddg-pad); }
+/* Room for the focus ring at the edge of what is clipped. */
+.fddg-inside :focus-visible { outline-offset: -2px; }
+@keyframes fddg-open { from { grid-template-rows: 0fr; opacity: 0; } }
+
+.fddg-head > .fddg-btn[data-kind="link"] { margin-right: 8px; }
+
+/* A new question for every document */
+.fddg-new { display: flex; align-items: center; gap: 8px; margin: 0 calc(var(--fddg-pad) * -1); padding: 12px var(--fddg-pad); border-top: 1px solid var(--fddg-border); background: var(--fddg-tint); }
+.fddg :is(.fddg-new, .fddg-ask) > input { flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 7px; outline: none; background: var(--fddg-bg); box-shadow: inset 0 0 0 1px var(--fddg-border); color: var(--fddg-text); font: inherit; text-overflow: ellipsis; }
+.fddg :is(.fddg-new, .fddg-ask) > input:focus { box-shadow: inset 0 0 0 1.5px var(--fddg-primary); }
+.fddg input::placeholder { color: var(--fddg-muted); opacity: 1; }
+
+/* The grid scrolls sideways under the names once its columns get too narrow. */
+.fddg-scroll { --name: 190px; overflow-x: auto; margin: 0 calc(var(--fddg-pad) * -1) calc(var(--fddg-pad) * -1); border-radius: 0 0 calc(var(--fddg-radius) - 1px) calc(var(--fddg-radius) - 1px); }
+.fddg-scroll > .fddg-table { width: 100%; min-width: calc(var(--name) + var(--n) * var(--fddg-col)); margin: 0; }
+.fddg-scroll:first-child { margin-top: calc(var(--fddg-pad) * -1); border-radius: calc(var(--fddg-radius) - 1px); }
+.fddg-scroll:first-child > .fddg-table > thead > tr > th { border-top: 0; }
+.fddg-table > * > tr > [data-col="name"] { position: sticky; z-index: 2; left: 0; width: var(--name); }
+.fddg-table > tbody > tr > [data-col="name"] { background: var(--fddg-bg); }
+.fddg-table > tbody > .fddg-row[data-open] > [data-col="name"] { background: var(--fddg-tint); }
+
+/* A sheet: lines between the columns, and every answer a cell to press */
+.fddg-table > * > tr > :is(th, td) + :is(th, td) { border-left: 1px solid var(--fddg-border); }
+.fddg-table > tbody > .fddg-row { cursor: default; }
+.fddg-table > tbody > .fddg-row > td:not([data-col="name"]) { height: var(--fddg-row); padding: 0; }
+.fddg-row:not([data-open]):hover > td:first-child::before { background: none; }
+.fddg-row[data-open] > td:first-child::before { inset: 0; }
+.fddg-row[data-open] > td { background: var(--fddg-tint); }
+.fddg .fddg-cell { display: flex; align-items: center; gap: 6px; width: 100%; height: 100%; min-height: inherit; padding: 0 10px; }
+.fddg-cell > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fddg-cell > svg { color: color-mix(in srgb, var(--fddg-text) 45%, transparent); }
+.fddg .fddg-cell:hover { background: color-mix(in srgb, var(--fddg-text) 3.5%, transparent); }
+.fddg .fddg-cell[data-check] { background: color-mix(in srgb, var(--fddg-check) 26%, var(--fddg-bg)); }
+.fddg .fddg-cell[data-check]:hover { background: color-mix(in srgb, var(--fddg-check) 38%, var(--fddg-bg)); }
+.fddg .fddg-cell:focus-visible { outline-offset: -2px; }
+.fddg .fddg-cell[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--fddg-primary); outline: none; }
+
+/* What an open row holds stays in view when the grid is scrolled. */
+.fddg-inside > td > div { position: sticky; left: 0; width: calc(100cqi + var(--fddg-pad) * 2); }
+.fddg-table > tbody > .fddg-inside > td > div > div { padding-top: 10px; }
+.fddg-check { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; }
+.fddg-verdict { display: flex; flex-direction: column; }
+.fddg-panel h4 { padding: 6px 0; }
+.fddg-verdict h4 { color: var(--fddg-text); font-weight: 500; }
+.fddg blockquote { margin: 0; padding: 12px; color: var(--fddg-muted); line-height: 1.6; text-wrap: pretty; }
+.fddg mark { border-radius: 2px; background: color-mix(in srgb, var(--fddg-quote) 62%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fddg-quote) 62%, transparent); color: var(--fddg-text); }
+.fddg-ask { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.fddg-ask > p { display: flex; flex: 1; align-items: center; min-width: 0; min-height: 30px; padding: 0 1px; overflow-wrap: anywhere; }
+.fddg .fddg-why { padding: 0 12px 12px; color: var(--fddg-muted); text-wrap: pretty; }
+.fddg .fddg-why[data-attention] { color: var(--fddg-attention); }
+
+@container (min-width: 700.02px) {
+  .fddg-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
+@container (max-width: 700px) {
+  .fddg-table .fddg-edge[data-along="x"] { display: none; }
+  .fddg-check { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 560px) {
+  .fddg-head { flex-wrap: wrap; }
+  .fddg-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fddg-head > .fddg-btn { flex: 1; }
+  .fddg-head > .fddg-btn[data-kind="link"] { flex-basis: 100%; order: 3; justify-content: flex-start; margin: 2px 0 -4px; }
+  .fddg-scroll { --name: 138px; }
+  .fddg-new { flex-wrap: wrap; }
+  .fddg .fddg-new > input { flex: 1 0 100%; }
+  .fddg-new > .fddg-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fddg *, .fddg *::after { animation: none !important; transition: none !important; }
+}

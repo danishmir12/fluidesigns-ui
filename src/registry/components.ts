@@ -11,6 +11,11 @@ import { modelCatalogDefinition } from "@/library/model-catalog/definition";
 import { accessTableDefinition } from "@/library/access-table/definition";
 import { signInRulesDefinition } from "@/library/sign-in-rules/definition";
 import { modelPlaygroundDefinition } from "@/library/model-playground/definition";
+import { usageCostDefinition } from "@/library/usage-cost/definition";
+import { chatInterfaceDefinition } from "@/library/chat-interface/definition";
+import { documentReviewGridDefinition } from "@/library/document-review-grid/definition";
+import { agentBuilderDefinition } from "@/library/agent-builder/definition";
+import { agentRunDefinition } from "@/library/agent-run/definition";
 
 /** Every component's definition, in the order of LIBRARY in navigation.ts. */
 export const DEFINITIONS = [
@@ -27,6 +32,11 @@ export const DEFINITIONS = [
   deploymentConsoleDefinition,
   modelCatalogDefinition,
   modelPlaygroundDefinition,
+  usageCostDefinition,
+  chatInterfaceDefinition,
+  documentReviewGridDefinition,
+  agentBuilderDefinition,
+  agentRunDefinition,
 ] as ComponentDefinition<Config>[];
 
 /** The same, keyed by URL slug. */
