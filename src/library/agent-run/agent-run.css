@@ -1,0 +1,185 @@
+/* Fluidesigns Agent run. Every value is a custom property set by agentRunTokensToStyle(). */
+.fdar {
+  --fdar-radius: 12px;
+  --fdar-pad: 18px;
+  --fdar-font: 13px;
+  --fdar-row: 48px;
+  --fdar-panel: 7px;
+  --fdar-bg: #ffffff;
+  --fdar-border: #e6e6e8;
+  --fdar-text: #17181c;
+  --fdar-muted: #696b73;
+  --fdar-primary: #2a4bd7;
+  --fdar-on-primary: #ffffff;
+  --fdar-problem: #c8321f;
+  --fdar-done: #a5d8b0;
+  --fdar-failed: #f6a273;
+  --fdar-pressed: color-mix(in srgb, var(--fdar-primary) 86%, #000);
+  --fdar-soft: color-mix(in srgb, var(--fdar-text) 6%, var(--fdar-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdar-band: color-mix(in srgb, var(--fdar-text) 3%, var(--fdar-bg));
+  --fdar-tint: color-mix(in srgb, var(--fdar-primary) 8%, var(--fdar-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdar-pad);
+  border: 1px solid var(--fdar-border);
+  border-radius: var(--fdar-radius);
+  background: var(--fdar-bg);
+  color: var(--fdar-text);
+  font-size: var(--fdar-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdar *, .fdar *::before, .fdar *::after { box-sizing: border-box; }
+.fdar :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdar svg { flex: none; width: 14px; height: 14px; }
+.fdar button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdar button:not(:disabled) { cursor: pointer; }
+.fdar :focus-visible { outline: 2px solid var(--fdar-primary); outline-offset: 2px; }
+.fdar b { font-weight: 500; }
+.fdar-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fdar [data-quiet], .fdar time { color: var(--fdar-muted); }
+.fdar [data-problem] { color: var(--fdar-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdar .fdar-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdar-bg); box-shadow: inset 0 0 0 1px var(--fdar-border); color: var(--fdar-text); font-weight: 500; white-space: nowrap; }
+.fdar-btn:hover:not(:disabled) { background: var(--fdar-soft); }
+.fdar-btn:disabled { opacity: 0.45; }
+.fdar .fdar-btn[data-kind="primary"] { background: var(--fdar-primary); box-shadow: none; color: var(--fdar-on-primary); }
+.fdar .fdar-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdar-pressed); }
+.fdar .fdar-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdar-primary); }
+.fdar .fdar-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fdar-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdar-head > p { flex: 1; min-width: 0; color: var(--fdar-muted); }
+.fdar-head strong, .fdar-message strong { display: block; color: var(--fdar-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* The table runs to the frame on every side, so its lines hold everything in place. */
+.fdar-table { --corner: calc(var(--fdar-radius) - 1px); width: calc(100% + var(--fdar-pad) * 2); margin: 0 calc(var(--fdar-pad) * -1) calc(var(--fdar-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+.fdar-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
+.fdar-table > * > tr > :first-child { padding-left: var(--fdar-pad); }
+.fdar-table > * > tr > :last-child { padding-right: var(--fdar-pad); }
+.fdar-table > tbody > tr > td { border-bottom: 1px solid var(--fdar-border); }
+.fdar-table > tbody > tr:last-child > td { border-bottom: 0; }
+.fdar-table:first-child { margin-top: calc(var(--fdar-pad) * -1); }
+.fdar-table:first-child > thead > tr > th { border-top: 0; }
+.fdar-table:first-child > thead > tr > :first-child { border-top-left-radius: var(--corner); }
+.fdar-table:first-child > thead > tr > :last-child { border-top-right-radius: var(--corner); }
+.fdar-table > thead > tr > th { position: relative; height: 36px; border: solid var(--fdar-border); border-width: 1px 0; background: var(--fdar-band); color: var(--fdar-muted); }
+.fdar thead th > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fdar thead th > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fdar thead th > button:is(:hover:not(:disabled), [data-state="open"]) { color: var(--fdar-text); }
+.fdar thead th > button > svg { width: 12px; height: 12px; }
+
+.fdar-row { position: relative; cursor: pointer; }
+.fdar-row > td { height: var(--fdar-row); font-variant-numeric: tabular-nums; }
+.fdar-row > td > div { overflow: hidden; text-overflow: ellipsis; }
+/* One highlight behind the whole row: a background per cell leaves seams between them. */
+.fdar-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fdar-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
+.fdar-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fdar-text) 3.5%, var(--fdar-bg)); }
+.fdar-row[data-open] > td:first-child::before { background: var(--fdar-tint); }
+.fdar-row > [data-col="name"] > div { display: flex; align-items: center; gap: 9px; }
+.fdar .fdar-name { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
+.fdar-name > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The edges people drag: between two headings, and under a row */
+.fdar-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fdar-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fdar-border); opacity: 0; transition: opacity 0.12s ease; }
+.fdar-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fdar-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fdar-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fdar-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fdar thead:hover .fdar-edge::after { opacity: 1; }
+.fdar .fdar-edge:is(:hover, [data-held])::after { background: var(--fdar-primary); opacity: 1; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fdar-panel, .fdar .fdar-list { overflow: hidden; border: 1px solid var(--fdar-border); border-radius: var(--fdar-panel); background: var(--fdar-bg); }
+.fdar-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdar-border); background: var(--fdar-band); }
+.fdar h4 { color: var(--fdar-muted); font-size: 1em; font-weight: 400; }
+.fdar .fdar-list { display: grid; grid-template-columns: var(--cols); column-gap: 14px; }
+.fdar-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.fdar-list > li:first-child { min-height: 34px; background: var(--fdar-band); color: var(--fdar-muted); }
+.fdar-list > li + li { border-top: 1px solid var(--fdar-border); }
+.fdar-list > li > * { min-width: 0; overflow-wrap: anywhere; }
+
+.fdar-table > tbody > .fdar-wait > td { height: var(--fdar-row); }
+.fdar-wait span { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fdar-soft); }
+.fdar-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdar-soft); }
+.fdar-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdar-message > p { color: var(--fdar-muted); }
+.fdar thead th > button > svg { opacity: 0; }
+.fdar thead th > button:hover:not(:disabled) > svg { opacity: 0.45; }
+.fdar thead th > button[data-on] > svg { color: var(--fdar-primary); opacity: 1; }
+.fdar-name > svg { color: var(--fdar-muted); transition: transform 0.18s ease; }
+.fdar-name[aria-expanded="true"] > svg { color: var(--fdar-primary); transform: rotate(180deg); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fdar-table > tbody > .fdar-row[data-open] > td { border-bottom-color: transparent; }
+.fdar-table > tbody > .fdar-inside > td { padding: 0; background: var(--fdar-tint); white-space: normal; }
+.fdar-table > tbody > .fdar-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
+.fdar-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fdar-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fdar-inside > td > div > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fdar-pad) var(--fdar-pad); }
+/* Room for the focus ring at the edge of what is clipped. */
+.fdar-inside :focus-visible { outline-offset: -2px; }
+@keyframes fdar-open { from { grid-template-rows: 0fr; opacity: 0; } }
+.fdar-about { display: flex; align-items: center; gap: 8px 14px; min-height: 30px; }
+.fdar-about > p { flex: 1; min-width: 0; color: var(--fdar-muted); text-wrap: pretty; }
+
+.fdar thead th > [data-still] { cursor: default; }
+.fdar-count { flex: none; width: 15px; color: var(--fdar-muted); font-variant-numeric: tabular-nums; }
+
+/* Steps that ran, on one line of time: where a block starts, the one above ended. */
+.fdar-table > * > tr > [data-col="when"] { width: 34%; }
+.fdar-table > * > tr > [data-col="took"] { width: 8.4em; }
+.fdar-table > * > tr > [data-col="cost"] { width: 6.2em; }
+.fdar-row > [data-col="when"] > div { position: relative; height: var(--fdar-block); overflow: visible; }
+.fdar-block { position: absolute; top: 0; bottom: 0; display: flex; gap: 2px; min-width: 3px; }
+.fdar-block > i { flex: 1 1 0; min-width: 2px; border-radius: 3px; background: var(--fdar-done); }
+.fdar-block > [data-failed] { background: var(--fdar-failed); }
+.fdar-block > [data-now] { background: var(--fdar-primary); }
+.fdar-row[data-state="todo"] :is(.fdar-name, td), .fdar-row[data-state="skipped"] :is(.fdar-name, td) { color: var(--fdar-muted); }
+.fdar-row:is([data-state="waiting"], [data-state="yours"]) > [data-col="took"] { color: var(--fdar-primary); }
+.fdar-row[data-state="failed"] > [data-col="took"] { color: var(--fdar-problem); }
+
+.fdar-why { display: grid; gap: 2px; padding: 0 1px; text-wrap: pretty; }
+.fdar .fdar-list { --cols: minmax(5em, max-content) minmax(0, 1fr) minmax(0, 1.2fr) 3.4em; }
+.fdar-list > li { padding-block: 8px; }
+.fdar-list > li:first-child { padding-block: 0; }
+.fdar dl { margin: 0; }
+.fdar dl > div { display: flex; align-items: center; gap: 14px; min-height: 42px; padding: 5px 12px; }
+.fdar dl > div + div { border-top: 1px solid var(--fdar-border); }
+.fdar dt { flex: none; width: 7.4em; color: var(--fdar-muted); }
+.fdar dd { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.fdar dd > span { color: var(--fdar-muted); }
+.fdar dd .fdar-btn { height: auto; }
+.fdar input { width: 108px; height: 30px; margin: 0 0 0 -9px; padding: 0 9px; border: 0; border-radius: 7px; outline: none; background: var(--fdar-bg); box-shadow: inset 0 0 0 1px var(--fdar-border); color: var(--fdar-text); font: inherit; font-variant-numeric: tabular-nums; }
+.fdar input:focus { box-shadow: inset 0 0 0 1.5px var(--fdar-primary); }
+
+@container (min-width: 700.02px) {
+  .fdar-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
+@container (max-width: 700px) {
+  .fdar-table .fdar-edge[data-along="x"] { display: none; }
+}
+@container (max-width: 560px) {
+  .fdar-head { flex-wrap: wrap; }
+  .fdar-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fdar-head > .fdar-btn { flex: 1; }
+  .fdar-table > * > tr > :is([data-col="when"], [data-col="cost"]) { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fdar-table > * > tr > :is([data-col="when"], [data-col="cost"]) > * { display: none; }
+  .fdar-table > * > tr > [data-col="took"] { width: 8em; }
+  .fdar-table > tbody > .fdar-row > td { padding-block: 9px; }
+  .fdar-name > span { white-space: normal; }
+  .fdar .fdar-list > li:first-child { display: none; }
+  .fdar-list > li:nth-child(2) { border: 0; }
+  .fdar .fdar-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; }
+  .fdar-list > li > :nth-child(n + 2):nth-child(-n + 3) { grid-column: 1 / -1; }
+  .fdar-list > li > :last-child { grid-row: 1; grid-column: 2; color: var(--fdar-muted); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdar *, .fdar *::after { animation: none !important; transition: none !important; }
+}

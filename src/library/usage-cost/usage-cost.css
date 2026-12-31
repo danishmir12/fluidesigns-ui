@@ -1,0 +1,219 @@
+/* Fluidesigns Usage and cost. Every value is a custom property set by usageCostTokensToStyle(). */
+.fduc {
+  --fduc-radius: 12px;
+  --fduc-pad: 18px;
+  --fduc-font: 13px;
+  --fduc-row: 48px;
+  --fduc-panel: 7px;
+  --fduc-bg: #ffffff;
+  --fduc-border: #e6e6e8;
+  --fduc-text: #17181c;
+  --fduc-muted: #696b73;
+  --fduc-primary: #2a4bd7;
+  --fduc-on-primary: #ffffff;
+  --fduc-problem: #c8321f;
+  --fduc-chart: 132px;
+  --fduc-rest: #ececef;
+  --fduc-attention: #a94a14;
+  --fduc-pressed: color-mix(in srgb, var(--fduc-primary) 86%, #000);
+  --fduc-soft: color-mix(in srgb, var(--fduc-text) 6%, var(--fduc-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fduc-band: color-mix(in srgb, var(--fduc-text) 3%, var(--fduc-bg));
+  --fduc-tint: color-mix(in srgb, var(--fduc-primary) 8%, var(--fduc-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fduc-pad);
+  border: 1px solid var(--fduc-border);
+  border-radius: var(--fduc-radius);
+  background: var(--fduc-bg);
+  color: var(--fduc-text);
+  font-size: var(--fduc-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fduc *, .fduc *::before, .fduc *::after { box-sizing: border-box; }
+.fduc :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fduc svg { flex: none; width: 14px; height: 14px; }
+.fduc button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fduc button:not(:disabled) { cursor: pointer; }
+.fduc :focus-visible { outline: 2px solid var(--fduc-primary); outline-offset: 2px; }
+.fduc b { font-weight: 500; }
+.fduc-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fduc [data-quiet], .fduc time { color: var(--fduc-muted); }
+.fduc [data-problem] { color: var(--fduc-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fduc .fduc-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fduc-bg); box-shadow: inset 0 0 0 1px var(--fduc-border); color: var(--fduc-text); font-weight: 500; white-space: nowrap; }
+.fduc-btn:hover:not(:disabled) { background: var(--fduc-soft); }
+.fduc-btn:disabled { opacity: 0.45; }
+.fduc .fduc-btn[data-kind="primary"] { background: var(--fduc-primary); box-shadow: none; color: var(--fduc-on-primary); }
+.fduc .fduc-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fduc-pressed); }
+.fduc .fduc-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fduc-primary); }
+.fduc .fduc-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fduc-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fduc-head > p { flex: 1; min-width: 0; color: var(--fduc-muted); }
+.fduc-head strong, .fduc-message strong { display: block; color: var(--fduc-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* The table runs to the frame on every side, so its lines hold everything in place. */
+.fduc-table { --corner: calc(var(--fduc-radius) - 1px); width: calc(100% + var(--fduc-pad) * 2); margin: 0 calc(var(--fduc-pad) * -1) calc(var(--fduc-pad) * -1); border-collapse: separate; border-spacing: 0; table-layout: fixed; isolation: isolate; }
+.fduc-table > * > tr > :is(th, td) { padding: 0 10px; text-align: left; font-weight: 400; vertical-align: middle; white-space: nowrap; }
+.fduc-table > * > tr > :first-child { padding-left: var(--fduc-pad); }
+.fduc-table > * > tr > :last-child { padding-right: var(--fduc-pad); }
+.fduc-table > tbody > tr > td { border-bottom: 1px solid var(--fduc-border); }
+.fduc-table > tbody > tr:last-child > td { border-bottom: 0; }
+.fduc-table:first-child { margin-top: calc(var(--fduc-pad) * -1); }
+.fduc-table:first-child > thead > tr > th { border-top: 0; }
+.fduc-table:first-child > thead > tr > :first-child { border-top-left-radius: var(--corner); }
+.fduc-table:first-child > thead > tr > :last-child { border-top-right-radius: var(--corner); }
+.fduc-table > thead > tr > th { position: relative; height: 36px; border: solid var(--fduc-border); border-width: 1px 0; background: var(--fduc-band); color: var(--fduc-muted); }
+.fduc thead th > button { display: flex; max-width: 100%; overflow: hidden; align-items: center; gap: 4px; height: 26px; border-radius: 4px; }
+.fduc thead th > button > span { overflow: hidden; text-overflow: ellipsis; }
+.fduc thead th > button:is(:hover:not(:disabled), [data-state="open"]) { color: var(--fduc-text); }
+.fduc thead th > button > svg { width: 12px; height: 12px; }
+
+.fduc-row { position: relative; cursor: pointer; }
+.fduc-row > td { height: var(--fduc-row); font-variant-numeric: tabular-nums; }
+.fduc-row > td > div { overflow: hidden; text-overflow: ellipsis; }
+/* One highlight behind the whole row: a background per cell leaves seams between them. */
+.fduc-row > td:first-child::before { content: ""; position: absolute; z-index: -1; inset: 0; }
+.fduc-row:last-child > td:first-child::before { border-radius: 0 0 var(--corner) var(--corner); }
+.fduc-row:hover > td:first-child::before { background: color-mix(in srgb, var(--fduc-text) 3.5%, var(--fduc-bg)); }
+.fduc-row[data-open] > td:first-child::before { background: var(--fduc-tint); }
+.fduc-row > [data-col="name"] > div { display: flex; align-items: center; gap: 9px; }
+.fduc .fduc-name { display: flex; align-items: center; gap: 5px; min-width: 0; border-radius: 3px; font-weight: 500; }
+.fduc-name > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* The edges people drag: between two headings, and under a row */
+.fduc-edge { position: absolute; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fduc-edge::after { content: ""; position: absolute; border-radius: 1px; background: var(--fduc-border); opacity: 0; transition: opacity 0.12s ease; }
+.fduc-edge[data-along="x"] { top: 0; right: -5px; bottom: 0; width: 10px; cursor: col-resize; }
+.fduc-edge[data-along="x"]::after { top: 5px; bottom: 5px; left: 4px; width: 2px; }
+.fduc-edge[data-along="y"] { right: 0; bottom: -4px; left: 0; height: 8px; cursor: row-resize; touch-action: auto; }
+.fduc-edge[data-along="y"]::after { top: 3px; right: 0; left: 0; height: 2px; }
+.fduc thead:hover .fduc-edge::after { opacity: 1; }
+.fduc .fduc-edge:is(:hover, [data-held])::after { background: var(--fduc-primary); opacity: 1; }
+
+.fduc [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fduc-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fduc-menu [role="menuitemradio"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fduc-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
+.fduc-menu [role="menuitemradio"] svg { display: block; color: var(--fduc-primary); }
+.fduc-menu [data-highlighted] { background: #f1f1f2; }
+.fduc-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fduc-panel, .fduc .fduc-list { overflow: hidden; border: 1px solid var(--fduc-border); border-radius: var(--fduc-panel); background: var(--fduc-bg); }
+.fduc-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fduc-border); background: var(--fduc-band); }
+.fduc h4 { color: var(--fduc-muted); font-size: 1em; font-weight: 400; }
+.fduc .fduc-list { display: grid; grid-template-columns: var(--cols); column-gap: 14px; }
+.fduc-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 44px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.fduc-list > li:first-child { min-height: 34px; background: var(--fduc-band); color: var(--fduc-muted); }
+.fduc-list > li + li { border-top: 1px solid var(--fduc-border); }
+.fduc-list > li > * { min-width: 0; overflow-wrap: anywhere; }
+
+.fduc-table > tbody > .fduc-wait > td { height: var(--fduc-row); }
+.fduc-wait span { display: block; width: 46%; height: 14px; border-radius: 4px; background: var(--fduc-soft); }
+.fduc-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fduc-soft); }
+.fduc-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fduc-message > p { color: var(--fduc-muted); }
+.fduc thead th > button > svg { opacity: 0; }
+.fduc thead th > button:hover:not(:disabled) > svg { opacity: 0.45; }
+.fduc thead th > button[data-on] > svg { color: var(--fduc-primary); opacity: 1; }
+.fduc-name > svg { color: var(--fduc-muted); transition: transform 0.18s ease; }
+.fduc-name[aria-expanded="true"] > svg { color: var(--fduc-primary); transform: rotate(180deg); }
+/* An open row and what it holds are one block in the tint, with no line between them. */
+.fduc-table > tbody > .fduc-row[data-open] > td { border-bottom-color: transparent; }
+.fduc-table > tbody > .fduc-inside > td { padding: 0; background: var(--fduc-tint); white-space: normal; }
+.fduc-table > tbody > .fduc-inside:last-child > td { border-radius: 0 0 var(--corner) var(--corner); }
+.fduc-inside > td > div { display: grid; grid-template-rows: 1fr; animation: fduc-open 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fduc-inside > td > div > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; overflow: hidden; padding: 0 var(--fduc-pad) var(--fduc-pad); }
+/* Room for the focus ring at the edge of what is clipped. */
+.fduc-inside :focus-visible { outline-offset: -2px; }
+@keyframes fduc-open { from { grid-template-rows: 0fr; opacity: 0; } }
+
+.fduc [data-attention] { color: var(--fduc-attention); }
+.fduc-head > .fduc-btn[data-kind="link"] { margin-right: 8px; }
+.fduc-logo { flex: none; width: 20px; height: 20px; border-radius: 6px; object-fit: cover; }
+.fduc thead th > [data-menu] > svg { opacity: 1; }
+.fduc thead th > [data-still] { cursor: default; }
+
+/* A new limit, and what it does, before it is saved */
+.fduc-limit { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; margin: 0 calc(var(--fduc-pad) * -1); padding: 12px var(--fduc-pad); border-top: 1px solid var(--fduc-border); background: var(--fduc-tint); }
+.fduc-limit > label { display: flex; align-items: center; gap: 9px; }
+.fduc-amount > span:last-child { display: flex; align-items: center; gap: 3px; width: 104px; height: 30px; padding: 0 9px; border-radius: 7px; background: var(--fduc-bg); box-shadow: inset 0 0 0 1px var(--fduc-border); color: var(--fduc-muted); }
+.fduc-amount > span:last-child:focus-within { box-shadow: inset 0 0 0 1.5px var(--fduc-primary); }
+.fduc .fduc-amount input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none; color: var(--fduc-text); font: inherit; font-variant-numeric: tabular-nums; }
+.fduc-limit > p { flex: 1 1 220px; color: var(--fduc-muted); font-variant-numeric: tabular-nums; }
+.fduc-limit > p[data-attention] { color: var(--fduc-attention); }
+.fduc .fduc-switch { display: block; flex: none; width: 34px; height: 20px; padding: 2px; border-radius: 6px; background: color-mix(in srgb, var(--fduc-text) 22%, var(--fduc-bg)); transition: background 0.14s ease; }
+.fduc .fduc-switch[data-state="checked"] { background: var(--fduc-primary); }
+.fduc-switch > span { display: block; width: 16px; height: 16px; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); transition: transform 0.14s ease; }
+.fduc-switch > [data-state="checked"] { transform: translateX(14px); }
+
+/* A bar a day. Press one or drag over a few, and the list below follows. */
+.fduc-days { margin: 0 calc(var(--fduc-pad) * -1); }
+.fduc-days:last-child { margin-bottom: calc(var(--fduc-pad) * -1); }
+.fduc-days > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 36px; padding: 0 var(--fduc-pad); border: solid var(--fduc-border); border-width: 1px 0; background: var(--fduc-band); }
+.fduc-days h4 { overflow: hidden; color: var(--fduc-text); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.fduc-plot { position: relative; height: calc(var(--fduc-chart) + 48px); padding: 18px var(--fduc-pad) 30px; }
+.fduc-lines { position: absolute; inset: 18px var(--fduc-pad) 30px; color: var(--fduc-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.fduc-lines::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; border-top: 1px solid var(--fduc-border); }
+.fduc-lines > span { position: absolute; right: 0; left: 0; border-top: 1px solid color-mix(in srgb, var(--fduc-border) 60%, var(--fduc-bg)); line-height: 1; padding-top: 4px; text-align: right; }
+.fduc-lines > span + span { top: 50%; }
+.fduc-chart { position: relative; display: flex; height: 100%; margin-right: 40px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.fduc .fduc-chart:focus-visible { outline-offset: 4px; border-radius: 3px; }
+.fduc-chart > span { position: relative; display: flex; flex: 1; align-items: flex-end; min-width: 0; padding: 0 1.5px; }
+.fduc-chart > span > i { position: relative; display: flex; align-items: flex-end; width: 100%; max-width: 26px; min-height: 2px; overflow: hidden; margin: 0 auto; border-radius: 3px 3px 0 0; background: var(--fduc-day); transition: opacity 0.12s ease; }
+.fduc-chart > span > i > i { width: 100%; background: var(--fduc-primary); }
+.fduc-chart > [data-rest] > i { background: var(--fduc-rest); }
+.fduc-chart > [data-rest] { cursor: default; }
+.fduc-chart[data-some] > span:not([data-in]) > i { opacity: 0.38; }
+.fduc-chart > [data-over]::before { content: ""; position: absolute; inset: -6px 0 0; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--fduc-text) 5%, transparent); }
+.fduc-chart small { position: absolute; top: calc(100% + 8px); left: 50%; color: var(--fduc-muted); font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); }
+.fduc-chart > span:first-child > small { left: 1.5px; transform: none; }
+.fduc-plot-wait::before { content: ""; display: block; height: 100%; border-radius: 5px; background: var(--fduc-soft); }
+
+.fduc-table > * > tr > [data-col="requests"] { width: 9em; }
+.fduc-table > * > tr > [data-col="each"] { width: 8em; }
+.fduc-table > * > tr > [data-col="cost"] { width: 36%; }
+.fduc-cost { display: flex; align-items: center; gap: 12px; }
+.fduc-cost > :first-child { flex: none; width: 4.2em; }
+.fduc-cost > :last-child { flex: 1; }
+.fduc-cost i { display: block; height: 14px; min-width: 2px; border-radius: 3px; background: var(--fduc-day); }
+.fduc-row[data-open] .fduc-cost i { background: var(--fduc-primary); }
+.fduc .fduc-parts { --cols: minmax(0, 1fr) 9em 6em; }
+.fduc-parts small { display: none; font-size: 1em; }
+
+@container (min-width: 700.02px) {
+  .fduc-table > thead > tr > th[style*="--w"] { width: var(--w); }
+}
+@container (max-width: 700px) {
+  .fduc-table .fduc-edge[data-along="x"] { display: none; }
+  .fduc-table > * > tr > [data-col="cost"] { width: 30%; }
+}
+@container (max-width: 560px) {
+  .fduc-head { flex-wrap: wrap; }
+  .fduc-head > p { flex: 1 0 100%; margin-bottom: 4px; }
+  .fduc-head > .fduc-btn[data-kind="link"] { margin-right: auto; }
+  .fduc-chart > span { padding: 0 0.75px; }
+  .fduc-table > * > tr > [data-col="each"] { width: 0; padding: 0; overflow: hidden; visibility: hidden; }
+  .fduc-table > * > tr > [data-col="each"] > * { display: none; }
+  .fduc-table > * > tr > [data-col="requests"] { width: 7.8em; }
+  .fduc-table > * > tr > [data-col="cost"] { width: calc(4.6em + var(--fduc-pad)); }
+  .fduc-cost > :last-child { display: none; }
+  .fduc-table > tbody > .fduc-row > td { padding-block: 9px; }
+  .fduc-name > span { white-space: normal; }
+  .fduc-list > li:first-child { display: none; }
+  .fduc-list > li:nth-child(2) { border: 0; }
+  .fduc-list > li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 12px; }
+  .fduc-list > li > :first-child { flex: 1 0 100%; }
+  .fduc-parts small { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fduc *, .fduc *::after { animation: none !important; transition: none !important; }
+}

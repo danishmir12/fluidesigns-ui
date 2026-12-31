@@ -1,0 +1,190 @@
+/* Fluidesigns Chat interface. Every value is a custom property set by chatInterfaceTokensToStyle(). */
+.fdch {
+  --fdch-radius: 12px;
+  --fdch-pad: 18px;
+  --fdch-font: 13px;
+  --fdch-panel: 7px;
+  --fdch-bg: #ffffff;
+  --fdch-border: #e6e6e8;
+  --fdch-text: #17181c;
+  --fdch-muted: #696b73;
+  --fdch-primary: #2a4bd7;
+  --fdch-on-primary: #ffffff;
+  --fdch-problem: #c8321f;
+  --fdch-height: 460px;
+  --fdch-pressed: color-mix(in srgb, var(--fdch-primary) 86%, #000);
+  --fdch-soft: color-mix(in srgb, var(--fdch-text) 6%, var(--fdch-bg));
+  /* Grey is for headings, the tint for what is open or picked. */
+  --fdch-band: color-mix(in srgb, var(--fdch-text) 3%, var(--fdch-bg));
+  --fdch-tint: color-mix(in srgb, var(--fdch-primary) 8%, var(--fdch-bg));
+
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--fdch-pad);
+  border: 1px solid var(--fdch-border);
+  border-radius: var(--fdch-radius);
+  background: var(--fdch-bg);
+  color: var(--fdch-text);
+  font-size: var(--fdch-font);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+.fdch *, .fdch *::before, .fdch *::after { box-sizing: border-box; }
+.fdch :is(p, ul, h4) { margin: 0; padding: 0; list-style: none; }
+.fdch svg { flex: none; width: 14px; height: 14px; }
+.fdch button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fdch button:not(:disabled) { cursor: pointer; }
+.fdch :focus-visible { outline: 2px solid var(--fdch-primary); outline-offset: 2px; }
+.fdch b { font-weight: 500; }
+.fdch-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fdch [data-quiet], .fdch time { color: var(--fdch-muted); }
+.fdch [data-problem] { color: var(--fdch-problem); }
+
+/* Three kinds: filled for the one thing to do next, outlined for the rest, and a link for looking further. */
+.fdch .fdch-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; background: var(--fdch-bg); box-shadow: inset 0 0 0 1px var(--fdch-border); color: var(--fdch-text); font-weight: 500; white-space: nowrap; }
+.fdch-btn:hover:not(:disabled) { background: var(--fdch-soft); }
+.fdch-btn:disabled { opacity: 0.45; }
+.fdch .fdch-btn[data-kind="primary"] { background: var(--fdch-primary); box-shadow: none; color: var(--fdch-on-primary); }
+.fdch .fdch-btn[data-kind="primary"]:hover:not(:disabled) { background: var(--fdch-pressed); }
+.fdch .fdch-btn[data-kind="link"] { gap: 5px; padding: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--fdch-primary); }
+.fdch .fdch-btn[data-kind="link"]:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* What it comes down to, then search and the main button */
+.fdch-head { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; }
+.fdch-head > p { flex: 1; min-width: 0; color: var(--fdch-muted); }
+.fdch-head strong, .fdch-message strong { display: block; color: var(--fdch-text); font-size: 1.46em; font-weight: 550; letter-spacing: -0.015em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+.fdch-face { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e9eaee; color: #15161a; font-size: 10px; font-style: normal; font-weight: 600; object-fit: cover; }
+.fdch .fdch-face > svg { width: 11px; height: 11px; }
+
+.fdch [data-radix-popper-content-wrapper] { z-index: 5 !important; }
+.fdch-menu { min-width: 148px; padding: 4px; border-radius: 9px; outline: none; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.16); color: #15161a; font-weight: 400; text-align: left; cursor: default; }
+.fdch-menu [role="menuitemradio"] { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 6px; outline: none; white-space: nowrap; cursor: pointer; }
+.fdch-menu [role="menuitemradio"] > span:first-of-type { flex: 1; }
+.fdch-menu [role="menuitemradio"] svg { display: block; color: var(--fdch-primary); }
+.fdch-menu [data-highlighted] { background: #f1f1f2; }
+.fdch-menu [data-disabled] { opacity: 0.45; cursor: default; }
+
+/* Panels: a line, a tinted strip for their headings, rows with a hairline between them */
+.fdch-panel { overflow: hidden; border: 1px solid var(--fdch-border); border-radius: var(--fdch-panel); background: var(--fdch-bg); }
+.fdch-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; padding: 0 12px; border-bottom: 1px solid var(--fdch-border); background: var(--fdch-band); }
+.fdch h4 { color: var(--fdch-muted); font-size: 1em; font-weight: 400; }
+
+.fdch-title-wait { display: block; width: 230px; height: 28px; border-radius: 5px; background: var(--fdch-soft); }
+.fdch-message { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.fdch-message > p { color: var(--fdch-muted); }
+
+.fdch-head { min-height: 30px; }
+.fdch .fdch-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--fdch-muted); }
+.fdch-icon:hover:not(:disabled) { background: var(--fdch-soft); color: var(--fdch-text); }
+.fdch textarea { display: block; width: 100%; max-height: 180px; margin: 0; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 1.5; resize: none; field-sizing: content; }
+.fdch textarea:focus-visible { outline: none; }
+.fdch textarea::placeholder { color: var(--fdch-muted); opacity: 1; }
+
+/* The conversation runs to the frame on both sides, and scrolls under the heading. */
+.fdch-body { position: relative; margin: 0 calc(var(--fdch-pad) * -1); border-top: 1px solid var(--fdch-border); }
+.fdch-thread { max-height: var(--fdch-height); overflow-y: auto; overscroll-behavior: contain; }
+.fdch .fdch-thread:focus-visible { outline-offset: -2px; }
+.fdch .fdch-latest { position: absolute; bottom: 12px; left: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 6px 18px rgb(0 0 0 / 0.14); transform: translateX(-50%); }
+
+/* A question is the heading over its answer, so it stands on the grey of headings. */
+.fdch-question { display: flex; align-items: flex-start; gap: 9px; min-height: 40px; padding: 6px calc(var(--fdch-pad) - 6px) 6px var(--fdch-pad); border-bottom: 1px solid var(--fdch-border); background: color-mix(in srgb, var(--fdch-text) 3%, var(--fdch-bg)); }
+.fdch-answer + .fdch-question { border-top: 1px solid var(--fdch-border); }
+.fdch-question > .fdch-face { margin-top: 4px; }
+.fdch-question > div { flex: 1; min-width: 0; padding: 4px 0; }
+.fdch-question p { font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.fdch-question > .fdch-icon { opacity: 0; }
+.fdch-question:hover > .fdch-icon, .fdch-question > .fdch-icon:focus-visible { opacity: 1; }
+.fdch-question > form { display: flex; flex: 1; align-items: flex-end; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; padding: 7px 7px 7px 11px; margin: -1px 0; border-radius: 7px; background: var(--fdch-bg); box-shadow: inset 0 0 0 1.5px var(--fdch-primary); }
+.fdch-question > form > textarea { flex: 1 1 240px; width: auto; padding-bottom: 5px; font-weight: 500; }
+.fdch-file { display: inline-flex; align-items: center; gap: 5px; margin: 4px 14px 0 0; color: var(--fdch-muted); }
+
+/* Under the question's own words, so the faces keep a column to themselves */
+.fdch-answer { --in: calc(var(--fdch-pad) + 29px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 13px var(--fdch-pad) 14px var(--in); line-height: 1.55; }
+.fdch-answer > p { max-width: 72ch; overflow-wrap: anywhere; text-wrap: pretty; }
+.fdch .fdch-points { display: grid; gap: 5px; max-width: 72ch; padding-left: 1.2em; list-style: disc; }
+.fdch-points > li::marker { color: var(--fdch-muted); }
+.fdch-answer [data-writing]::after { content: ""; display: inline-block; width: 7px; height: 1.05em; margin-left: 3px; border-radius: 1.5px; background: var(--fdch-primary); vertical-align: -0.17em; }
+/* Words that open what they are based on */
+.fdch .fdch-cite { border-radius: 2px; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fdch-primary) 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.fdch .fdch-cite:hover { color: var(--fdch-primary); text-decoration-color: currentColor; }
+.fdch .fdch-cite[aria-expanded="true"] { background: var(--fdch-tint); box-shadow: 0 0 0 2px var(--fdch-tint); color: var(--fdch-primary); }
+.fdch-facts { overflow-x: auto; line-height: 1.4; }
+.fdch-facts > table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fdch-facts :is(th, td) { height: 36px; padding: 0 12px; font-weight: 400; text-align: left; white-space: nowrap; }
+.fdch-facts th { height: 34px; background: var(--fdch-band); color: var(--fdch-muted); }
+.fdch-facts tbody > tr { border-top: 1px solid var(--fdch-border); }
+.fdch-facts td:first-child { font-weight: 500; }
+.fdch-answer > footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; line-height: 1.4; }
+.fdch-answer > footer > .fdch-btn[data-kind="link"] { height: 24px; }
+.fdch-answer > footer > p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-left: auto; }
+.fdch .fdch-from { border-radius: 3px; }
+.fdch .fdch-from:is(:hover, [aria-expanded="true"]) { color: var(--fdch-primary); }
+.fdch-source { margin: 2px calc(var(--fdch-pad) * -1) -14px calc(var(--in) * -1); padding: var(--fdch-pad) var(--fdch-pad) var(--fdch-pad) var(--in); background: var(--fdch-tint); }
+.fdch-source header { padding-right: 4px; }
+.fdch-source h4 { display: flex; min-width: 0; flex-wrap: wrap; gap: 0 10px; padding: 4px 0; }
+.fdch-source h4 > b { color: var(--fdch-text); }
+.fdch-source header > div { display: flex; flex: none; align-items: center; gap: 10px; }
+.fdch blockquote { max-width: 76ch; margin: 0; padding: 11px 12px; color: var(--fdch-muted); }
+.fdch mark { padding: 1px 0; border-radius: 2px; background: color-mix(in srgb, var(--fdch-quote) 62%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fdch-quote) 62%, transparent); color: var(--fdch-text); }
+
+/* Questions to go on with: a line each */
+.fdch .fdch-next { border-top: 1px solid var(--fdch-border); }
+.fdch .fdch-next:first-child { border-top: 0; }
+.fdch-next > li + li { border-top: 1px solid var(--fdch-border); }
+.fdch .fdch-next button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 40px; padding: 8px var(--fdch-pad) 8px calc(var(--fdch-pad) + 29px); }
+.fdch-next:first-child button { padding-left: var(--fdch-pad); }
+.fdch-next button:hover { background: color-mix(in srgb, var(--fdch-text) 3.5%, var(--fdch-bg)); }
+.fdch .fdch-next button:focus-visible { outline-offset: -2px; }
+.fdch-next span { flex: 1; min-width: 0; }
+.fdch-next svg { color: var(--fdch-primary); }
+
+/* What to ask, and Send at the right */
+.fdch-ask { margin: 0 calc(var(--fdch-pad) * -1) calc(var(--fdch-pad) * -1); border-top: 1px solid var(--fdch-border); border-radius: 0 0 calc(var(--fdch-radius) - 1px) calc(var(--fdch-radius) - 1px); }
+.fdch-ask:has(textarea:focus) { border-top-color: var(--fdch-primary); box-shadow: 0 -0.5px 0 var(--fdch-primary); }
+.fdch-ask > textarea { padding: 14px var(--fdch-pad) 8px; }
+.fdch-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 0 var(--fdch-pad) 14px; }
+.fdch-tools > .fdch-icon { margin: 0 -8px 0 -7px; }
+.fdch-tools > .fdch-btn { margin-left: auto; }
+.fdch .fdch-btn[aria-disabled] { opacity: 0.45; cursor: default; }
+.fdch .fdch-pick { display: flex; align-items: center; gap: 5px; height: 28px; border-radius: 4px; white-space: nowrap; }
+.fdch-pick > svg { color: var(--fdch-muted); }
+.fdch-pick:is(:hover, [data-state="open"]) > span:not([data-quiet]) { color: var(--fdch-primary); }
+.fdch .fdch-added { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--fdch-pad) 0; }
+.fdch-added > li { display: flex; align-items: center; gap: 7px; max-width: 100%; height: 30px; padding: 0 5px 0 9px; border: 1px solid var(--fdch-border); border-radius: 7px; }
+.fdch-added span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdch-added button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--fdch-muted); }
+.fdch-added button:hover { background: var(--fdch-soft); color: var(--fdch-text); }
+
+/* Bubbles */
+.fdch[data-variant="bubbles"] .fdch-question { min-height: 0; padding: 16px var(--fdch-pad) 0; border: 0; background: none; flex-direction: row-reverse; }
+.fdch[data-variant="bubbles"] .fdch-question > .fdch-face { display: none; }
+.fdch[data-variant="bubbles"] .fdch-question > div { flex: 0 1 auto; max-width: 82%; padding: 8px 12px; border-radius: 7px; background: var(--fdch-soft); }
+.fdch[data-variant="bubbles"] .fdch-question p { font-weight: 400; }
+.fdch[data-variant="bubbles"] .fdch-question > .fdch-icon { margin-top: 5px; }
+.fdch[data-variant="bubbles"] .fdch-answer { --in: var(--fdch-pad); }
+.fdch[data-variant="bubbles"] .fdch-next button { padding-left: var(--fdch-pad); }
+
+.fdch-wait { display: grid; gap: 12px; padding: var(--fdch-pad); }
+.fdch-wait > span { height: 14px; border-radius: 4px; background: var(--fdch-soft); }
+.fdch-wait > :nth-child(1) { width: 38%; }
+.fdch-wait > :nth-child(2) { width: 82%; }
+.fdch-wait > :nth-child(3) { width: 64%; }
+
+@media (hover: none) {
+  .fdch-question > .fdch-icon { opacity: 1; }
+}
+@container (max-width: 560px) {
+  .fdch-answer { --in: var(--fdch-pad); }
+  .fdch .fdch-next button { padding-left: var(--fdch-pad); }
+  .fdch-answer > footer > p { flex-basis: 100%; margin-left: 0; }
+  .fdch-pick > [data-quiet] { display: none; }
+  .fdch-tools { flex-wrap: nowrap; gap: 12px; }
+  .fdch .fdch-pick { min-width: 0; }
+  .fdch-pick > span { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fdch *, .fdch *::after { animation: none !important; transition: none !important; }
+}

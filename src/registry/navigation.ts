@@ -28,6 +28,11 @@ export const LIBRARY: NavItem[] = [
   { slug: "deployment-console", title: "Deployment console", summary: "The models that are running, and which version gets the traffic." },
   { slug: "model-catalog", title: "Model catalog", summary: "Every model a team can use, with its price and speed." },
   { slug: "model-playground", title: "Model playground", summary: "One question for a few models, and their answers beside each other." },
+  { slug: "usage-cost", title: "Usage and cost", summary: "What a month of requests costs, and what the money went to." },
+  { slug: "chat-interface", title: "Chat interface", summary: "Ask about your own data, and see where each answer comes from." },
+  { slug: "document-review-grid", title: "Document review grid", summary: "The same questions for a pile of documents, and the answers someone should check." },
+  { slug: "agent-builder", title: "Agent builder", summary: "What an agent does, step by step, and where it asks someone first." },
+  { slug: "agent-run", title: "Agent run", summary: "What an agent did, and the step it needs your answer for." },
 ];
 
 export const FOUNDATIONS: NavItem[] = [
